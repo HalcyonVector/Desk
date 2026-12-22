@@ -20,7 +20,7 @@ const cut = (from, to, keep = '') => [new RegExp(from + '[\\s\\S]*?(?=' + to + '
 edit('newtab.html', [
   ['<title>New Tab</title>', `<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; connect-src 'self' data: blob:; font-src 'self'; object-src 'none'; base-uri 'none'">\n  <title>Desk</title>`],
   ['<link rel="stylesheet" href="styles.css">', '<link rel="stylesheet" href="styles.css">\n  <link rel="stylesheet" href="desk.css">'],
-  ['    <button role="menuitem" data-act="open-new">Open in new tab</button>\n', ''],
+  ['data-act="open-new">Open in new tab<', 'data-act="open-new" hidden>Open website<'],
   ['aria-label="Add to your new tab"', 'aria-label="Add to your desktop"'],
   ['<button type="button" role="tab" data-tab="apps" aria-checked="true">Apps</button>', '<button type="button" role="tab" data-tab="laptop" aria-checked="true">On this laptop</button>\n        <button type="button" role="tab" data-tab="apps" aria-checked="false">Websites</button>'],
   ['    <div class="as-pane" data-pane="apps">', `    <div class="as-pane" data-pane="laptop">
@@ -41,10 +41,10 @@ edit('js/widgets.js', [
 ]);
 edit('js/widgets-more.js', [["        const pos = await currentPosition();\n        return { ...pos, name: 'My location' };", "        if (!saved?.auto) throw new Error('no place chosen'); // never ask for the location unprompted\n        const pos = await currentPosition();\n        return { ...pos, name: 'My location' };"], ['Pick a city, or allow location.', 'Pick a city to see its forecast.'], ['<small>On a computer. It opens in a new tab.</small>', '<small>It opens in your browser.</small>'], ['right on your new tab.', 'right on your desktop.']]);
 edit('js/search.js', [["if (getOptions().newTab) { window.open(url, '_blank', 'noopener'); close(true); input.blur(); } else location.assign(url);", "openOutside(url); close(true); input.blur();"]]);
-fs.writeFileSync(out + '/js/search.js', "import { openOutside } from './laptop.js';\n" + fs.readFileSync(out + '/js/search.js', 'utf8'));
+fs.writeFileSync(out + '/js/search.js', "import { openOutside, laptopFor } from './laptop.js';\n" + fs.readFileSync(out + '/js/search.js', 'utf8'));
 edit('js/app.js', [
   [/import .*google-widget\.js';\n/, ''], [/import .*updates\.js';\n/, ''], [/import .*updater\.js';\n/, ''],
-  ["import { pictureColors,", "import { startLaptop, laptopIcon, isLaptop, aboutRow, laptopSettings, firstApps } from './laptop.js';\nimport { pictureColors,"],
+  ["import { pictureColors,", "import { startSame, laptopFor, startLaptop, laptopIcon, isLaptop, aboutRow, laptopSettings, firstApps } from './laptop.js';\nimport { pictureColors,"],
   ["    document.title = 'New Tab';\n", ''],
   [" || !$('#engineOverlay').hidden) return;\n  if (e.target", ") return;\n  if (e.target"],
   ["  setTimeout(tick, 1000 - now.getMilliseconds() + 5);\n}", "  clearTimeout(tickTimer);\n  tickTimer = setTimeout(tick, 1000 - now.getMilliseconds() + 5);\n}\n// Back on screen after a window covered the desktop: show the right time at once.\ndocument.addEventListener('visibilitychange', () => { if (!document.hidden && state) { tick(); refreshWeather(); } });"],
@@ -331,7 +331,7 @@ edit('js/app.js', [
       { type: 'buttons', label: 'See what one looks like', buttons: [{ label: 'Show an example', onClick: () => window.desk.send('tryreminder') }] },
     ],
   },
-  laptopSettings(ICON.widgets, () => settingsUI.refresh()),`],
+  laptopSettings(ICON.widgets, () => settingsUI.refresh(), { get: () => state.settings.laptopFirst !== false, set: (v) => { state.settings.laptopFirst = v; save(); } }),`],
   ["let dragId = null;\n", `const remind = () => ({ ...REMIND, ...state.settings.remind });
 const setRemind = (k, v) => { state.settings.remind = { ...remind(), [k]: v }; save(); updateReminders(); settingsUI.refresh(); };
 window.desk.reminderText = () => { const r = remind(); return r.events || r.classes ? \`Reminds you \${r.early} min before\` : r.days ? 'Reminders at 9 am' : 'Reminders are off'; };
@@ -364,6 +364,17 @@ edit('js/app.js', [
 edit('js/widgets.js', [
   ["ctxMenu.innerHTML = swatches + (folderFull", "ctxMenu.innerHTML = swatches + (['forecast', 'air', 'sky'].includes(w.type) ? '<button type=\"button\" role=\"menuitem\" data-act=\"place\">Change location</button><hr>' : '') + (folderFull"],
   ["    if (act === 'settings') openMenu(w, ctxAt);", "    if (act === 'settings') openMenu(w, ctxAt);\n    if (act === 'place') { openMenu(w, ctxAt, 'edit'); setTimeout(() => document.querySelector('.wxw-loc input')?.focus(), 60); }"],
+]);
+
+// Tiles for sites like WhatsApp open the installed app; right-click still offers the website
+edit('js/app.js', [
+  ["boot().then(() => { try {", "startSame(() => state?.settings.laptopFirst !== false);\nboot().then(() => { try {"],
+  ["  menuApp = findApp(t.dataset.id);\n", "  menuApp = findApp(t.dataset.id);\n  menu.querySelector('[data-act=\"open-new\"]').hidden = laptopFor(menuApp.url) === menuApp.url;\n"],
+  ["menu.querySelector('button:not(:disabled)').focus();", "menu.querySelector('button:not(:disabled):not([hidden])').focus();"],
+]);
+edit('js/search.js', [
+  ["() => go(a.url)", "() => go(laptopFor(a.url))"],
+  ["go(app.url); else", "go(laptopFor(app.url)); else"],
 ]);
 
 fs.cpSync(process.argv[4], out, { recursive: true });

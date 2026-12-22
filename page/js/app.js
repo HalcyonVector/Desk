@@ -12,7 +12,7 @@ import { createSearch, ENGINES } from './search.js';
 import { flip, exit, measure, play, reducedMotion } from './motion.js';
 import { openNotes, NOTES_ICON } from './notes.js';
 import { setClock24 } from './timefmt.js';
-import { startLaptop, laptopIcon, isLaptop, aboutRow, laptopSettings, firstApps } from './laptop.js';
+import { startSame, laptopFor, startLaptop, laptopIcon, isLaptop, aboutRow, laptopSettings, firstApps } from './laptop.js';
 import { renderChooser } from './chooser.js';
 import { openCalendar, ownEvents } from './calendar.js';
 import { loadEvents } from './widgets-more.js';
@@ -953,6 +953,7 @@ dock.addEventListener('contextmenu', (e) => {
   if (!t) return;
   e.preventDefault();
   menuApp = findApp(t.dataset.id);
+  menu.querySelector('[data-act="open-new"]').hidden = laptopFor(menuApp.url) === menuApp.url;
   const apps = barApps();
   const idx = apps.indexOf(menuApp);
   menu.querySelector('[data-act="left"]').disabled = idx === 0;
@@ -964,7 +965,7 @@ dock.addEventListener('contextmenu', (e) => {
   const mw = menu.offsetWidth, mh = menu.offsetHeight;
   menu.style.left = Math.min(e.clientX, W - mw - 8) + 'px';
   menu.style.top = Math.max(8, Math.min(e.clientY - mh, H - mh - 8)) + 'px';
-  menu.querySelector('button:not(:disabled)').focus();
+  menu.querySelector('button:not(:disabled):not([hidden])').focus();
   hideTip();
 });
 const closeMenu = () => { menu.hidden = true; };
@@ -1729,7 +1730,7 @@ const SETTINGS = [
       { type: 'buttons', label: 'See what one looks like', buttons: [{ label: 'Show an example', onClick: () => window.desk.send('tryreminder') }] },
     ],
   },
-  laptopSettings(ICON.widgets, () => settingsUI.refresh()),
+  laptopSettings(ICON.widgets, () => settingsUI.refresh(), { get: () => state.settings.laptopFirst !== false, set: (v) => { state.settings.laptopFirst = v; save(); } }),
   {
     id: 'data', title: 'Start over', icon: ICON.data, advanced: true,
     summary: () => 'Clear everything on this desktop',
@@ -2744,4 +2745,5 @@ async function firstDesktop() {
   await renderDock();
 }
 
+startSame(() => state?.settings.laptopFirst !== false);
 boot().then(() => { try { beginReminders(); } catch (e) { note('Reminders could not start', e); } }, showRecovery);

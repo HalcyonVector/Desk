@@ -1,4 +1,4 @@
-import { openOutside } from './laptop.js';
+import { openOutside, laptopFor } from './laptop.js';
 // Search bar: one box for your apps and the web.
 // Typing shows matching apps; Enter opens the top app, or searches with the
 // chosen service. Shift+Enter always searches. The chosen service is remembered.
@@ -158,7 +158,7 @@ export function createSearch({ root, getApps, iconFor, getEngine, setEngine, get
         b.querySelector('img').src = iconFor(a);
         b.querySelector('span').textContent = a.name;
         b.addEventListener('mousedown', (e) => e.preventDefault()); // keep focus in the box
-        b.addEventListener('click', () => go(a.url));
+        b.addEventListener('click', () => go(laptopFor(a.url)));
         b.addEventListener('animationend', () => b.classList.remove('enter'));
       }
       const moved = !had || had.i !== i;
@@ -202,7 +202,7 @@ export function createSearch({ root, getApps, iconFor, getEngine, setEngine, get
     if (ev.key === 'Enter') {
       ev.preventDefault();
       const app = matches[sel];
-      if (app && !ev.shiftKey) go(app.url); else search();
+      if (app && !ev.shiftKey) go(laptopFor(app.url)); else search();
     } else if (ev.key === 'Escape') {
       ev.preventDefault();
       if (root.classList.contains('menu-open')) { root.classList.remove('menu-open'); return; }

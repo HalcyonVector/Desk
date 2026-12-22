@@ -52,6 +52,10 @@ Measured on one laptop (Windows 11, 1920x1080 at 125% scaling):
 - Type an event in plain words, such as "Lab 2pm" or "Study 5-6:30pm".
 - Shows events from a Google, Outlook or Apple calendar through its private iCal link, and dates from your countdowns.
 
+### Apps
+
+- Tiles for sites like WhatsApp, Netflix and Spotify open the installed app when there is one, and the website when there is not.
+
 ### Photos and places
 
 - A photo widget that takes turns through any number of folders on the laptop, a shared Google Photos album, or both.

@@ -9,7 +9,48 @@ export const isLaptop = (app) => app.url.startsWith(LAUNCH);
 // Desk.exe opens these in the default browser, or starts the program for a /launch link.
 export function openOutside(url) { window.open(url, '_blank', 'noopener'); }
 
-const list = () => window.desk.ask('apps', 'apps');
+const list = () => window.desk.ask('apps', 'apps').then((all) => { learn(all); return all; });
+
+/* ---------- a site's tile opens its laptop app, when that is installed ---------- */
+const SAME = [
+  [/^((www|web)\.)?whatsapp\.com$/, /^whatsapp$/i], [/^(www\.)?netflix\.com$/, /^netflix$/i],
+  [/^((www|app)\.)?primevideo\.com$/, /^(amazon )?prime video( for windows)?$/i], [/^(open\.)?spotify\.com$/, /^spotify$/i],
+  [/^(www\.)?discord\.com$/, /^discord$/i, /^discord (canary|ptb)$/i], [/^(www\.)?instagram\.com$/, /^instagram$/i],
+  [/^web\.telegram\.org$/, /^telegram( desktop)?$/i], [/^(www\.)?disneyplus\.com$/, /^disney\+$/i], [/^(www\.)?hotstar\.com$/, /^(jio|disney\+ )?hotstar$/i],
+  [/^(www\.)?crunchyroll\.com$/, /^crunchyroll$/i], [/^tv\.apple\.com$/, /^apple tv$/i], [/^(www\.)?tiktok\.com$/, /^tiktok$/i],
+  [/^(www\.)?linkedin\.com$/, /^linkedin$/i], [/^(www\.|app\.)?notion\.(so|com)$/, /^notion$/i], [/^(app\.)?slack\.com$/, /^slack$/i],
+  [/^teams\.(microsoft|live)\.com$/, /^microsoft teams$/i], [/^outlook\.(office|live|office365)\.com$/, /^outlook$/i, /^outlook \((new|classic)\)$/i],
+  [/^(www\.)?figma\.com$/, /^figma$/i], [/^(app\.)?zoom\.us$/, /^zoom( workplace)?$/i], [/^claude\.ai$/, /^claude$/i], [/^chatgpt\.com$/, /^chatgpt$/i],
+];
+const HOME = /^\/(app|browse|feed|mail)?\/?$/; // a page deeper in the site stays a website
+let here = [], wanted = () => true;
+try { here = JSON.parse(localStorage.getItem('laptop-apps')) || []; } catch { /* first start */ }
+function learn(all) {
+  here = SAME.map(([, ...names]) => names.map((n) => all.find((a) => n.test(a.name))).find(Boolean)?.id || '');
+  localStorage.setItem('laptop-apps', JSON.stringify(here));
+}
+export function laptopFor(url) {
+  if (!wanted()) return url;
+  try {
+    const u = new URL(url), i = SAME.findIndex(([host]) => host.test(u.hostname));
+    return here[i] && HOME.test(u.pathname) && !u.search ? urlOf(here[i]) : url;
+  } catch { return url; }
+}
+export function startSame(on) {
+  wanted = on;
+  // Swapped at the moment of the click, so tiles keep their own address, name and icon.
+  const swap = (e) => {
+    const a = e.target.closest?.('a[href^="https:"]');
+    const to = a && laptopFor(a.href);
+    if (!a || to === a.href) return;
+    const was = a.href;
+    a.href = to;
+    setTimeout(() => { a.href = was; });
+  };
+  document.addEventListener('click', swap, true);
+  document.addEventListener('auxclick', swap, true);
+  setTimeout(() => list().catch(() => {}), 8000); // after start-up, notice apps added or removed
+}
 
 const icons = new Map(); // app id -> promise of a PNG data URL
 function iconFor(id) {
@@ -112,7 +153,7 @@ export function startLaptop({ has, add, remove, bounce }) {
   };
 }
 
-export function laptopSettings(icon, refresh) {
+export function laptopSettings(icon, refresh, same) {
   let on = false;
   const ask = (type, value) => window.desk.ask(type, 'autostart', value).then((v) => { on = !!v; refresh(); }).catch(() => {});
   ask('autostart?');
@@ -121,6 +162,7 @@ export function laptopSettings(icon, refresh) {
     summary: () => (on ? 'Starts when you sign in' : 'Starts when you open it'),
     items: [
       { type: 'toggle', label: 'Start when I sign in', hint: 'Adds a Windows sign-in task, removed again when this is off', get: () => on, set: (v) => { ask('autostart', !!v); } },
+      { type: 'toggle', label: 'Open apps instead of websites', hint: 'For tiles like WhatsApp and Netflix, when the app is installed', ...same },
       { type: 'buttons', label: 'Go back to the normal desktop', hint: 'Turn it on again from the Desk icon by the Windows clock', buttons: [{ label: 'Turn off Desk', onClick: () => window.desk.send('off') }] },
     ],
   };
