@@ -13,5 +13,5 @@ robocopy "$root\page" "$dest\page" /MIR /NJH /NJS /NDL /NFL /NP | Out-Null
   /r:System.dll /r:System.Core.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:System.Web.Extensions.dll /r:Microsoft.CSharp.dll `
   "/r:$net\System.Runtime.dll" "/r:$net\System.Runtime.WindowsRuntime.dll" "/r:$net\System.Runtime.InteropServices.WindowsRuntime.dll" `
   "/r:$winmd\Windows.Media.winmd" "/r:$winmd\Windows.Foundation.winmd" "/r:$winmd\Windows.Storage.winmd" `
-  "/r:$root\lib\Microsoft.Web.WebView2.Core.dll" "/r:$root\lib\Microsoft.Web.WebView2.WinForms.dll" "$root\src\Desk.cs" "$root\src\Laptop.cs"
+  "/r:$root\lib\Microsoft.Web.WebView2.Core.dll" "/r:$root\lib\Microsoft.Web.WebView2.WinForms.dll" "$root\src\Desk.cs" "$root\src\Laptop.cs" "$root\src\Reminders.cs" "$root\src\ReminderCard.cs"
 if ($LASTEXITCODE -ne 0) { throw 'Build failed' }

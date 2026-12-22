@@ -5,6 +5,7 @@
   host?.addEventListener('message', ({ data }) => {
     for (const done of waiting.get(data.type) || []) done(data.value);
     waiting.delete(data.type);
+    if (data.type === 'opencalendar') window.desk.openCalendar?.();
   });
   window.desk = {
     send: (type, value) => host?.postMessage({ type, value }),

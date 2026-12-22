@@ -52,6 +52,11 @@ Measured on one laptop (Windows 11, 1920x1080 at 125% scaling):
 - Type an event in plain words, such as "Lab 2pm" or "Study 5-6:30pm".
 - Shows events from a Google, Outlook or Apple calendar through its private iCal link, and dates from your countdowns.
 
+### Reminders
+
+- A small card in the corner before each calendar event and class, 5 to 60 minutes ahead, and at 9 am for all-day events and countdown dates.
+- Appears over other windows without taking the keyboard, even when Windows notifications are off. Clicking it opens the calendar.
+
 ### Wallpapers
 
 - Twelve pictures, or your own. In most, the skyline is cut out so the clock sits behind it.
@@ -116,6 +121,7 @@ Desk/
   src/
     Desk.cs        the desktop window, tray icon, page host and app list
     Laptop.cs      laptop readings, current track and recent files
+    Reminders.cs, ReminderCard.cs  when a reminder is due, and the card that shows it
     page/          Desk's own widgets, calendar, styles and photos
   tools/patch.mjs  turns BetterTab into Desk's page
   page/            the generated page
@@ -134,6 +140,7 @@ Desk/
 There is no automated test suite. Each change was checked in the running program with scripted clicks, typing and wheel scrolling:
 
 - Seven repeating-event rules and nine ways of typing an event against expected results
+- Nine reminder timing rules, and a reminder shown within three seconds of its due time with the page unloaded
 - Nine Indian air quality values and nine work-hours cases against expected results
 - Scrolling, start time, memory and processor use, as reported in Findings
 - Each new wallpaper by eye, with the clock in place
@@ -146,13 +153,13 @@ There is no automated test suite. Each change was checked in the running program
 - It relies on how Windows arranges its desktop window, which an update could change.
 - One screen only; a second monitor keeps the normal desktop.
 - Wallpaper cut-outs are made by colour and brightness, so fine branches can look slightly rough.
+- Reminders need Desk to be on, and wait while you are presenting or in a full-screen game.
 - A calendar link gives read access to anyone who has it. Desk keeps it on the laptop, but does not encrypt it.
 
 ---
 
 ## Suggested Future Features
 
-- Reminders before events and classes
 - Choosing which picture shows at each time of day
 - A keyboard shortcut that brings Desk up from any app
 

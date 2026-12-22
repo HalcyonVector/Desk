@@ -1,0 +1,108 @@
+// The card in the bottom right corner. Desk draws its own, so reminders still appear when
+// Windows notifications are off. It never takes the keyboard away from what you are doing.
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.Runtime.InteropServices;
+using System.Windows.Forms;
+
+class ReminderCard : Form
+{
+    static readonly List<ReminderCard> open = new List<ReminderCard>();
+    static readonly Color Back = Color.FromArgb(16, 25, 28), Mint = Color.FromArgb(142, 224, 203);
+    readonly Timer life = new Timer { Interval = 10 * 60 * 1000 }; // gone by itself after ten minutes
+    readonly float scale;
+    readonly Font big, small, mark;
+
+    [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr h, int what, ref int value, int size);
+    [DllImport("shell32.dll")] static extern int SHQueryUserNotificationState(out int state);
+
+    // Presenting, or in a full-screen game that nothing can be drawn over: wait.
+    public static bool MustWait { get { int s; return SHQueryUserNotificationState(out s) == 0 && (s == 3 || s == 4); } }
+
+    public static void Pop(string title, string note, Action clicked)
+    {
+        if (open.Count >= 4) open[0].Close();
+        new ReminderCard(title, note, clicked).Show();
+        Program.Log("reminder shown");
+    }
+
+    public static void CloseAll() { foreach (var c in open.ToArray()) c.Close(); }
+
+    ReminderCard(string title, string note, Action clicked)
+    {
+        using (var g = Graphics.FromHwnd(IntPtr.Zero)) scale = g.DpiX / 96f;
+        Text = "Desk reminder";
+        AccessibleRole = AccessibleRole.Alert;
+        AccessibleName = title + ". " + note;
+        FormBorderStyle = FormBorderStyle.None;
+        StartPosition = FormStartPosition.Manual;
+        ShowInTaskbar = false;
+        TopMost = true;
+        AutoScaleMode = AutoScaleMode.None;
+        BackColor = Back;
+        ForeColor = Color.White;
+        big = new Font("Segoe UI Semibold", Px(16), GraphicsUnit.Pixel);
+        small = new Font("Segoe UI", Px(13.5f), GraphicsUnit.Pixel);
+        mark = new Font("Segoe UI", Px(18), GraphicsUnit.Pixel);
+
+        int w = Px(360), left = Px(22), text = w - left - Px(52);
+        var flags = TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix;
+        int h1 = Math.Min(TextRenderer.MeasureText(title, big, new Size(text, 0), flags).Height, Px(46));
+        int h2 = note.Length == 0 ? 0 : Math.Min(TextRenderer.MeasureText(note, small, new Size(text, 0), flags).Height, Px(96));
+        Size = new Size(w, Px(18) + h1 + (h2 > 0 ? Px(4) + h2 : 0) + Px(18));
+
+        var bar = new Panel { BackColor = Mint, Bounds = new Rectangle(0, 0, Px(4), Height) };
+        var a = Line(title, big, Color.White, new Rectangle(left, Px(18), text, h1));
+        var b = Line(note, small, Color.FromArgb(196, 206, 208), new Rectangle(left, Px(22) + h1, text, h2));
+        var x = new Button { Text = "\u00d7", AccessibleName = "Close reminder", Font = mark, FlatStyle = FlatStyle.Flat, ForeColor = Color.White, BackColor = Back, TabStop = false, Bounds = new Rectangle(w - Px(44), Px(8), Px(36), Px(36)), Cursor = Cursors.Hand };
+        x.FlatAppearance.BorderSize = 0;
+        x.FlatAppearance.MouseOverBackColor = Color.FromArgb(38, 50, 54);
+        x.FlatAppearance.MouseDownBackColor = Color.FromArgb(52, 66, 70);
+        x.Click += delegate { Close(); };
+        Controls.AddRange(new Control[] { bar, a, b, x });
+        foreach (Control c in new Control[] { this, bar, a, b }) { c.Cursor = Cursors.Hand; c.Click += delegate { Close(); clicked(); }; }
+        life.Tick += delegate { Close(); };
+        life.Start();
+        open.Add(this);
+        Arrange();
+    }
+
+    int Px(float n) { return (int)Math.Round(n * scale); }
+    static Label Line(string text, Font font, Color color, Rectangle at)
+    {
+        return new Label { Text = text, Font = font, ForeColor = color, Bounds = at, AutoEllipsis = true, UseMnemonic = false };
+    }
+
+    // The newest card sits lowest, clear of the taskbar even when it hides itself.
+    static void Arrange()
+    {
+        var screen = Screen.PrimaryScreen;
+        int y = Math.Min(screen.WorkingArea.Bottom, screen.Bounds.Bottom - (open.Count > 0 ? open[0].Px(48) : 0));
+        for (int i = open.Count - 1; i >= 0; i--)
+        {
+            var c = open[i];
+            y -= c.Height + c.Px(12);
+            c.Location = new Point(screen.WorkingArea.Right - c.Width - c.Px(16), y);
+        }
+    }
+
+    protected override bool ShowWithoutActivation { get { return true; } }
+    protected override CreateParams CreateParams
+    {
+        get { var p = base.CreateParams; p.ExStyle |= 0x08000000 | 0x80 | 0x8; p.ClassStyle |= 0x20000; return p; } // no activation, no Alt+Tab, on top, shadow
+    }
+    protected override void OnHandleCreated(EventArgs e)
+    {
+        base.OnHandleCreated(e);
+        int round = 2;
+        DwmSetWindowAttribute(Handle, 33, ref round, 4);
+    }
+    protected override void OnFormClosed(FormClosedEventArgs e)
+    {
+        base.OnFormClosed(e);
+        open.Remove(this);
+        life.Dispose(); big.Dispose(); small.Dispose(); mark.Dispose();
+        Arrange();
+    }
+}

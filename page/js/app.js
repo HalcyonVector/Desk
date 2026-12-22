@@ -14,7 +14,10 @@ import { openNotes, NOTES_ICON } from './notes.js';
 import { setClock24 } from './timefmt.js';
 import { startLaptop, laptopIcon, isLaptop, aboutRow, laptopSettings, firstApps } from './laptop.js';
 import { renderChooser } from './chooser.js';
-import { openCalendar } from './calendar.js';
+import { openCalendar, ownEvents } from './calendar.js';
+import { loadEvents } from './widgets-more.js';
+import { fmtTime } from './timefmt.js';
+import { startReminders, DEFAULTS as REMIND } from './reminders.js';
 import { sceneFor, modeFor, hoursRow, DEFAULT_HOURS, hasDate, dateIcon } from './routine.js';
 import { pictureColors, clockFillFor, swatchBg, BASE_SWATCHES } from './palette.js';
 
@@ -871,6 +874,23 @@ dock.addEventListener('click', (e) => {
   openCalendar(t);
 });
 
+const remind = () => ({ ...REMIND, ...state.settings.remind });
+const setRemind = (k, v) => { state.settings.remind = { ...remind(), [k]: v }; save(); updateReminders(); settingsUI.refresh(); };
+window.desk.reminderText = () => { const r = remind(); return r.events || r.classes ? `Reminds you ${r.early} min before` : r.days ? 'Reminders at 9 am' : 'Reminders are off'; };
+window.desk.openCalendar = () => { closeSettings(); if (!document.querySelector('.cl-panel')) openCalendar(null); };
+window.desk.openSection = (id) => {
+  openSettings();
+  const s = document.querySelector(`.s-section[data-id="${id}"]`);
+  if (!s.classList.contains('open')) s.querySelector('button').click();
+  s.querySelector('button').focus({ preventScroll: true });
+  setTimeout(() => s.scrollIntoView({ block: 'start' }), 350);
+};
+let updateReminders = () => {};
+const beginReminders = () => { updateReminders = startReminders({
+  own: ownEvents, feedUrl: () => window.desk.calendarUrl(), loadFeed: loadEvents, settings: remind, fmt: fmtTime,
+  classes: () => state.profiles.flatMap((p) => p.widgets || []).filter((w) => w.type === 'timetable').flatMap((w) => w.data.items || []),
+}); };
+
 let dragId = null;
 const clearDropMarks = () => dock.querySelectorAll('.drop-before,.drop-after').forEach((x) => x.classList.remove('drop-before', 'drop-after'));
 dock.addEventListener('dragstart', (e) => {
@@ -1692,6 +1712,17 @@ const SETTINGS = [
         get: () => !!state.settings.splitModes,
         set: (v) => { setSplitModes(v); syncAdvanced(); },
       },
+    ],
+  },
+  {
+    id: 'reminders', title: 'Reminders', icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 10a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6M10 19.500a2.200 2.200 0 0 0 4 0"/></svg>',
+    summary: () => window.desk.reminderText(),
+    items: [
+      { type: 'toggle', label: 'Calendar events', hint: 'Yours and Google’s, on a card in the corner of the screen', get: () => remind().events, set: (v) => setRemind('events', v) },
+      { type: 'toggle', label: 'Classes', hint: 'From your Timetable widget, while it is on', get: () => remind().classes, set: (v) => setRemind('classes', v) },
+      { type: 'segment', label: 'Minutes before', options: [5, 10, 15, 30, 60].map((n) => ({ value: n, label: String(n) })), get: () => remind().early, set: (v) => setRemind('early', v) },
+      { type: 'toggle', label: 'All-day events and countdown dates', hint: 'At 9 in the morning on the day', get: () => remind().days, set: (v) => setRemind('days', v) },
+      { type: 'buttons', label: 'See what one looks like', buttons: [{ label: 'Show an example', onClick: () => window.desk.send('tryreminder') }] },
     ],
   },
   laptopSettings(ICON.widgets, () => settingsUI.refresh()),
@@ -2709,4 +2740,4 @@ async function firstDesktop() {
   await renderDock();
 }
 
-boot().catch(showRecovery);
+boot().then(() => { try { beginReminders(); } catch (e) { note('Reminders could not start', e); } }, showRecovery);

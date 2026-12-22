@@ -35,7 +35,7 @@ export function readEntry(text) {
 }
 
 const clockOn = (key, hm) => { const d = dateOf(key), [h, m] = hm.split(':'); d.setHours(+h, +m); return d; };
-function ownEvents() {
+export function ownEvents() {
   const mine = window.desk.calendar().events.map((e) => ({
     id: e.id, kind: 'mine', title: e.title, allDay: !e.time,
     start: e.time ? clockOn(e.date, e.time) : dateOf(e.date), end: e.end ? clockOn(e.date, e.end) : null,
@@ -119,10 +119,15 @@ export function mountCalendar(box, { size, day = new Date(), openPanel, close })
     $('input').setAttribute('aria-label', `Add an event on ${long(sel)}`);
     const url = window.desk.calendarUrl(), foot = $('.cl-foot');
     if (size === '4x2' || size === '4x4') { foot.hidden = (!!url && !failed) || (size === '4x2' && items.length > 0); }
-    const b = el('button', '', failed ? 'Couldn’t reach Google Calendar. Check it' : url ? 'Google Calendar connected' : 'Connect Google Calendar'); b.type = 'button';
+    const b = el('button', '', failed ? 'Couldn’t reach Google' : url ? 'Google connected' : 'Connect Google Calendar'); b.type = 'button';
     b.addEventListener('click', () => openPanel(sel, true));
     foot.replaceChildren(b);
     if (size === 'panel') foot.append(Object.assign(el('a', '', 'Open website'), { href: 'https://calendar.google.com/', target: '_blank', rel: 'noopener noreferrer' }));
+    if (size === 'panel') {
+      const r = el('button', '', window.desk.reminderText()); r.type = 'button';
+      r.addEventListener('click', () => { closeCalendar(); window.desk.openSection('reminders'); });
+      foot.append(r);
+    }
   }
   async function load() {
     const url = window.desk.calendarUrl();

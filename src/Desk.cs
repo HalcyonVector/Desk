@@ -113,6 +113,7 @@ class Switch : ApplicationContext
 class DeskForm : Form
 {
     public event Action TurnOff = delegate { }, Lost = delegate { };
+    readonly Reminders reminders;
     readonly DateTime opened = DateTime.Now;
     const string Origin = "https://desk.example";
     const string PageUrl = Origin + "/newtab.html";
@@ -139,6 +140,7 @@ class DeskForm : Form
         DoubleBuffered = true;
         Bounds = Screen.PrimaryScreen.WorkingArea;
         LoadPoster();
+        reminders = new Reminders(Remind);
 
         web.DefaultBackgroundColor = Color.Transparent;
         web.Dock = DockStyle.Fill;
@@ -216,6 +218,8 @@ class DeskForm : Form
         if (quitting) return;
         quitting = true;
         watch.Stop();
+        reminders.Dispose();
+        ReminderCard.CloseAll();
         foreach (var h in hooks) Native.UnhookWinEvent(h);
         Microsoft.Win32.SystemEvents.DisplaySettingsChanged -= OnDisplay;
         Microsoft.Win32.SystemEvents.UserPreferenceChanged -= OnDisplay;
@@ -431,6 +435,8 @@ class DeskForm : Form
                 case "mediakey": await Media.Press(value as string); break;
                 case "recent": Send("recent", await Sta<object>(delegate { return Recent.List(); })); break;
                 case "openrecent": await Sta<object>(delegate { Recent.Open(value as string ?? ""); return null; }); break;
+                case "reminders": reminders.Set(value); break;
+                case "tryreminder": Remind("Lab in 10 min", "2:00 pm to 3:00 pm, Room 204. This is only an example."); break;
                 case "poster":
                     var name = value as string ?? "";
                     if (name.EndsWith(".jpg") && LocalFile("/" + name) != null) { File.WriteAllText(posterFile, name); LoadPoster(); Invalidate(); }
@@ -443,6 +449,16 @@ class DeskForm : Form
     void Send(string type, object value)
     {
         if (web.CoreWebView2 != null) web.CoreWebView2.PostWebMessageAsJson(Json.Serialize(new Dictionary<string, object> { { "type", type }, { "value", value } }));
+    }
+
+    void Remind(string title, string note) { ReminderCard.Pop(title, note, OpenCalendar); }
+
+    // A clicked reminder: shows the desktop, then the calendar on it.
+    void OpenCalendar()
+    {
+        try { dynamic shell = Activator.CreateInstance(Type.GetTypeFromProgID("Shell.Application")); shell.MinimizeAll(); }
+        catch (Exception x) { Program.Log("show desktop failed " + x.Message); }
+        Send("opencalendar", null);
     }
 
     public void SendAutostart() { Send("autostart", Autostart.Enabled()); }

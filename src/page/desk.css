@@ -373,3 +373,4 @@ a.cl-ev:hover b { text-decoration: underline; }
 .menu, dialog.sheet, dialog.add-sheet, dialog.settings, dialog.w-connect, .nt-panel, .fd-pop, .upd-note, .s-tip, .sr-results, .sr-menu { background: #10191c; }
 dialog.add-sheet::backdrop, dialog.sheet::backdrop { background: rgba(0, 6, 8, .5); }
 .engine-overlay { background: rgba(4, 8, 10, .82); }
+.cl-panel .cl-foot { flex-wrap: wrap; gap: 6px 12px; } .cl-panel .cl-foot > :nth-child(3) { flex-basis: 100%; }
