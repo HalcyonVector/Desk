@@ -557,7 +557,6 @@ function applyWidgetsShown() {
   b.removeAttribute('aria-pressed'); // the label already says what it does
   b.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="3"/>' + (on ? '' : '<path d="M4 4l16 16"/>') + '</g></svg>';
 }
-$('#addWidgetsBtn').addEventListener('click', () => openAddSheet('widgets'));
 // Right-click the empty desktop
 {
   const m = $('#deskMenu'), hide = () => { m.hidden = true; };

@@ -245,7 +245,7 @@ edit('js/widgets-more.js', [
   ['/* ---------------- calendar feed ---------------- */', "/* ---------------- calendar feed ---------------- */\nimport { spreadRepeats } from './repeat.js';"],
 ]);
 edit('newtab.html', [
-  ['    <button class="round-btn" id="widgetsBtn"', '    <button class="add-widgets" id="addWidgetsBtn" type="button"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M12 5v14M5 12h14"/></svg>Add widgets</button>\n    <button class="round-btn" id="widgetsBtn"'],
+  ['id="addBtn" title="Add an app" aria-label="Add an app"', 'id="addBtn" title="Add apps or widgets" aria-label="Add apps or widgets"'],
   ['  <div class="menu" id="menu" role="menu" hidden>', '  <div class="menu" id="deskMenu" role="menu" aria-label="Desk" hidden>\n    <button type="button" role="menuitem" data-do="place" hidden>Change location</button>\n    <button type="button" role="menuitem" data-do="widgets">Add widgets</button>\n    <button type="button" role="menuitem" data-do="shown">Hide widgets</button>\n    <button type="button" role="menuitem" data-do="wallpaper">Change wallpaper</button>\n    <button type="button" role="menuitem" data-do="settings">Settings</button>\n  </div>\n  <div class="menu" id="menu" role="menu" hidden>'],
 ]);
 edit('js/app.js', [
@@ -254,7 +254,6 @@ edit('js/app.js', [
   b.removeAttribute('aria-pressed'); // the label already says what it does
   b.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="3"/>' + (on ? '' : '<path d="M4 4l16 16"/>') + '</g></svg>';
 }
-$('#addWidgetsBtn').addEventListener('click', () => openAddSheet('widgets'));
 // Right-click the empty desktop
 {
   const m = $('#deskMenu'), hide = () => { m.hidden = true; };

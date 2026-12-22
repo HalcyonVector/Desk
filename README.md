@@ -44,7 +44,7 @@ Measured on one laptop (Windows 11, 1920x1080 at 125% scaling):
 
 ### Widgets
 
-- **Add widgets** at the top right, or right-click the empty desktop. Each one can be turned on, moved and resized.
+- Add widgets with the plus button on the app bar, or right-click the empty desktop. Each one can be turned on, moved and resized.
 - Calendar, countdown, timetable, habits, air quality, sun and moon, year progress, now playing, laptop readings and recent files.
 
 ### Calendar

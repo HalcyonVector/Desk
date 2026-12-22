@@ -284,10 +284,6 @@ html { color-scheme: dark; overscroll-behavior: none; }
 
 /* ---------- finding the widgets ---------- */
 .topbar { gap: 10px; }
-.add-widgets { margin-left: auto; display: inline-flex; align-items: center; gap: 7px; height: 44px; padding: 0 18px 0 14px; border: 0; border-radius: 999px; background: #fff; color: #0f1d21; font: 600 14px Inter, 'Segoe UI', sans-serif; cursor: pointer; transition: background .15s ease; }
-.add-widgets:hover { background: #e2eaea; }
-.add-widgets:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
-.tb-no-widgets .add-widgets { display: none; }
 
 /* ---------- the calendar ---------- */
 .widget.type-calendar .w-body { container-type: size; padding: 0; margin: 0; overflow: hidden; }
@@ -361,7 +357,6 @@ a.cl-ev:hover b { text-decoration: underline; }
 .cl-panel .cl-add .w-input, .cl-panel .cl-add button { height: 38px; } .cl-panel .cl-add button { width: 38px; }
 .cl-setup { width: 460px; } .cl-setup > div { height: auto; max-height: calc(100vh - 190px); overflow: auto; padding: 20px 22px; }
 .cl-setup h2 { margin: 0 0 12px; font: 400 24px/1.2 Oswald, 'Segoe UI', sans-serif; }
-.topbar #widgetsBtn { margin-left: 0; }
 .cl-list { scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.35) transparent; }
 .cl:not(.cl-full) .cl-d.now i { bottom: -3px; }
 .cl-4x2 .cl-list { margin: 4px 0; } .cl-4x2 .cl-list li { padding: 3px 0; }
