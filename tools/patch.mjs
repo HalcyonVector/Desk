@@ -1,0 +1,316 @@
+// Copies BetterTab into page/ and changes it from a browser extension into a desktop page.
+import fs from 'node:fs'; import path from 'node:path';
+const [src, out] = process.argv.slice(2);
+fs.rmSync(out, { recursive: true, force: true }); fs.mkdirSync(out + '/js', { recursive: true });
+fs.cpSync(src + '/assets', out + '/assets', { recursive: true });
+fs.rmSync(out + '/assets/screenshot.jpg');
+for (const f of ['newtab.html', 'styles.css']) fs.copyFileSync(src + '/' + f, out + '/' + f);
+fs.copyFileSync(src + '/LICENSE', out + '/BETTERTAB-LICENSE.txt');
+for (const f of fs.readdirSync(src + '/js')) if (!/^(watch-|background|engine|updater|updates|unzip|pinterest|team-|google-)/.test(f)) fs.copyFileSync(src + '/js/' + f, out + '/js/' + f);
+function edit(file, pairs) {
+  let t = fs.readFileSync(path.join(out, file), 'utf8').replace(/\r\n/g, '\n');
+  for (const [a, b] of pairs) {
+    const n = typeof a === 'string' ? t.split(a).length - 1 : (t.match(new RegExp(a.source, a.flags.replace('g', '') + 'g')) || []).length;
+    if (n !== 1) throw new Error(`${file}: ${n} matches for ${String(a).slice(0, 90)}`);
+    t = t.replace(a, typeof b === 'string' ? () => b : b);
+  }
+  fs.writeFileSync(path.join(out, file), t);
+}
+const cut = (from, to, keep = '') => [new RegExp(from + '[\\s\\S]*?(?=' + to + ')'), keep];
+edit('newtab.html', [
+  ['<title>New Tab</title>', `<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; connect-src 'self' data: blob:; font-src 'self'; object-src 'none'; base-uri 'none'">\n  <title>Desk</title>`],
+  ['<link rel="stylesheet" href="styles.css">', '<link rel="stylesheet" href="styles.css">\n  <link rel="stylesheet" href="desk.css">'],
+  ['    <button role="menuitem" data-act="open-new">Open in new tab</button>\n', ''],
+  ['aria-label="Add to your new tab"', 'aria-label="Add to your desktop"'],
+  ['<button type="button" role="tab" data-tab="apps" aria-checked="true">Apps</button>', '<button type="button" role="tab" data-tab="laptop" aria-checked="true">On this laptop</button>\n        <button type="button" role="tab" data-tab="apps" aria-checked="false">Websites</button>'],
+  ['    <div class="as-pane" data-pane="apps">', `    <div class="as-pane" data-pane="laptop">
+      <label class="lap-find"><span class="lap-label">Find an app</span><input id="lapFind" name="app" type="search" autocomplete="off" spellcheck="false" placeholder="Try Spotify or Calculator…"></label>
+      <p class="as-sub" id="lapNote" role="status">Reading your Start menu…</p>
+      <div class="pop-grid" id="lapGrid"></div>
+    </div>
+    <div class="as-pane" data-pane="apps" hidden>`],
+  [cut('  <!-- 3D Wallpaper Engine', '  <script type="module"')[0], ''],
+  ['<script type="module" src="js/app.js"></script>', '<script src="js/bridge.js"></script>\n  <script type="module" src="js/app.js"></script>'],
+]);
+edit('js/widgets.js', [
+  [/import .*pinterest\.js';\n/, ''],
+  [/\/\* -+ Pinterest -+ \*\/\nconst pinMemo.*\n/, ""], [cut("WIDGET_TYPES\\.pinterest = \\{", "/\\* -+ world clock helpers")[0], ''],
+  [/import .*team-widgets\.js';\n/, ''], [/import .*google-widget\.js';\n/, ''],
+  ['Object.assign(WIDGET_TYPES, extraWidgets, teamWidgets, googleWidgets);', 'Object.assign(WIDGET_TYPES, extraWidgets);'],
+  ["      { label: 'Open apps in a new tab', get: () => !!w.data.newTab, set: (v) => { w.data.newTab = v; } },\n", ''],
+]);
+edit('js/widgets-more.js', [["        const pos = await currentPosition();\n        return { ...pos, name: 'My location' };", "        if (!saved?.auto) throw new Error('no place chosen'); // never ask for the location unprompted\n        const pos = await currentPosition();\n        return { ...pos, name: 'My location' };"], ['Pick a city, or allow location.', 'Pick a city to see its forecast.'], ['<small>On a computer. It opens in a new tab.</small>', '<small>It opens in your browser.</small>'], ['right on your new tab.', 'right on your desktop.']]);
+edit('js/search.js', [["if (getOptions().newTab) { window.open(url, '_blank', 'noopener'); close(true); input.blur(); } else location.assign(url);", "openOutside(url); close(true); input.blur();"]]);
+fs.writeFileSync(out + '/js/search.js', "import { openOutside } from './laptop.js';\n" + fs.readFileSync(out + '/js/search.js', 'utf8'));
+edit('js/app.js', [
+  [/import .*google-widget\.js';\n/, ''], [/import .*updates\.js';\n/, ''], [/import .*updater\.js';\n/, ''],
+  ["import { pictureColors,", "import { startLaptop, laptopIcon, isLaptop, aboutRow, laptopSettings, firstApps } from './laptop.js';\nimport { pictureColors,"],
+  ["    document.title = 'New Tab';\n", ''],
+  [" || !$('#engineOverlay').hidden) return;\n  if (e.target", ") return;\n  if (e.target"],
+  ["  setTimeout(tick, 1000 - now.getMilliseconds() + 5);\n}", "  clearTimeout(tickTimer);\n  tickTimer = setTimeout(tick, 1000 - now.getMilliseconds() + 5);\n}\n// Back on screen after a window covered the desktop: show the right time at once.\ndocument.addEventListener('visibilitychange', () => { if (!document.hidden && state) { tick(); refreshWeather(); } });"],
+  ["let lastMinute = '';", "let lastMinute = '';\nlet tickTimer = 0;"],
+  ["  try {\n    const res = await resolveIcon(app.url,", "  try {\n    if (isLaptop(app)) return await applyIcon(app, await laptopIcon(app));\n    const res = await resolveIcon(app.url,"],
+  ["      if (menuApp.icon?.source === 'custom') menuApp.icon = null;", "      if (menuApp.icon?.source === 'custom') menuApp.icon = null;"],
+  ["  renderPopular();\n  renderWidgetCards();\n  addSheet.showModal();", "  renderWidgetCards();\n  addSheet.showModal();\n  laptop.open();"],
+  ["function showAddTab(tab) {", "function showAddTab(tab) {\n  if (tab === 'apps') renderPopular(); // looks up website icons, so only when that tab is opened"],
+  ["function openAddSheet(tab = 'apps') {", "function openAddSheet(tab = 'laptop') {"],
+  ["$('#addBtn').addEventListener('click', () => openAddSheet());", `$('#addBtn').addEventListener('click', () => openAddSheet());
+
+const laptop = startLaptop({
+  has: (url) => profile().apps.some((a) => a.url === url),
+  async add(app) { profile().apps.push(app); save(); await renderDock(); },
+  async remove(url) { const p = profile(); p.apps = p.apps.filter((a) => a.url !== url); save(); await renderDock(); },
+  bounce: popAnim,
+});`],
+  [cut("      \\{\n        type: 'segment', label: 'Open in'", "      \\{\n        type: 'toggle', label: 'Start typing anywhere'")[0], ''],
+  [cut("      \\{\n        type: 'toggle', key: 'appsNewTab'", "      \\{\n        type: 'text', key: 'brandfetchId'")[0], ''],
+  ["'Each new tab starts with the service above'", "'Desk starts with the service above'"],
+  [cut("      \\{\n        type: 'custom',\n        render: \\(el\\) => \\{\n          // A drop-down", "      \\{ type: 'slider', key: 'wallBlur'")[0], ''],
+  [cut("  \\{\n    id: 'watching'", "  \\{\n    id: 'weather'")[0], ''],
+  [cut("  \\{\n    id: 'data'", "\\];\n\nlet settingsUI")[0], `  laptopSettings(ICON.widgets, () => settingsUI.refresh()),
+  {
+    id: 'data', title: 'Start over', icon: ICON.data, advanced: true,
+    summary: () => 'Clear everything on this desktop',
+    items: [{
+      type: 'buttons', label: 'Reset everything', hint: 'Apps, modes, widgets, notes, wallpapers and settings',
+      buttons: [{ label: 'Reset everything', kind: 'danger-ghost', onClick: resetEverything }],
+    }],
+  },
+`],
+  [cut("async function exportBackup", "async function resetEverything")[0], ''],
+  ["message: 'BetterTab goes back", "message: 'Desk goes back"],
+  [cut("/\\*\\*\n \\* [^\\n]*\n(?: \\*[^\\n]*\n)*?[^\\n]*\\*/\nfunction checkBackup", "function initSettings")[0], ''],
+  ["  syncAdvanced();\n}\nfunction syncAdvanced", "  $('#settingsBody').after(aboutRow());\n  syncAdvanced();\n}\nfunction syncAdvanced"],
+  ["  if (!$('#engineOverlay').hidden) return;\n", ''],
+  [cut("let engineBusy = false;", "/\\* =+ weather =+ \\*/")[0], ''],
+  [/, engineInstalled, downloadEngine, removeEngine, MODEL_SIZE_MB,\n/, ',\n'],
+  [cut("// Look again when you come back to the tab", "async function boot")[0], ''],
+  ["  addGoogleFolder();\n  setTimeout(showClockFirst", "  setTimeout(showClockFirst"],
+  ["  setTimeout(() => showUpdate(), 1500); // after the page has settled\n  setTimeout(() => sayUpdated(), 900);\n", "  if (firstRun) firstDesktop();\n"],
+  ["  state = normalize(got.state?.profiles", "  const firstRun = !got.state?.profiles;\n  state = normalize(got.state?.profiles"],
+  ["boot().catch(showRecovery);", `// First start: put a few installed programs on the bar and a few widgets on the desktop.
+async function firstDesktop() {
+  for (const type of ['calendar', 'todo', 'forecast']) widgets.add(type);
+  for (const w of profile().widgets) w.bg = 'glass'; // sits with the scene; each widget's Theme menu has the others
+  widgets.reset();
+  document.activeElement?.blur?.();
+  const found = await firstApps().catch(() => ({}));
+  for (const p of state.profiles) {
+    const mine = found[p.id] || [], names = new Set(mine.map((a) => a.name.toLowerCase()));
+    p.apps = [...mine, ...p.apps.filter((a) => !names.has(a.name.toLowerCase()))]; // the program wins over its website
+  }
+  save();
+  await renderDock();
+}
+
+boot().catch(showRecovery);`],
+  ["async function applyWallpaper(onShow, { rise = false } = {}) {\n  let id = profile().wallpaper || 'builtin';", "async function applyWallpaper(onShow, { rise = false } = {}) {\n  let id = profile().wallpaper || 'builtin';\n  if (BUILTINS[id]) window.desk.send('poster', BUILTINS[id].bg);"],
+  ["      time.style.animation = '';\n    });\n  });\n}\n\n// Same", "      time.style.animation = '';\n      requestAnimationFrame(() => window.desk.send('ready'));\n    });\n  });\n}\n\n// Same"],
+  ["<h2 id=\"btRecoverTitle\">BetterTab couldn’t start</h2>", "<h2 id=\"btRecoverTitle\">Desk couldn’t start</h2>"],
+  ["{ clock: { clockFade: 30 } } : {}), // Dusk", "{ wallClocks: { dusk: { clockFade: 30 } } } : {}), // Dusk"],
+  ["You can keep a copy of it, then start fresh. Your notes", "You can start fresh. Your notes"],
+  ['<button type="button" data-k="save">Save a copy</button>', ''],
+  [cut("  box.querySelector\\('\\[data-k=\"save\"\\]'\\)", "  box.querySelector\\('\\[data-k=\"fresh\"\\]'\\)")[0], ''],
+]);
+
+// Desk's own widgets, the chooser, and what follows the time of day.
+edit('js/widgets.js', [
+  ["import { extraWidgets } from './widgets-more.js';", "import { extraWidgets } from './widgets-more.js';\nimport { deskWidgets } from './widgets-desk.js';\nimport { calendarWidget } from './calendar.js';"],
+  ['Object.assign(WIDGET_TYPES, extraWidgets);', 'Object.assign(WIDGET_TYPES, extraWidgets, deskWidgets, { calendar: calendarWidget });'],
+  ['  function add(type) {', '  function add(type, saved = null) { // saved: a widget that was put away, with its contents'],
+  ["    const w = { id: 'w_' + uid(), type, dock: 'free', sz: 2, data: spec.create() };\n    if (spec.size) w.size = spec.size;\n    if (spec.hideName) w.showName = false;", "    const w = saved || { id: 'w_' + uid(), type, dock: 'free', sz: 2, bg: 'glass', data: spec.create() };\n    if (!saved && spec.size) w.size = spec.size;\n    if (!saved && spec.hideName) w.showName = false;"],
+  ['    const [cw, ch] = cellsOf(w);\n    const visRight', '    let [cw, ch] = cellsOf(w);\n    const visRight'],
+  ['    const p = nearestSpot(g, takenBy(list), Math.max(0, visRight - cw), 0, cw, ch);', `    // Beside the clock and search bar, never on top of them. If the usual size has no room, try the small one.
+    const free = takenBy(list), wantX = saved?.gx ?? Math.max(0, visRight - cw), wantY = saved?.gy ?? 0;
+    const mid = ['#dateText', '#clock', '.sr-bar'].map((s) => document.querySelector(s)?.getBoundingClientRect()).filter((r) => r?.width);
+    const c0 = mid[1]; // the clock's box is larger than its digits
+    if (c0?.height > 100) mid[1] = { left: c0.left + c0.width * 0.08, right: c0.right - c0.width * 0.08, top: c0.top + c0.height * 0.17, bottom: c0.bottom - c0.height * 0.17 };
+    for (let x = 0; x < g.across; x++) for (let y = 0; y < g.down; y++) {
+      const c = cellPx(g, { x, y }), e = g.unit * 0.25;
+      if (mid.some((r) => c.x + g.unit > r.left + e && c.x < r.right - e && c.y + g.unit > r.top + e && c.y < r.bottom - e)) free.add(x + ',' + y);
+    }
+    let p = saved?.gx != null && fitsAt(g, takenBy(list), saved.gx, saved.gy, cw, ch) ? { x: saved.gx, y: saved.gy } : nearestSpot(g, free, wantX, wantY, cw, ch);
+    if (!p && w.size !== '2x2' && spec.sizes?.includes('2x2')) {
+      const usual = w.size;
+      w.size = '2x2'; applySize(w); [cw, ch] = cellsOf(w);
+      p = nearestSpot(g, free, wantX, wantY, cw, ch);
+      if (!p) { w.size = usual; applySize(w); }
+    }`],
+  ["    el?.querySelector('input')?.focus();\n  }", "    if (!document.querySelector('dialog[open]')) el?.querySelector('input')?.focus();\n    return w;\n  }"],
+]);
+edit('newtab.html', [
+  ['<div class="as-title">Add a widget</div>\n      <p class="as-sub">Drag a widget by its top bar to move it, and right-click it for its settings.</p>', '<div class="as-title">Choose your widgets</div>\n      <p class="as-sub">Press and hold a widget to move it, and right-click it to change its size, look and settings.</p>\n      <p class="as-sub wc-note" id="widgetNote" role="status"></p>'],
+]);
+edit('js/app.js', [
+  ["import { pictureColors,", "import { renderChooser } from './chooser.js';\nimport { sceneFor, modeFor, hoursRow, DEFAULT_HOURS, hasDate, dateIcon } from './routine.js';\nimport { pictureColors,"],
+  [cut("function renderWidgetCards\\(\\) \\{", "\\$\\('#addBtn'\\)")[0], `function renderWidgetCards() {
+  renderChooser($('#widgetCards'), {
+    types: WIDGET_TYPES, profile, layer: widgets, save,
+    modeName: () => (modesOn() ? profile().name : ''),
+    show: () => { if (state.settings.widgetsShown === false) { state.settings.widgetsShown = true; applyWidgetsShown(); } },
+  });
+}
+
+`],
+  ["function iconSrc(app) {\n", "function iconSrc(app) {\n  if (hasDate(app)) return dateIcon();\n"],
+  ["async function fetchIconFor(app, { skipBrandfetch = false } = {}) {\n", "async function fetchIconFor(app, { skipBrandfetch = false } = {}) {\n  if (hasDate(app)) { app.icon = { kind: 'data', source: 'date', at: Date.now(), pv: ICON_PIPELINE }; save(); return; }\n"],
+  // the old picture fades as one flat copy, over the new one: four fading layers were too slow without the graphics card
+  ["  const ghosts = first ? [] : [wallBg, wallFg].filter((el) => !el.classList.contains('none')).map((el) => {\n    const g = el.cloneNode();\n    g.removeAttribute('id');\n    el.after(g);\n    return g;\n  });\n  await Promise.all(ghosts.map((g) => g.decode().catch(() => {})));\n  wallFg.classList.remove('ready');", "  const ghosts = first ? [] : [flatWall()];\n  if (first) wallFg.classList.remove('ready');"],
+  ["  await wait(first ? 0 : 1100);\n  ghosts.forEach", "  await wait(first ? 0 : 600);\n  ghosts.forEach"],
+  ["// onShow runs as soon as the new picture", `function flatWall() {
+  const c = document.createElement('canvas'), W = (c.width = Math.round(innerWidth * devicePixelRatio)), H = (c.height = Math.round(innerHeight * devicePixelRatio));
+  const g = c.getContext('2d', { alpha: false });
+  for (const im of [wallBg, wallFg]) {
+    if (im.classList.contains('none') || !im.naturalWidth) continue;
+    const k = Math.max(W / im.naturalWidth, H / im.naturalHeight), w = im.naturalWidth * k, h = im.naturalHeight * k;
+    g.drawImage(im, (W - w) * 0.5, (H - h) * 0.42, w, h); // same crop as .wall
+  }
+  c.className = 'wall wall-ghost ready';
+  wallFg.after(c);
+  return c;
+}
+
+// onShow runs as soon as the new picture`],
+  // the wallpaper and mode that follow the clock
+  ["  state.activeProfile = id;\n  if (state.settings.splitModes) swapSettings(state, prev, id);", "  state.activeProfile = id;\n  syncScene(profile());\n  if (state.settings.splitModes) swapSettings(state, prev, id);"],
+  ["  if (state !== got.state || firstNotes) await store.set({ state });", `  if (!state.sceneDefault) { // Chill's picture follows the day from now on, unless you had picked your own
+    const chill = state.profiles.find((p) => p.id === 'chill');
+    if (chill?.wallpaper === 'dusk') chill.wallAuto = true;
+    state.sceneDefault = true;
+  }
+  const slot = modeFor(state.workHours);
+  if (slot && slot !== state.autoSlot && state.profiles.some((p) => p.id === slot)) {
+    if (state.settings.splitModes && slot !== state.activeProfile) swapSettings(state, state.activeProfile, slot);
+    state.activeProfile = slot;
+  }
+  if (slot) state.autoSlot = slot;
+  syncScene(profile());
+  loadClock();
+  if (state !== got.state || firstNotes) await store.set({ state });`],
+  ["    if (typeof fitTopbar === 'function') requestAnimationFrame(fitTopbar);\n  }\n  clearTimeout", "    if (typeof fitTopbar === 'function') requestAnimationFrame(fitTopbar);\n    if (booted) followClock(now);\n  }\n  clearTimeout"],
+  ["/* ============================ top bar ============================ */", `// Your weather city, for the widgets and the wallpaper that need to know where the sun is.
+window.desk.place = () => {
+  const own = state.settings.weatherLoc;
+  if (own && !own.auto) return own;
+  return state.profiles.flatMap((p) => p.widgets || []).find((w) => w.type === 'forecast' && w.data?.place)?.data.place || null;
+};
+function sceneOf(p, when = new Date()) { // never the same picture as another mode
+  const i = state.profiles.indexOf(p), taken = state.profiles.filter((o, k) => o !== p && (!o.wallAuto || k < i)).map((o) => (o.wallAuto ? sceneOf(o, when) : o.wallpaper || 'builtin'));
+  return sceneFor(when, window.desk.place(), taken);
+}
+function syncScene(p) { if (p.wallAuto) p.wallpaper = sceneOf(p); }
+let dockDay = new Date().toDateString();
+function followClock(now) {
+  if (switching) return;
+  if (now.toDateString() !== dockDay) { dockDay = now.toDateString(); renderDock(); } // today's date on Calendar
+  const slot = modeFor(state.workHours, now);
+  if (slot && slot !== state.autoSlot) {
+    state.autoSlot = slot;
+    if (slot !== state.activeProfile && state.profiles.some((p) => p.id === slot)) { switchMode(slot); return; }
+    save();
+  }
+  if (profile().wallAuto) useWallpaper(sceneOf(profile(), now));
+}
+
+/* ============================ top bar ============================ */`],
+  ["    b.addEventListener('click', () => {\n      useWallpaper(it.id);", "    b.addEventListener('click', () => {\n      if (profile().wallAuto) { profile().wallAuto = false; save(); settingsUI.refresh(); }\n      useWallpaper(it.id);"],
+  ["      { type: 'slider', key: 'wallBlur'", `      {
+        type: 'toggle', label: 'Follow the time of day',
+        hint: 'Mist in the morning, the glen by day, dusk around sunset, starlit mountains at night. Skips a picture your other mode is using',
+        get: () => !!profile().wallAuto,
+        set: (v) => { profile().wallAuto = v; save(); if (v) useWallpaper(sceneOf(profile())); settingsUI.refresh(); },
+      },
+      { type: 'slider', key: 'wallBlur'`],
+  ["    icon: ICON.widgets,\n    advanced: true,\n    summary: () => (state.settings.widgetsFree ? 'Move freely' : 'Snap to grid'),\n    items: [\n      {\n        type: 'toggle', key: 'widgetsFree',", "    icon: ICON.widgets,\n    summary: () => { const n = (profile().widgets || []).length; return (n || 'None') + ' on'; },\n    items: [\n      { type: 'buttons', label: 'Choose widgets', hint: 'Turn each one on or off for this mode', buttons: [{ label: 'Choose widgets', onClick: () => openAddSheet('widgets') }] },\n      {\n        type: 'toggle', key: 'widgetsFree', advanced: true,"],
+  ["        type: 'toggle', label: 'Separate setups', advanced: true,", `        type: 'toggle', label: 'Switch modes by time', when: modesOn,
+        hint: 'Work during the hours you set, Chill the rest of the time',
+        get: () => !!state.workHours?.on,
+        set: (v) => { state.workHours = { ...DEFAULT_HOURS, ...state.workHours, on: v }; state.autoSlot = null; save(); followClock(new Date()); settingsUI.refresh(); },
+      },
+      { type: 'custom', when: () => modesOn() && !!state.workHours?.on, render: (el) => hoursRow(el, () => (state.workHours = { ...DEFAULT_HOURS, ...state.workHours }), () => { state.autoSlot = null; save(); followClock(new Date()); }) },
+      {
+        type: 'toggle', label: 'Separate setups', advanced: true,`],
+]);
+
+
+// The calendar: repeating events, the panel behind the dock icon, and an easy way to the widgets.
+edit('js/widgets-more.js', [
+  ['async function loadEvents(url) {', 'export async function loadEvents(url) {'],
+  ['function onDay(ev, day) {', 'export function onDay(ev, day) {'],
+  ['  const events = parseIcs(await r.text());', '  const events = spreadRepeats(parseIcs(await r.text()), parseWhen);'],
+  ["end: e?.date || null, allDay: s.allDay };", `end: e?.date || null, allDay: s.allDay,
+      uid: read('UID')?.value || '', rule: read('RRULE')?.value || '', off: read('STATUS')?.value === 'CANCELLED',
+      recur: read('RECURRENCE-ID') ? parseWhen(read('RECURRENCE-ID').meta, read('RECURRENCE-ID').value)?.date : null,
+      ex: rows.filter((x) => /^EXDATE[;:]/.test(x)).flatMap((x) => { const i = x.indexOf(':'); return x.slice(i + 1).split(',').map((v) => parseWhen(x.slice(0, i), v)?.date).filter(Boolean); }) };`],
+  ['/* ---------------- calendar feed ---------------- */', "/* ---------------- calendar feed ---------------- */\nimport { spreadRepeats } from './repeat.js';"],
+]);
+edit('newtab.html', [
+  ['    <button class="round-btn" id="widgetsBtn"', '    <button class="add-widgets" id="addWidgetsBtn" type="button"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M12 5v14M5 12h14"/></svg>Add widgets</button>\n    <button class="round-btn" id="widgetsBtn"'],
+  ['  <div class="menu" id="menu" role="menu" hidden>', '  <div class="menu" id="deskMenu" role="menu" aria-label="Desk" hidden>\n    <button type="button" role="menuitem" data-do="widgets">Add widgets</button>\n    <button type="button" role="menuitem" data-do="shown">Hide widgets</button>\n    <button type="button" role="menuitem" data-do="wallpaper">Change wallpaper</button>\n    <button type="button" role="menuitem" data-do="settings">Settings</button>\n  </div>\n  <div class="menu" id="menu" role="menu" hidden>'],
+]);
+edit('js/app.js', [
+  ["import { renderChooser } from './chooser.js';", "import { renderChooser } from './chooser.js';\nimport { openCalendar } from './calendar.js';"],
+  ["  b.setAttribute('aria-label', b.title);\n}", `  b.setAttribute('aria-label', b.title);
+  b.removeAttribute('aria-pressed'); // the label already says what it does
+  b.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="3"/>' + (on ? '' : '<path d="M4 4l16 16"/>') + '</g></svg>';
+}
+$('#addWidgetsBtn').addEventListener('click', () => openAddSheet('widgets'));
+// Right-click the empty desktop
+{
+  const m = $('#deskMenu'), hide = () => { m.hidden = true; };
+  document.addEventListener('contextmenu', (e) => {
+    if (e.target.closest('.widget, .dock, .search, .topbar, .menu, .cl-panel, dialog, input, textarea')) return hide();
+    e.preventDefault();
+    m.querySelector('[data-do="shown"]').textContent = state.settings.widgetsShown === false ? 'Show widgets' : 'Hide widgets';
+    m.hidden = false;
+    m.style.left = Math.min(e.clientX, innerWidth - m.offsetWidth - 8) + 'px';
+    m.style.top = Math.min(e.clientY, innerHeight - m.offsetHeight - 8) + 'px';
+    m.querySelector('button').focus();
+  });
+  document.addEventListener('pointerdown', (e) => { if (!m.contains(e.target)) hide(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hide(); });
+  addEventListener('blur', hide);
+  m.addEventListener('click', (e) => {
+    const act = e.target.closest('button')?.dataset.do;
+    hide();
+    if (act === 'widgets') openAddSheet('widgets');
+    if (act === 'shown') $('#widgetsBtn').click();
+    if (act === 'settings') openSettings();
+    if (act === 'wallpaper') { openSettings(); const s = $('#wallGrid').closest('.s-section'); if (!s.classList.contains('open')) s.querySelector('button').click(); s.scrollIntoView({ block: 'nearest' }); }
+  });
+}
+// What the calendar shows: your own events, a Google feed, and dates from Countdown.
+window.desk.calendar = () => { const c = (state.calendar = state.calendar || {}); c.events = c.events || []; return c; };
+window.desk.saveCalendar = () => save();
+const everyWidget = () => state.profiles.flatMap((p) => [...(p.widgets || []), ...Object.values(p.putAway || {}).flat()]);
+window.desk.calendarUrl = () => window.desk.calendar().url ?? (everyWidget().find((w) => w.type === 'agenda' && w.data?.url)?.data.url || '');
+window.desk.countdowns = () => { const seen = new Set(); return everyWidget().filter((w) => w.type === 'countdown').flatMap((w) => w.data.items || []).filter((i) => !seen.has(i.id) && seen.add(i.id)); };`],
+  ["let dragId = null;\n", `// The Calendar icon opens your calendar here. Ctrl+click still goes to the website.
+dock.addEventListener('click', (e) => {
+  const t = e.target.closest('.tile[data-id]'), app = t && findApp(t.dataset.id);
+  if (!app || !hasDate(app) || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  e.preventDefault(); hideTip();
+  openCalendar(t);
+});
+
+let dragId = null;
+`],
+]);
+
+// More pictures to choose from
+edit('js/app.js', [
+  ["clockTop: 10, clockFade: 20 },\n};", `clockTop: 10, clockFade: 20 },
+  alpenglow: { name: 'Alpenglow', by: 'Samuel Zeller', bg: 'assets/wallpaper-alpenglow.jpg', fg: 'assets/wallpaper-alpenglow-fg.webp', thumb: 'assets/wallpaper-alpenglow-thumb.jpg', clockTop: 12, clockFade: 20 },
+  matterhorn: { name: 'Matterhorn', by: 'Andras Toth', bg: 'assets/wallpaper-matterhorn.jpg', fg: 'assets/wallpaper-matterhorn-fg.webp', thumb: 'assets/wallpaper-matterhorn-thumb.jpg', clockTop: 8, clockFade: 10 },
+  ridges: { name: 'Blue ridges', by: 'Luca Zanon', bg: 'assets/wallpaper-ridges.jpg', thumb: 'assets/wallpaper-ridges-thumb.jpg', clockTop: 8, clockFade: 45 },
+  dune: { name: 'Dune', by: 'Luca Zanon', bg: 'assets/wallpaper-dune.jpg', fg: 'assets/wallpaper-dune-fg.webp', thumb: 'assets/wallpaper-dune-thumb.jpg', clockTop: 14, clockFade: 15 },
+  ember: { name: 'Ember', by: 'Nitish Meena', bg: 'assets/wallpaper-ember.jpg', fg: 'assets/wallpaper-ember-fg.webp', thumb: 'assets/wallpaper-ember-thumb.jpg', clockTop: 14, clockFade: 20 },
+  skyline: { name: 'Skyline', by: 'Hide Obara', bg: 'assets/wallpaper-skyline.jpg', fg: 'assets/wallpaper-skyline-fg.webp', thumb: 'assets/wallpaper-skyline-thumb.jpg', clockTop: 9, clockFade: 15 },
+  aurora: { name: 'Northern Lights', by: 'Nelly Volkovich', bg: 'assets/wallpaper-aurora.jpg', fg: 'assets/wallpaper-aurora-fg.webp', thumb: 'assets/wallpaper-aurora-thumb.jpg', clockTop: 9, clockFade: 0 },
+  milkyway: { name: 'Milky Way', by: 'Greg Rakozy', bg: 'assets/wallpaper-milkyway.jpg', fg: 'assets/wallpaper-milkyway-fg.webp', thumb: 'assets/wallpaper-milkyway-thumb.jpg', clockTop: 16, clockFade: 0 },
+};`],
+  ["...['dusk', 'glen', 'mist', 'builtin'].map((id) => ({ id, name: BUILTINS[id].name,", "...['dusk', 'glen', 'mist', 'builtin', ...Object.keys(BUILTINS).filter((k) => BUILTINS[k].by)].map((id) => ({ id, by: BUILTINS[id].by, name: BUILTINS[id].name,"],
+  ["    b.title = it.name;\n    const im", "    b.title = it.by ? `${it.name}, photo by ${it.by} on Unsplash` : it.name;\n    const im"],
+]);
+
+fs.cpSync(process.argv[4], out, { recursive: true });
