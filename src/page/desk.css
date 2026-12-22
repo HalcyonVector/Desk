@@ -381,3 +381,4 @@ dialog.add-sheet::backdrop, dialog.sheet::backdrop { background: rgba(0, 6, 8, .
 .w-menu .gp-set .w-menu-btn, .gp-set .w-menu-btn { justify-self: start; width: auto; min-height: 36px; margin: 0; padding: 0 14px; border: 0; border-radius: 10px; background: rgba(255,255,255,.12); text-align: center; }
 .gp-set .w-menu-btn:hover { background: rgba(255,255,255,.2); } .gp-set .w-menu-btn:disabled { opacity: .6; }
 .gp-set .w-chip { justify-self: start; }
+.covered *, .covered *::before, .covered *::after { animation-play-state: paused !important; }

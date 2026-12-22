@@ -128,6 +128,7 @@ class DeskForm : Form
     CoreWebView2Environment env;
     Bitmap poster;
     bool ready, covered, quitting;
+    DateTime hiddenSince = DateTime.MaxValue;
 
     public DeskForm()
     {
@@ -497,9 +498,12 @@ class DeskForm : Form
     {
         if (!ready || quitting || Program.Awake) return;
         bool now = Cover.IsCovered(RectangleToScreen(ClientRectangle));
+        if (!now) hiddenSince = DateTime.MaxValue;
+        else if (hiddenSince == DateTime.MaxValue) hiddenSince = DateTime.Now;
+        if (now && !covered && (DateTime.Now - hiddenSince).TotalSeconds < 4) return; // wake at once, but rest only when it lasts
         if (now == covered) return;
         covered = now;
-        web.Visible = !covered;
+        Send("covered", covered); // the page goes quiet but stays drawn, so a wrong guess here can never empty the desktop
         web.CoreWebView2.MemoryUsageTargetLevel = covered ? CoreWebView2MemoryUsageTargetLevel.Low : CoreWebView2MemoryUsageTargetLevel.Normal;
     }
 }
@@ -516,11 +520,14 @@ static class Cover
             if (!Native.IsWindowVisible(h) || Native.IsIconic(h)) return true;
             int cloaked;
             if (Native.DwmGetWindowAttribute(h, 14, out cloaked, 4) == 0 && cloaked != 0) return true;
-            if ((Native.GetWindowLong(h, -20) & (Native.WS_EX_LAYERED | Native.WS_EX_TRANSPARENT)) != 0) return true; // overlays
+            int ex = Native.GetWindowLong(h, -20);
+            if ((ex & (Native.WS_EX_LAYERED | Native.WS_EX_TRANSPARENT | Native.WS_EX_TOOLWINDOW)) != 0) return true; // overlays
+            if ((ex & 0x200008) == 0x200008) return true; // see-through and always on top
             var name = new StringBuilder(64);
             Native.GetClassName(h, name, 64);
             var n = name.ToString();
-            if (n == "WorkerW") return true;
+            // Windows search, Start and similar panels use a see-through window as big as the screen.
+            if (n == "WorkerW" || n == "ShellUXFrameWindowClass" || n == "Windows.UI.Core.CoreWindow") return true;
             Native.RECT r;
             if (Native.DwmGetWindowAttribute(h, 9, out r, 16) != 0) return true;
             if (r.L <= area.Left + 2 && r.T <= area.Top + 2 && r.R >= area.Right - 2 && r.B >= area.Bottom - 4) { hit = true; return false; }

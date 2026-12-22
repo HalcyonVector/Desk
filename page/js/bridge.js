@@ -2,9 +2,18 @@
 (() => {
   const host = window.chrome?.webview;
   const waiting = new Map();
+  // Desk.exe says when a window covers the whole desktop. The page sees that as being hidden, so its timers rest.
+  let covered = false;
+  Object.defineProperty(document, 'hidden', { get: () => covered });
+  Object.defineProperty(document, 'visibilityState', { get: () => (covered ? 'hidden' : 'visible') });
   host?.addEventListener('message', ({ data }) => {
     for (const done of waiting.get(data.type) || []) done(data.value);
     waiting.delete(data.type);
+    if (data.type === 'covered' && covered !== data.value) {
+      covered = data.value;
+      document.documentElement.classList.toggle('covered', covered);
+      document.dispatchEvent(new Event('visibilitychange'));
+    }
     if (data.type === 'opencalendar') window.desk.openCalendar?.();
   });
   window.desk = {
