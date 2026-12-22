@@ -18,6 +18,7 @@
 import { uiConfirm } from './ui-dialog.js';
 import { extraWidgets } from './widgets-more.js';
 import { deskWidgets } from './widgets-desk.js';
+import { photosWidget } from './photos.js';
 import { calendarWidget } from './calendar.js';
 import { fmtTime, use24 } from './timefmt.js';
 import { tidyHints } from './settings-ui.js';
@@ -642,7 +643,7 @@ export const WIDGET_TYPES = {
 };
 
 
-Object.assign(WIDGET_TYPES, extraWidgets, deskWidgets, { calendar: calendarWidget });
+Object.assign(WIDGET_TYPES, extraWidgets, deskWidgets, { calendar: calendarWidget, photos: photosWidget });
 
 /* ---------------- world clock helpers ---------------- */
 
@@ -1778,7 +1779,7 @@ export function createWidgetLayer({ layer, getList, save, getBounds, getSettings
     const swatches = colors ? '<div class="ctx-swatches" role="radiogroup" aria-label="Colour">'
       + colors.map(([c, name]) => `<button type="button" role="radio" data-act="color" data-color="${c}" title="${name}" aria-label="${name}" aria-checked="${(w.data.color || colors[0][0]) === c}" style="--sw:${c}"></button>`).join('')
       + '</div><hr>' : '';
-    ctxMenu.innerHTML = swatches + (folderFull ? '<button type="button" role="menuitem" data-act="add-app">Add app</button><hr>' : '')
+    ctxMenu.innerHTML = swatches + (['forecast', 'air', 'sky'].includes(w.type) ? '<button type="button" role="menuitem" data-act="place">Change location</button><hr>' : '') + (folderFull ? '<button type="button" role="menuitem" data-act="add-app">Add app</button><hr>' : '')
       + (canEdit(WIDGET_TYPES[w.type]) ? '<button type="button" role="menuitem" data-act="edit">Settings</button>' : '')
       + '<button type="button" role="menuitem" data-act="settings">Appearance</button>' + moveItem
       + '<hr><button type="button" role="menuitem" data-act="remove" class="danger">Remove widget</button>';
@@ -1819,6 +1820,7 @@ export function createWidgetLayer({ layer, getList, save, getBounds, getSettings
     closeCtx();
     if (act === 'mode') moveToMode(w, btn.dataset.mode);
     if (act === 'settings') openMenu(w, ctxAt);
+    if (act === 'place') { openMenu(w, ctxAt, 'edit'); setTimeout(() => document.querySelector('.wxw-loc input')?.focus(), 60); }
     if (act === 'edit') openConnect(w, ctxAt);
     if (act === 'remove') remove(w);
     if (act === 'add-app') {

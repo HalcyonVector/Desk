@@ -565,10 +565,13 @@ $('#addWidgetsBtn').addEventListener('click', () => openAddSheet('widgets'));
     if (e.target.closest('.widget, .dock, .search, .topbar, .menu, .cl-panel, dialog, input, textarea')) return hide();
     e.preventDefault();
     m.querySelector('[data-do="shown"]').textContent = state.settings.widgetsShown === false ? 'Show widgets' : 'Hide widgets';
+    // By position, because the picture's cut-out lies over the date and would take the click.
+    const wx = wxEl.getBoundingClientRect();
+    m.querySelector('[data-do="place"]').hidden = !(wx.width && e.clientX >= wx.left - 6 && e.clientX <= wx.right + 6 && e.clientY >= wx.top - 6 && e.clientY <= wx.bottom + 6);
     m.hidden = false;
     m.style.left = Math.min(e.clientX, innerWidth - m.offsetWidth - 8) + 'px';
     m.style.top = Math.min(e.clientY, innerHeight - m.offsetHeight - 8) + 'px';
-    m.querySelector('button').focus();
+    m.querySelector('button:not([hidden])').focus();
   });
   document.addEventListener('pointerdown', (e) => { if (!m.contains(e.target)) hide(); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hide(); });
@@ -579,6 +582,7 @@ $('#addWidgetsBtn').addEventListener('click', () => openAddSheet('widgets'));
     if (act === 'widgets') openAddSheet('widgets');
     if (act === 'shown') $('#widgetsBtn').click();
     if (act === 'settings') openSettings();
+    if (act === 'place') { window.desk.openSection('weather'); setTimeout(() => $('#citySearch').focus({ preventScroll: true }), 400); }
     if (act === 'wallpaper') { openSettings(); const s = $('#wallGrid').closest('.s-section'); if (!s.classList.contains('open')) s.querySelector('button').click(); s.scrollIntoView({ block: 'nearest' }); }
   });
 }
@@ -2320,7 +2324,7 @@ function renderLocationRow(el) {
       const pos = await currentPosition();   // the browser asks for permission here
       await store.set({ 'wx:coords': pos });
       state.settings.weatherLoc = { auto: true };
-      save(); refreshWeather(true);
+      save(); refreshWeather(true); widgets.reset();
     } catch {
       $('#locLabel').textContent = 'Couldn’t get your location. Allow it for this page, or search a city.';
       btn.disabled = false; btn.textContent = 'Use my location';
@@ -2361,7 +2365,7 @@ async function runCitySearch() {
         state.settings.weatherLoc = { name: c.name, detail: c.detail, lat: c.lat, lon: c.lon };
         box.innerHTML = '';
         $('#citySearch').value = '';
-        save(); settingsUI.refresh(); refreshWeather(true);
+        save(); settingsUI.refresh(); refreshWeather(true); widgets.reset();
       });
       box.append(b);
     }

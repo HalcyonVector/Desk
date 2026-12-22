@@ -1,6 +1,6 @@
 // The "Widgets" tab: a switch for every widget. Turning one off puts it away with its contents and place.
 const GROUPS = [
-  ['day', 'Your day', ['calendar', 'agenda', 'todo', 'countdown', 'timetable', 'habits', 'pomodoro', 'year']],
+  ['day', 'Your day', ['calendar', 'agenda', 'todo', 'countdown', 'timetable', 'habits', 'pomodoro', 'year', 'photos']],
   ['outside', 'Outside', ['forecast', 'air', 'sky', 'worldclock']],
   ['laptop', 'This laptop', ['nowplaying', 'laptop', 'recent', 'folder']],
   ['notes', 'Notes and code', ['notes', 'capture', 'github']],

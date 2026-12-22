@@ -52,6 +52,11 @@ Measured on one laptop (Windows 11, 1920x1080 at 125% scaling):
 - Type an event in plain words, such as "Lab 2pm" or "Study 5-6:30pm".
 - Shows events from a Google, Outlook or Apple calendar through its private iCal link, and dates from your countdowns.
 
+### Photos and places
+
+- A photo widget that takes turns through any number of folders on the laptop, a shared Google Photos album, or both.
+- Right-click the temperature, or a weather, air or sun widget, to change its location.
+
 ### Reminders
 
 - A small card in the corner before each calendar event and class, 5 to 60 minutes ahead, and at 9 am for all-day events and countdown dates.
@@ -121,6 +126,7 @@ Desk/
   src/
     Desk.cs        the desktop window, tray icon, page host and app list
     Laptop.cs      laptop readings, current track and recent files
+    Pictures.cs    the folder window, and pictures shrunk to the widget's size
     Reminders.cs, ReminderCard.cs  when a reminder is due, and the card that shows it
     page/          Desk's own widgets, calendar, styles and photos
   tools/patch.mjs  turns BetterTab into Desk's page
@@ -153,6 +159,8 @@ There is no automated test suite. Each change was checked in the running program
 - It relies on how Windows arranges its desktop window, which an update could change.
 - One screen only; a second monitor keeps the normal desktop.
 - Wallpaper cut-outs are made by colour and brightness, so fine branches can look slightly rough.
+- Google has no official way to read a shared album, so that part reads the public album page and could stop working if Google changes it. Long albums may show only their first few hundred pictures.
+- Folder pictures can be JPEG, PNG or BMP. HEIC, WebP and online-only OneDrive files are skipped.
 - Reminders need Desk to be on, and wait while you are presenting or in a full-screen game.
 - A calendar link gives read access to anyone who has it. Desk keeps it on the laptop, but does not encrypt it.
 

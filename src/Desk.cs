@@ -366,7 +366,7 @@ class DeskForm : Form
     async void OnRequest(object o, CoreWebView2WebResourceRequestedEventArgs e)
     {
         var u = new Uri(e.Request.Uri);
-        if (u.AbsolutePath != "/__fetch" && u.AbsolutePath != "/__icon")
+        if (u.AbsolutePath != "/__fetch" && u.AbsolutePath != "/__icon" && u.AbsolutePath != "/__photos" && u.AbsolutePath != "/__photo")
         {
             string file = null;
             try { file = LocalFile(u.AbsolutePath); } catch (ArgumentException) { }
@@ -385,6 +385,13 @@ class DeskForm : Form
                 byte[] png = Apps.Valid(id) ? await Sta(delegate { return Apps.Icon(id, Query(u, "small") == "1" ? 48 : 256); }) : null;
                 e.Response = Reply(png, png == null ? 404 : 200, "Content-Type: image/png");
             }
+            else if (u.AbsolutePath == "/__photos")
+            {
+                var all = await Task.Run(delegate { return Pictures.List(Query(u, "d")); });
+                e.Response = Reply(System.Text.Encoding.UTF8.GetBytes(Json.Serialize(all)), 200, "Content-Type: application/json");
+            }
+            else if (u.AbsolutePath == "/__photo")
+                e.Response = Reply(await Pictures.Read(Query(u, "f"), int.Parse(Query(u, "w")), int.Parse(Query(u, "h"))), 200, "Content-Type: image/jpeg\r\nCache-Control: no-store");
             else
             {
                 var r = await Task.Run(delegate { return Outside.Get(Query(u, "u")); });
@@ -435,6 +442,10 @@ class DeskForm : Form
                 case "mediakey": await Media.Press(value as string); break;
                 case "recent": Send("recent", await Sta<object>(delegate { return Recent.List(); })); break;
                 case "openrecent": await Sta<object>(delegate { Recent.Open(value as string ?? ""); return null; }); break;
+                case "pickfolders":
+                    var picked = new string[0];
+                    try { picked = await Pictures.Choose(); } finally { Send("folders", picked); }
+                    break;
                 case "reminders": reminders.Set(value); break;
                 case "tryreminder": Remind("Lab in 10 min", "2:00 pm to 3:00 pm, Room 204. This is only an example."); break;
                 case "poster":

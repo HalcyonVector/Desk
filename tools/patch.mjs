@@ -115,8 +115,8 @@ boot().catch(showRecovery);`],
 
 // Desk's own widgets, the chooser, and what follows the time of day.
 edit('js/widgets.js', [
-  ["import { extraWidgets } from './widgets-more.js';", "import { extraWidgets } from './widgets-more.js';\nimport { deskWidgets } from './widgets-desk.js';\nimport { calendarWidget } from './calendar.js';"],
-  ['Object.assign(WIDGET_TYPES, extraWidgets);', 'Object.assign(WIDGET_TYPES, extraWidgets, deskWidgets, { calendar: calendarWidget });'],
+  ["import { extraWidgets } from './widgets-more.js';", "import { extraWidgets } from './widgets-more.js';\nimport { deskWidgets } from './widgets-desk.js';\nimport { photosWidget } from './photos.js';\nimport { calendarWidget } from './calendar.js';"],
+  ['Object.assign(WIDGET_TYPES, extraWidgets);', 'Object.assign(WIDGET_TYPES, extraWidgets, deskWidgets, { calendar: calendarWidget, photos: photosWidget });'],
   ['  function add(type) {', '  function add(type, saved = null) { // saved: a widget that was put away, with its contents'],
   ["    const w = { id: 'w_' + uid(), type, dock: 'free', sz: 2, data: spec.create() };\n    if (spec.size) w.size = spec.size;\n    if (spec.hideName) w.showName = false;", "    const w = saved || { id: 'w_' + uid(), type, dock: 'free', sz: 2, bg: 'glass', data: spec.create() };\n    if (!saved && spec.size) w.size = spec.size;\n    if (!saved && spec.hideName) w.showName = false;"],
   ['    const [cw, ch] = cellsOf(w);\n    const visRight', '    let [cw, ch] = cellsOf(w);\n    const visRight'],
@@ -246,7 +246,7 @@ edit('js/widgets-more.js', [
 ]);
 edit('newtab.html', [
   ['    <button class="round-btn" id="widgetsBtn"', '    <button class="add-widgets" id="addWidgetsBtn" type="button"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M12 5v14M5 12h14"/></svg>Add widgets</button>\n    <button class="round-btn" id="widgetsBtn"'],
-  ['  <div class="menu" id="menu" role="menu" hidden>', '  <div class="menu" id="deskMenu" role="menu" aria-label="Desk" hidden>\n    <button type="button" role="menuitem" data-do="widgets">Add widgets</button>\n    <button type="button" role="menuitem" data-do="shown">Hide widgets</button>\n    <button type="button" role="menuitem" data-do="wallpaper">Change wallpaper</button>\n    <button type="button" role="menuitem" data-do="settings">Settings</button>\n  </div>\n  <div class="menu" id="menu" role="menu" hidden>'],
+  ['  <div class="menu" id="menu" role="menu" hidden>', '  <div class="menu" id="deskMenu" role="menu" aria-label="Desk" hidden>\n    <button type="button" role="menuitem" data-do="place" hidden>Change location</button>\n    <button type="button" role="menuitem" data-do="widgets">Add widgets</button>\n    <button type="button" role="menuitem" data-do="shown">Hide widgets</button>\n    <button type="button" role="menuitem" data-do="wallpaper">Change wallpaper</button>\n    <button type="button" role="menuitem" data-do="settings">Settings</button>\n  </div>\n  <div class="menu" id="menu" role="menu" hidden>'],
 ]);
 edit('js/app.js', [
   ["import { renderChooser } from './chooser.js';", "import { renderChooser } from './chooser.js';\nimport { openCalendar } from './calendar.js';"],
@@ -262,10 +262,13 @@ $('#addWidgetsBtn').addEventListener('click', () => openAddSheet('widgets'));
     if (e.target.closest('.widget, .dock, .search, .topbar, .menu, .cl-panel, dialog, input, textarea')) return hide();
     e.preventDefault();
     m.querySelector('[data-do="shown"]').textContent = state.settings.widgetsShown === false ? 'Show widgets' : 'Hide widgets';
+    // By position, because the picture's cut-out lies over the date and would take the click.
+    const wx = wxEl.getBoundingClientRect();
+    m.querySelector('[data-do="place"]').hidden = !(wx.width && e.clientX >= wx.left - 6 && e.clientX <= wx.right + 6 && e.clientY >= wx.top - 6 && e.clientY <= wx.bottom + 6);
     m.hidden = false;
     m.style.left = Math.min(e.clientX, innerWidth - m.offsetWidth - 8) + 'px';
     m.style.top = Math.min(e.clientY, innerHeight - m.offsetHeight - 8) + 'px';
-    m.querySelector('button').focus();
+    m.querySelector('button:not([hidden])').focus();
   });
   document.addEventListener('pointerdown', (e) => { if (!m.contains(e.target)) hide(); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hide(); });
@@ -276,6 +279,7 @@ $('#addWidgetsBtn').addEventListener('click', () => openAddSheet('widgets'));
     if (act === 'widgets') openAddSheet('widgets');
     if (act === 'shown') $('#widgetsBtn').click();
     if (act === 'settings') openSettings();
+    if (act === 'place') { window.desk.openSection('weather'); setTimeout(() => $('#citySearch').focus({ preventScroll: true }), 400); }
     if (act === 'wallpaper') { openSettings(); const s = $('#wallGrid').closest('.s-section'); if (!s.classList.contains('open')) s.querySelector('button').click(); s.scrollIntoView({ block: 'nearest' }); }
   });
 }
@@ -348,6 +352,18 @@ const beginReminders = () => { updateReminders = startReminders({
 let dragId = null;
 `],
   ["\nboot().catch(showRecovery);", "\nboot().then(() => { try { beginReminders(); } catch (e) { note('Reminders could not start', e); } }, showRecovery);"],
+]);
+
+// A new place shows straight away in the widgets that follow it
+edit('js/app.js', [
+  ["      save(); refreshWeather(true);\n    } catch {", "      save(); refreshWeather(true); widgets.reset();\n    } catch {"],
+  ["        save(); settingsUI.refresh(); refreshWeather(true);", "        save(); settingsUI.refresh(); refreshWeather(true); widgets.reset();"],
+]);
+
+// Right-click a weather, air or sun widget to change its place
+edit('js/widgets.js', [
+  ["ctxMenu.innerHTML = swatches + (folderFull", "ctxMenu.innerHTML = swatches + (['forecast', 'air', 'sky'].includes(w.type) ? '<button type=\"button\" role=\"menuitem\" data-act=\"place\">Change location</button><hr>' : '') + (folderFull"],
+  ["    if (act === 'settings') openMenu(w, ctxAt);", "    if (act === 'settings') openMenu(w, ctxAt);\n    if (act === 'place') { openMenu(w, ctxAt, 'edit'); setTimeout(() => document.querySelector('.wxw-loc input')?.focus(), 60); }"],
 ]);
 
 fs.cpSync(process.argv[4], out, { recursive: true });
