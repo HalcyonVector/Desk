@@ -2,6 +2,7 @@
 import { extraWidgets } from './widgets-more.js';
 import { currentPosition } from './weather.js';
 import { fmtTime } from './timefmt.js';
+import { coverFor } from './laptop.js';
 import { sunTimes, moonPhase, moonName } from './sky.js';
 import { planned, meets } from './classes.js';
 import { openClasses } from './classes-panel.js';
@@ -132,12 +133,16 @@ const GB = 1024 ** 3;
 const NP = {
   shuffle: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h3l9 10h4M4 17h3l2.500-2.800M13.500 9.800 16 7h4M17.500 4.500 20 7l-2.500 2.500M17.500 14.500 20 17l-2.500 2.500"/></svg>',
   repeat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 11V9.500A2.500 2.500 0 0 1 7.500 7H19M16.500 4.500 19 7l-2.500 2.500M19 13v1.500a2.500 2.500 0 0 1-2.500 2.500H5M7.500 19.500 5 17l2.500-2.500"/></svg>',
+  back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.500 3 5.500 5.800l3 2.700M5.800 5.800H12a7.500 7.500 0 1 1-7.500 7.500"/><text x="12.200" y="16.200" text-anchor="middle" font-size="7.500" font-weight="700" fill="currentColor" stroke="none">10</text></svg>',
+  ahead: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.500 3l3 2.800-3 2.700M18.200 5.800H12a7.500 7.500 0 1 0 7.500 7.500"/><text x="11.800" y="16.200" text-anchor="middle" font-size="7.500" font-weight="700" fill="currentColor" stroke="none">10</text></svg>',
 };
 // "Spotify.exe", "MSEdge" or "Company.App_id!Name" as people know it
 function playerName(id) {
   const known = [[/spotify/i, 'Spotify'], [/msedge/i, 'Edge'], [/chrome/i, 'Chrome'], [/firefox|308046B0AF4A39CB/i, 'Firefox'], [/brave/i, 'Brave'], [/vlc/i, 'VLC'], [/zune/i, 'Media Player'], [/whatsapp/i, 'WhatsApp']].find(([r]) => r.test(id));
   if (known) return known[1];
-  const n = String(id).split('!').pop().replace(/\.exe$/i, '').split(/[\\/.]/).pop();
+  const [pack, entry = pack] = String(id).split('!');
+  let n = entry.replace(/\.exe$/i, '').split(/[\\/.]/).pop();
+  if (/^(app|main|application)$/i.test(n)) n = pack.split('_')[0].split('.').pop(); // "4DF9E0F8.Netflix_mcm4!Netflix.App"
   return /^[\w -]{2,18}$/.test(n) ? n : 'Other';
 }
 
@@ -155,25 +160,36 @@ export const deskWidgets = {
         <div class="np-none"><span aria-hidden="true">${I.music}</span><p>Nothing is playing</p><small>Play something in Spotify or your browser</small></div>`;
       const $ = (s) => body.querySelector(s), box = $('.np'), none = $('.np-none'), art = $('.np-art'), toggle = $('[data-k="toggle"]'), seek = $('.np-seek'), from = $('.np-from');
       const time = (s) => (s >= 3600 ? `${Math.floor(s / 3600)}:${pad(Math.floor((s % 3600) / 60))}` : Math.floor(s / 60)) + `:${pad(Math.floor(s % 60))}`;
-      let key = '', now = null, got = 0, hold = 0, dragging = false, asked = 0;
+      let key = '', now = null, got = 0, hold = 0, dragging = false, asked = 0, jumps = false;
       const where = () => Math.min(now.length, now.at + (now.playing ? (Date.now() - got) / 1000 : 0));
       const paint = (at) => {
         seek.style.setProperty('--at', `${(100 * at) / now.length}%`);
         seek.setAttribute('aria-valuetext', `${time(at)} of ${time(now.length)}`);
         $('.np-times').firstChild.textContent = time(at); $('.np-times').lastChild.textContent = time(now.length);
       };
-      const line = () => { if (now?.length && !dragging) { const at = where(); seek.value = at; paint(at); } };
+      // Without an artist, say when it ends, or how long is left while paused.
+      const rest = (at) => {
+        if (now.artist) return;
+        $('.np-artist').textContent = now.playing ? `Ends ${fmtTime(new Date(Date.now() + (now.length - at) * 1000))}` : `${span(Math.ceil((now.length - at) / 60))} left`;
+      };
+      const line = () => { if (now?.length && !dragging) { const at = where(); seek.value = at; paint(at); rest(at); } };
       const press = (b, on) => { if (b) { b.hidden = on == null; b.setAttribute('aria-pressed', String(!!on)); } };
       const draw = () => {
         const label = now.playing ? 'Pause' : 'Play';
         if (toggle.getAttribute('aria-label') !== label) { toggle.setAttribute('aria-label', label); toggle.innerHTML = now.playing ? I.pause : I.play; }
-        $('[data-k="prev"]').disabled = !now.prev; $('[data-k="next"]').disabled = !now.next;
+        // Videos have no next or previous: those two buttons move by 10 seconds instead.
+        jumps = !now.prev && !now.next && now.seek && now.length > 0;
+        for (const [k, name, icon, can] of [['prev', 'Previous', 'back', now.prev], ['next', 'Next', 'ahead', now.next]]) {
+          const b = $(`[data-k="${k}"]`), say = jumps ? (k === 'prev' ? 'Back 10 seconds' : 'Forward 10 seconds') : name;
+          b.disabled = !can && !jumps;
+          if (b.getAttribute('aria-label') !== say) { b.setAttribute('aria-label', say); b.innerHTML = jumps ? NP[icon] : I.next; b.classList.toggle('np-jump', jumps); }
+        }
         press($('[data-k="shuffle"]'), now.shuffle);
         const r = $('[data-k="repeat"]');
         press(r, now.repeat && now.repeat !== 'None');
         if (r) { r.hidden = !now.repeat; const one = now.repeat === 'Track'; r.classList.toggle('one', one); r.setAttribute('aria-label', one ? 'Repeat: this song' : now.repeat === 'List' ? 'Repeat: all' : 'Repeat: off'); r.title = r.getAttribute('aria-label'); }
         from.hidden = !(now.players?.length > 1);
-        from.textContent = playerName(now.app); from.title = 'Show another player'; from.setAttribute('aria-label', `Showing ${playerName(now.app)}. Show another player`);
+        from.textContent = playerName(now.app) === now.title ? 'Switch' : playerName(now.app); from.title = 'Show another player'; from.setAttribute('aria-label', `Showing ${playerName(now.app)}. Show another player`);
         line();
       };
       const read = async () => {
@@ -187,7 +203,8 @@ export const deskWidgets = {
           $('.np-title').textContent = m.title; $('.np-artist').textContent = m.artist || '';
           $('.np-title').title = m.title;
           box.classList.toggle('no-art', !m.art);
-          if (m.art) art.src = m.art; else art.removeAttribute('src');
+          if (m.art) art.src = m.art;
+          else { art.removeAttribute('src'); coverFor(m.app, !wide).then((src) => { if (key === m.key) { art.src = src; box.classList.remove('no-art'); } }).catch(() => {}); }
         }
         box.classList.toggle('no-line', !m.length);
         seek.max = Math.max(1, m.length); seek.disabled = !m.seek;
@@ -204,6 +221,7 @@ export const deskWidgets = {
       };
       body.addEventListener('click', (e) => {
         const k = e.target.closest('button[data-k]')?.dataset.k;
+        if (jumps && (k === 'prev' || k === 'next')) { const to = Math.max(0, Math.min(now.length, Math.round(where()) + (k === 'prev' ? -10 : 10))); act(`seek ${to}`, { at: to }); return; }
         if (k) act(k, k === 'toggle' ? { playing: !now.playing } : k === 'shuffle' ? { shuffle: !now.shuffle } : k === 'repeat' ? { repeat: { None: 'List', List: 'Track' }[now.repeat] || 'None' } : {});
       });
       from.addEventListener('click', () => { const p = now.players; window.desk.send('mediakey', { app: p[(p.indexOf(now.app) + 1) % p.length], key: 'use' }); hold = 0; setTimeout(read, 60); });

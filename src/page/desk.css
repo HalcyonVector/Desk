@@ -86,7 +86,8 @@ html { color-scheme: dark; overscroll-behavior: none; }
 .np-keys button:disabled { opacity: .35; cursor: default; background: none; }
 .np-keys svg { width: 22px; height: 22px; } .np-keys:has(.np-small[hidden]) { justify-content: center; gap: 14px; }
 .np-keys .np-small { position: relative; color: rgba(255,255,255,.6); } .np-keys .np-small svg { width: 18px; height: 18px; } .np-keys .np-small[aria-pressed="true"] { color: #9fe3d2; } .np-small.one::after { content: '1'; position: absolute; top: 5px; right: 3px; font: 700 10px/1 Inter, 'Segoe UI', sans-serif; }
-.np-keys [data-k="prev"] svg { transform: scaleX(-1); }
+.np-keys .np-jump svg { width: 25px; height: 25px; } .np-keys text { font-family: Inter, 'Segoe UI', sans-serif; }
+.np-keys [data-k="prev"]:not(.np-jump) svg { transform: scaleX(-1); }
 .np-keys [data-k="toggle"] { width: 40px; height: 40px; background: #fff; color: #10191c; }
 .np-keys [data-k="toggle"]:hover { background: #e6ecec; }
 .size-2x2 .np { padding: 0; }

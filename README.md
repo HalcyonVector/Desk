@@ -72,6 +72,7 @@ Measured on one laptop (Windows 11, 1920x1080 at 125% scaling):
 
 - Shows what Spotify, a browser tab or a video player is playing, with pause, skip, shuffle and repeat, for players that allow them.
 - Drag or click the line to jump to any point. With several players open, a button switches between them.
+- Players that share no picture or artist, such as the Netflix app, get a cover made from the app's own icon, the time it will end, and buttons that move back or forward 10 seconds.
 
 ### Search and apps
 

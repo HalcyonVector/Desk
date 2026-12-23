@@ -52,17 +52,46 @@ export function startSame(on) {
   setTimeout(() => list().catch(() => {}), 8000); // after start-up, notice apps added or removed
 }
 
+const load = async (id, small) => {
+  const r = await fetch('/__icon?small=' + small + '&id=' + encodeURIComponent(id), { headers: { 'X-Desk': '1' } });
+  if (!r.ok) throw new Error('no icon');
+  return createImageBitmap(await r.blob());
+};
 const icons = new Map(); // app id -> promise of a PNG data URL
 function iconFor(id) {
-  if (!icons.has(id)) icons.set(id, (async () => {
-    const load = async (small) => {
-      const r = await fetch('/__icon?small=' + small + '&id=' + encodeURIComponent(id), { headers: { 'X-Desk': '1' } });
-      if (!r.ok) throw new Error('no icon');
-      return createImageBitmap(await r.blob());
-    };
-    return draw(await load(0)) || draw(await load(1), true);
-  })());
+  if (!icons.has(id)) icons.set(id, (async () => draw(await load(id, 0)) || draw(await load(id, 1), true))());
   return icons.get(id);
+}
+// A cover for players that share no picture: the app's icon on a dark shade of its own colour.
+// high: smaller and near the top, for the small widget, where the words lie over the lower half.
+const covers = new Map();
+export function coverFor(id, high) {
+  const key = id + (high ? '|high' : '');
+  if (!covers.has(key)) covers.set(key, (async () => {
+    const bmp = await load(id, 0), size = 360, c = document.createElement('canvas');
+    c.width = c.height = size;
+    const g = c.getContext('2d', { willReadFrequently: true });
+    g.drawImage(bmp, 0, 0, size, size);
+    const d = g.getImageData(0, 0, size, size).data, sum = [0, 0, 0];
+    let weight = 0, x0 = size, y0 = size, x1 = 0, y1 = 0;
+    for (let i = 0, p = 0; i < d.length; i += 4, p++) {
+      if (d[i + 3] < 40) continue;
+      const x = p % size, y = (p / size) | 0, w = Math.max(d[i], d[i + 1], d[i + 2]) - Math.min(d[i], d[i + 1], d[i + 2]);
+      x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+      weight += w; for (let k = 0; k < 3; k++) sum[k] += d[i + k] * w;
+    }
+    if (x1 <= x0 || y1 <= y0) throw new Error('blank icon');
+    const tone = weight > size * size ? sum.map((v) => v / weight) : [120, 130, 135], top = Math.max(...tone);
+    const shade = (to) => `rgb(${tone.map((v) => Math.round((v * to) / top)).join(' ')})`;
+    const back = g.createLinearGradient(0, 0, 0, size);
+    back.addColorStop(0, shade(88)); back.addColorStop(1, shade(34));
+    g.fillStyle = back; g.fillRect(0, 0, size, size);
+    const w = x1 - x0 + 1, h = y1 - y0 + 1, s = size * (high ? .3 : .5) / Math.max(w, h), k = bmp.width / size;
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(bmp, x0 * k, y0 * k, w * k, h * k, (size - w * s) / 2, high ? size * .08 : (size - h * s) / 2, w * s, h * s);
+    return c.toDataURL('image/png');
+  })());
+  return covers.get(key);
 }
 // Windows icons have clear edges; the bar's tiles are solid squares.
 function draw(bmp, last = false) {
