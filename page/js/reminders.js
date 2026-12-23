@@ -1,5 +1,7 @@
 // Works out which reminders are due in the next week. Desk.exe shows them, so they arrive on time
 // even while another window covers the desktop and this page is resting.
+import { meets } from './classes.js';
+
 export const DEFAULTS = { events: true, classes: true, days: true, early: 10 };
 const MIN = 60000;
 
@@ -24,7 +26,7 @@ export function dueSoon({ events = [], classes = [], settings = {}, timer = null
   }
   if (s.classes) for (let i = 0; i < 8; i++) {
     const d = midnight(now, i);
-    for (const c of classes) if (c.days.includes(d.getDay())) timed(clockOn(d, c.from), clockOn(d, c.to), c.name, c.room);
+    for (const c of classes) if (meets(c, d)) timed(clockOn(d, c.from), clockOn(d, c.to), c.name, c.room);
   }
   return [...out.values()].sort((a, b) => a.at - b.at).slice(0, 300);
 }

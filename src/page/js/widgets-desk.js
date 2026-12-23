@@ -3,6 +3,8 @@ import { extraWidgets } from './widgets-more.js';
 import { currentPosition } from './weather.js';
 import { fmtTime } from './timefmt.js';
 import { sunTimes, moonPhase, moonName } from './sky.js';
+import { planned, meets } from './classes.js';
+import { openClasses } from './classes-panel.js';
 
 const uid = () => Math.random().toString(36).slice(2, 10);
 const pad = (n) => String(n).padStart(2, '0');
@@ -315,35 +317,47 @@ export const deskWidgets = {
 
   timetable: {
     name: 'Timetable', group: 'day', icon: I.classes, hideName: true,
-    description: 'Your next class, when it starts and where.',
+    description: 'Your next class, when it starts and where. Fill it in from a picture of your timetable.',
     size: '4x2', sizes: ['2x2', '4x2', '4x4'],
     create: () => ({ items: [] }),
     mount(body, w, api) {
       live(body, 20000, () => {
-        const all = w.data.items;
-        if (!all.length) return blank(body, 'Add your classes to see what’s next.', 'Add a class', () => api.openSettings());
+        const all = w.data.items, saved = () => { api.save(); api.refresh(w); };
+        if (!all.length) {
+          blank(body, 'Add your classes to see what’s next.', 'Read a picture of your timetable', () => openClasses(w, saved, 'file'));
+          const own = el('button', 'tt-own', 'Add one by one'); own.type = 'button'; own.addEventListener('click', () => api.openSettings()); body.firstElementChild.append(own);
+          return;
+        }
         const now = new Date(), at = now.getHours() * 60 + now.getMinutes();
-        const on = (d) => all.filter((c) => c.days.includes(d)).sort((a, b) => mins(a.from) - mins(b.from));
-        const today = on(now.getDay()), current = today.find((c) => mins(c.from) <= at && mins(c.to) > at);
+        const date = (i) => new Date(now.getFullYear(), now.getMonth(), now.getDate() + i), order = (a, b) => mins(a.from) - mins(b.from);
+        const on = (i) => all.filter((c) => meets(c, date(i))).sort(order), every = (i) => all.filter((c) => planned(c, date(i))).sort(order);
+        const today = on(0), current = today.find((c) => mins(c.from) <= at && mins(c.to) > at);
         let next = today.find((c) => mins(c.from) > at), ahead = 0;
-        for (let i = 1; !next && i <= 7; i++) { next = on((now.getDay() + i) % 7)[0]; ahead = i; }
+        for (let i = 1; !next && i <= 28; i++) { next = on(i)[0]; ahead = i; }
+        if (!current && !next) return blank(body, 'No classes in the next four weeks.', 'Change a day', () => openClasses(w, saved));
         const main = current || next, box = el('div', 'tt'), lead = el('div', 'tt-lead' + (current ? ' now' : ''));
-        const label = current ? 'Now' : ahead === 0 ? `In ${span(mins(next.from) - at)}` : ahead === 1 ? 'Tomorrow' : WEEK[(now.getDay() + ahead) % 7];
-        lead.append(el('div', 'tt-when', label), el('div', 'tt-name', main.name), el('div', 'tt-room', [`${clock(main.from)} to ${clock(main.to)}`, main.room].filter(Boolean).join(', ')));
+        const label = current ? 'Now' : ahead === 0 ? `In ${span(mins(next.from) - at)}` : ahead === 1 ? 'Tomorrow' : ahead < 7 ? WEEK[date(ahead).getDay()] : date(ahead).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+        const shown = current ? 0 : ahead, change = el('button', 'tt-change', 'Change'); change.type = 'button'; change.title = 'Cancel a class, or add one for a day';
+        change.setAttribute('aria-label', 'Cancel a class, or add one for a day'); change.addEventListener('click', () => openClasses(w, saved, 'day', date(shown)));
+        const keep = document.activeElement?.closest?.('.tt-change') && body.contains(document.activeElement);
+        const top = el('div', 'tt-top'); top.append(el('div', 'tt-when', label), change);
+        lead.append(top, el('div', 'tt-name', main.name), el('div', 'tt-room', [`${clock(main.from)} to ${clock(main.to)}`, main.room && (main.room.length < 12 ? main.room.replace(/ /g, '\u00a0') : main.room)].filter(Boolean).join(', ')));
         if (current) { const p = el('div', 'tt-gone'); p.setAttribute('aria-hidden', 'true'); const i = el('i'); i.style.transform = `scaleX(${(at - mins(current.from)) / (mins(current.to) - mins(current.from))})`; p.append(i); lead.append(p, el('div', 'tt-left', `${span(mins(current.to) - at)} left`)); }
         box.append(lead);
         if (w.size !== '2x2') {
-          const list = ahead && !current ? on((now.getDay() + ahead) % 7) : today, max = w.size === '4x4' ? 7 : 4;
+          const list = every(shown), gone = new Set(list.filter((c) => !meets(c, date(shown)))), max = w.size === '4x4' ? 7 : 4;
           const from = ahead || list.length <= max ? 0 : Math.min(list.length - max, Math.max(0, list.indexOf(main) - 1));
           const ul = el('ul', 'tt-day');
-          for (const c of list.slice(from, from + max)) { const li = el('li', c === main ? 'on' : !ahead && mins(c.to) <= at ? 'done' : ''); li.append(el('time', '', clock(c.from)), el('span', '', c.name)); ul.append(li); }
+          for (const c of list.slice(from, from + max)) { const li = el('li', gone.has(c) ? 'off' : c === main ? 'on' : !ahead && mins(c.to) <= at ? 'done' : ''); li.append(el('time', '', gone.has(c) ? 'Cancelled' : clock(c.from)), el('span', '', c.name)); ul.append(li); }
           box.append(ul);
         }
-        body.replaceChildren(box);
+        body.replaceChildren(box); if (keep) change.focus({ preventScroll: true });
       });
     },
     settings: (w) => [{
       label: 'Classes', custom(box, changed, redraw) {
+        const pick = el('div', 'tt-pick'), then = () => changed();
+        for (const [t, k] of [['Read a picture', 'file'], ['Paste a screenshot', 'clipboard'], ['Change one day', 'day']]) { const b = el('button', 'w-chip', t); b.type = 'button'; b.addEventListener('click', () => openClasses(w, then, k)); pick.append(b); }
         const name = input('text', { placeholder: 'Data structures', maxLength: 50 }), room = input('text', { placeholder: 'Optional', maxLength: 30 });
         const from = input('time', { value: '09:00' }), to = input('time', { value: '10:00' }), note = el('p', 'dk-note'); note.setAttribute('role', 'status');
         const days = el('div', 'dk-days'); days.setAttribute('role', 'group'); days.setAttribute('aria-label', 'Days');
@@ -356,8 +370,8 @@ export const deskWidgets = {
           w.data.items.push({ id: uid(), name: name.value.trim(), room: room.value.trim(), days: on, from: from.value, to: to.value }); changed(); redraw();
         });
         const pair = el('div', 'dk-pair'); pair.append(field('Starts', from), field('Ends', to));
-        const rows = w.data.items.map((c) => ({ ...c, sub: `${c.days.map((d) => WEEK[d]).join(', ')}, ${clock(c.from)}` }));
-        box.append(field('Class', name), days, pair, field('Room', room), note, add, savedList(rows, (r) => { w.data.items = w.data.items.filter((x) => x.id !== r.id); changed(); redraw(); }));
+        const rows = w.data.items.map((c) => ({ ...c, sub: `${c.only ? dateOf(c.only).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) + ' only' : c.days.map((d) => WEEK[d]).join(', ')}, ${clock(c.from)}` }));
+        box.append(pick, field('Class', name), days, pair, field('Room', room), note, add, savedList(rows, (r) => { w.data.items = w.data.items.filter((x) => x.id !== r.id); changed(); redraw(); }));
       },
     }],
   },

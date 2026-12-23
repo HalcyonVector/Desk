@@ -474,3 +474,34 @@ dialog.add-sheet::backdrop, dialog.sheet::backdrop { background: rgba(0, 6, 8, .
 .pl { display: block !important; } .pl-row { display: flex; align-items: center; gap: 10px; min-height: 40px; margin-top: 6px; font-size: 14px; } .pl-tag { flex: none; width: 62px; color: rgba(255,255,255,.76); } .pl-name { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pl-find { flex: 1; display: flex; gap: 6px; min-width: 0; } .pl-find .s-input { flex: 1; min-width: 0; margin: 0; } .pl .city-results:empty { display: none; } .pl .city-results { margin: 6px 0 8px 72px; } .pl-seg { margin-top: 12px; }
 dialog.settings .s-custom[hidden] { display: none !important; }
+/* ---------- classes: one day, and a timetable read from a picture ---------- */
+.tt-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; } .tt-top .tt-when { min-width: 0; }
+.tt-change { flex: none; margin: 2px -6px 0 0; padding: 5px 9px; border: 0; border-radius: 999px; background: none; color: rgba(255,255,255,.74); font: 500 12px Inter, 'Segoe UI', sans-serif; cursor: pointer; } .tt-change:hover { background: rgba(255,255,255,.14); color: #fff; }
+.tt-day .off { color: rgba(255,255,255,.66); } .tt-day .off time { color: #ffc495; }
+.dk-empty .tt-own { margin-top: -6px; padding: 4px 8px; background: none; color: rgba(255,255,255,.86); font-weight: 500; } .dk-empty .tt-own:hover { background: rgba(255,255,255,.14); }
+.tt-pick { display: flex; flex-wrap: wrap; gap: 6px; padding-bottom: 4px; }
+.cs-veil { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; padding: 20px; background: rgba(5,10,12,.55); animation: mc-veil .2s ease-out; }
+.cs { box-sizing: border-box; display: flex; flex-direction: column; width: 480px; max-width: 100%; max-height: 100%; overflow: auto; overscroll-behavior: contain; padding: 20px 22px; border: 1px solid rgba(255,255,255,.14); border-radius: 20px; background: #0f191c; color: #fff; font: 400 14px/1.45 Inter, 'Segoe UI', sans-serif; color-scheme: dark; }
+.cs:focus { outline: none; } .cs :is(button, input):focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.cs header { flex: none; display: flex; align-items: center; gap: 12px; margin-bottom: 14px; } .cs h2 { flex: 1; min-width: 0; margin: 0; font: 400 26px/1.2 Oswald, 'Segoe UI', sans-serif; text-wrap: balance; }
+.cs h3 { margin: 0; font-size: 14.5px; font-weight: 600; }
+.cs button { font: 600 13px Inter, 'Segoe UI', sans-serif; color: #fff; border: 0; border-radius: 999px; background: rgba(255,255,255,.1); cursor: pointer; } .cs button:hover { background: rgba(255,255,255,.2); }
+.cs-nav { display: flex; gap: 4px; } .cs .cs-step, .cs .cs-x { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; font-size: 19px; line-height: 1; }
+.cs-list { list-style: none; margin: 0; padding: 0; } .cs-list li { display: flex; align-items: center; gap: 14px; min-height: 40px; padding: 8px 0; border-top: 1px solid rgba(255,255,255,.1); }
+.cs-list time { flex: 0 0 66px; color: #9fe3d2; font-variant-numeric: tabular-nums; white-space: nowrap; } .cs-list span { flex: 1; min-width: 0; } .cs-list b { display: block; font-weight: 600; overflow-wrap: anywhere; } .cs-list small { font-size: 12.5px; color: rgba(255,255,255,.72); }
+.cs-list .off :is(b, time) { color: rgba(255,255,255,.62); text-decoration: line-through; } .cs-list .off small { color: #ffc495; }
+.cs .cs-act { flex: none; padding: 8px 14px; } .cs .cs-link { align-self: flex-start; margin: 6px 0 0 -10px; padding: 7px 10px; background: none; color: #b9ece0; } .cs .cs-link:hover { background: rgba(255,255,255,.1); }
+.cs-none { margin: 0 0 14px; color: rgba(255,255,255,.78); }
+.cs-add { display: grid; grid-template-columns: 1.6fr 1fr; gap: 12px; margin-top: 18px; padding-top: 18px; border-top: 1px solid rgba(255,255,255,.18); } .cs-add :is(h3, footer) { grid-column: 1 / -1; }
+.cs footer { display: flex; align-items: center; justify-content: flex-end; gap: 16px; } .cs-say { flex: 1; margin: 0; font-size: 13px; color: #b9ece0; } .cs-say.bad { color: #ffc495; }
+.cs .cs-main { flex: none; padding: 10px 18px; background: #fff; color: #10191c; } .cs .cs-main:hover { background: #e6ecec; } .cs .cs-main:disabled { opacity: .45; cursor: default; }
+.cs-two { display: flex; flex-wrap: wrap; gap: 8px; } .cs-seen { width: 100%; max-height: 240px; object-fit: contain; margin-bottom: 14px; border-radius: 10px; background: rgba(255,255,255,.06); }
+.cs.cs-wide { width: 1120px; overflow: hidden; } .cs-wide > :not(.cs-cols) { flex: none; }
+.cs-cols { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); gap: 24px; }
+.cs-pic { min-height: 0; display: flex; flex-direction: column; gap: 12px; } .cs-pic img { min-height: 0; width: 100%; object-fit: contain; object-position: top; border-radius: 10px; }
+.cs-check { overflow: auto; overscroll-behavior: contain; min-height: 0; padding: 3px 10px 3px 3px; } .cs-check section + section { margin-top: 18px; } .cs-check h3 { margin-bottom: 6px; color: #9fe3d2; }
+.cs-row { display: grid; grid-template-columns: 96px 96px minmax(0, 1.7fr) minmax(0, 1fr) 28px; align-items: center; gap: 6px; margin-bottom: 6px; } .cs-row .w-input { box-sizing: border-box; width: 100%; min-width: 0; padding: 7px 8px; font-size: 13px; } .cs-row .w-input.bad { border-color: #ffc495; }
+.cs .cs-row .dk-x { width: 28px; height: 28px; padding: 0; font-size: 17px; line-height: 1; }
+.cs-wide footer { margin-top: 16px; } .cs-keep { display: flex; align-items: center; gap: 8px; font-size: 13.5px; cursor: pointer; } .cs-keep input { width: 16px; height: 16px; accent-color: #9fe3d2; }
+@media (max-width: 800px) { .cs.cs-wide { overflow: auto; } .cs-cols { flex: none; grid-template-columns: 1fr; } .cs-row { grid-template-columns: 1fr 1fr 28px; } .cs-row :is(input:nth-child(3), input:nth-child(4)) { grid-column: 1 / 3; } .cs-row .dk-x { grid-column: 3; grid-row: 1; } }
+@media (prefers-reduced-motion: reduce) { .cs-veil { animation: none; } }

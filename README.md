@@ -59,6 +59,12 @@ Measured on one laptop (Windows 11, 1920x1080 at 125% scaling):
 - Type an event in plain words, such as "Lab 2pm" or "Study 5-6:30pm".
 - Shows events from a Google, Outlook or Apple calendar through its private iCal link, and dates from your countdowns.
 
+### Timetable
+
+- Fill it in from a picture: choose a file or paste a screenshot, and the days, hours, names and rooms are read into a list beside the picture. Nothing is saved until you have checked it.
+- Cancel one class or a whole day, or add an extra class, for that date only. The weekly timetable, reminders and morning card all follow.
+- The next class is shown with its room and how long is left.
+
 ### Music
 
 - Shows what Spotify, a browser tab or a video player is playing, with pause, skip, shuffle and repeat, for players that allow them.
@@ -156,6 +162,7 @@ Desk/
     Laptop.cs      laptop readings, current track and recent files
     Pictures.cs    the folder window, and pictures shrunk to the widget's size
     PictureDates.cs  when each picture was taken, for On this day
+    TimetableReader.cs  the words and cells in a picture of a timetable
     Reminders.cs, ReminderCard.cs  when a reminder is due, and the card that shows it
     page/          Desk's own widgets, calendar, styles and photos
   tools/patch.mjs  turns BetterTab into Desk's page
@@ -186,6 +193,7 @@ There is no automated test suite. Each change was checked in the running program
 
 ## Honest Limitations
 
+- A timetable picture is read by the text reader built into Windows, on the laptop. On seven made-up layouts it read six fully, but only 8 of 12 classes from a crooked, blurry photo, so the list always needs a look before saving. The picture has to show both the days and the hours.
 - Timings and memory come from one laptop and will differ on others.
 - It relies on how Windows arranges its desktop window, which an update could change.
 - One screen only; a second monitor keeps the normal desktop.

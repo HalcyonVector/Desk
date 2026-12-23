@@ -4,6 +4,7 @@ import { loadEvents, onDay } from './widgets-more.js';
 import { loadAir, bandOf } from './widgets-desk.js';
 import { fetchForecast, currentPosition, describe, kindOf } from './weather.js';
 import { fmtTime } from './timefmt.js';
+import { meets } from './classes.js';
 
 const DAY_STARTS = 4; // a late night still belongs to the day before
 const FROM = 5, TO = 24; // the hours drawn across the card
@@ -21,7 +22,7 @@ export function todaysEvents({ events, classes, now }) {
   const day = new Date(now.getFullYear(), now.getMonth(), now.getDate()), seen = new Set();
   const all = [
     ...events.filter((e) => onDay(e, day)).map((e) => ({ title: e.title, start: e.start, end: e.end, allDay: e.allDay || e.start < day, place: e.loc })),
-    ...classes.filter((c) => c.days.includes(day.getDay())).map((c) => ({ title: c.name, start: at(day, c.from), end: at(day, c.to), allDay: false, place: c.room })),
+    ...classes.filter((c) => meets(c, day)).map((c) => ({ title: c.name, start: at(day, c.from), end: at(day, c.to), allDay: false, place: c.room })),
   ];
   return all.filter((e) => { const k = `${+e.start}|${e.title.trim().toLowerCase()}`; return !seen.has(k) && seen.add(k); })
     .sort((a, b) => b.allDay - a.allDay || a.start - b.start);

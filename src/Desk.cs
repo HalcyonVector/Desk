@@ -502,6 +502,7 @@ class DeskForm : Form
                     var picked = new string[0];
                     try { picked = await Pictures.Choose(); } finally { Send("folders", picked); }
                     break;
+                case "timetable": Send("timetable", await TimetableReader.Read(value as string, this)); break;
                 case "reminders": reminders.Set(value); break;
                 case "tryreminder": Remind("Lab in 10 min", "2:00 pm to 3:00 pm, Room 204. This is only an example."); break;
                 case "poster":
