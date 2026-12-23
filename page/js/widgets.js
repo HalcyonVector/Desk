@@ -20,6 +20,7 @@ import { extraWidgets } from './widgets-more.js';
 import { deskWidgets } from './widgets-desk.js';
 import { photosWidget } from './photos.js';
 import { calendarWidget } from './calendar.js';
+import { moneyWidget } from './money.js';
 import { fmtTime, use24 } from './timefmt.js';
 import { tidyHints } from './settings-ui.js';
 
@@ -643,7 +644,7 @@ export const WIDGET_TYPES = {
 };
 
 
-Object.assign(WIDGET_TYPES, extraWidgets, deskWidgets, { calendar: calendarWidget, photos: photosWidget });
+Object.assign(WIDGET_TYPES, extraWidgets, deskWidgets, { calendar: calendarWidget, photos: photosWidget, money: moneyWidget });
 
 /* ---------------- world clock helpers ---------------- */
 

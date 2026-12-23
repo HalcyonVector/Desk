@@ -7,7 +7,7 @@ using System.Windows.Forms;
 
 class Reminders : IDisposable
 {
-    class Item { public long At, Start, Until; public string Title, Note; public bool AllDay; public string Key { get { return Start + "|" + Title.Trim().ToLowerInvariant(); } } }
+    class Item { public long At, Start, Until; public string Title, Note, Say; public bool AllDay; public string Key { get { return Start + "|" + Title.Trim().ToLowerInvariant(); } } }
 
     static readonly DateTime Epoch = new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc);
     static long Now { get { return (long)(DateTime.UtcNow - Epoch).TotalMilliseconds; } }
@@ -33,7 +33,7 @@ class Reminders : IDisposable
         list = items.OfType<Dictionary<string, object>>().Select(d => new Item
         {
             At = Convert.ToInt64(d["at"]), Start = Convert.ToInt64(d["start"]), Until = Convert.ToInt64(d["until"]),
-            Title = Convert.ToString(d["title"]), Note = Convert.ToString(d["note"]), AllDay = Convert.ToBoolean(d["allDay"])
+            Title = Convert.ToString(d["title"]), Note = Convert.ToString(d["note"]), Say = d.ContainsKey("say") ? Convert.ToString(d["say"]) : null, AllDay = Convert.ToBoolean(d["allDay"])
         }).ToList();
         Check();
     }
@@ -53,6 +53,7 @@ class Reminders : IDisposable
 
     static string Heading(Item i, long now)
     {
+        if (i.Say != null) return i.Say;
         if (i.AllDay) return "Today: " + i.Title;
         long min = (i.Start - now + 30000) / 60000;
         return i.Title + (min < 1 ? now < i.Start + 60000 ? " starts now" : " has started" : min < 60 ? " in " + min + " min" : min % 60 == 0 ? " in " + min / 60 + " h" : " in " + min / 60 + " h " + min % 60 + " min");

@@ -88,9 +88,9 @@ function subIndex(v, limits) {
   return 500;
 }
 export const indiaAqi = (pm25, pm10) => { const p = [subIndex(pm25, PM25), subIndex(pm10, PM10)].filter((x) => x != null); return p.length ? Math.round(Math.max(...p)) : null; };
-const bandOf = (v, scale) => BANDS[scale].find(([top]) => v <= top);
+export const bandOf = (v, scale) => BANDS[scale].find(([top]) => v <= top);
 const airCache = new Map();
-async function loadAir(p) {
+export async function loadAir(p) {
   const key = `${p.lat.toFixed(2)},${p.lon.toFixed(2)}`, hit = airCache.get(key);
   if (hit && Date.now() - hit.at < 30 * 60 * 1000) return hit.data;
   const u = new URL('https://air-quality-api.open-meteo.com/v1/air-quality');

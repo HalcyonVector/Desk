@@ -38,7 +38,7 @@ const clockOn = (key, hm) => { const d = dateOf(key), [h, m] = hm.split(':'); d.
 export function ownEvents() {
   const mine = window.desk.calendar().events.map((e) => ({
     id: e.id, kind: 'mine', title: e.title, allDay: !e.time,
-    start: e.time ? clockOn(e.date, e.time) : dateOf(e.date), end: e.end ? clockOn(e.date, e.end) : null,
+    start: e.time ? clockOn(e.date, e.time) : dateOf(e.date), end: e.end ? clockOn(e.date, e.end) : null, exact: e.exact,
   }));
   const due = window.desk.countdowns().map((i) => ({ kind: 'due', title: i.name, allDay: true, start: dateOf(i.date), end: null, note: 'From Countdown' }));
   return [...due, ...mine];

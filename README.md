@@ -27,7 +27,7 @@ Measured on one laptop (Windows 11, 1920x1080 at 125% scaling):
 - **Frosted glass was the slowest thing on the screen.** Scrolling the widget chooser ran at 26 frames a second, with single steps freezing for up to 132 ms. Switching effects off one at a time showed that the live blur behind the window was the whole cause. With a solid tint the same scroll runs at 144 frames a second, and the worst frame is 7 ms.
 - **Hidden work can freeze visible work.** The chooser also stalled for about 600 ms roughly a second after opening. It was drawing a placeholder icon for each of 249 installed apps, on a tab that was not open. Drawing only the icons in view removed the stall.
 - **A web page as a desktop fits in about 155 MB.** That is the private working set of all seven processes with widgets on, using 0.33% of the processor over 15 seconds.
-- **It is ready in 1.1 to 1.5 seconds** from starting the program to a drawn page. The same picture is painted by the program first, so there is no blank screen in between.
+- **It is ready in 1.1 to 1.5 seconds** from starting the program to a drawn page. That is with Windows already running. Right after a restart it is slower, because everything else is starting too: one measured restart took 33 seconds. So the program now draws the saved wallpaper first, 0.1 seconds after it starts, and keeps it up until the page is finished behind it.
 - **Repeating calendar events are easy to lose.** A calendar feed lists a weekly class once, with a rule. Reading only the listed dates hid every repeat after the first. The rules are now expanded, including skipped dates, moved dates and months too short for the 31st.
 - **Two background scans at once broke each other.** Windows shares its app-list objects between threads, so opening the chooser twice quickly left the second list loading forever. The scans now take turns.
 
@@ -39,6 +39,7 @@ Measured on one laptop (Windows 11, 1920x1080 at 125% scaling):
 
 - Sits in the desktop layer, so Win+D and the Show desktop button both show it.
 - Turns on and off from an icon beside the Windows clock, and can start when you sign in.
+- Can keep the Windows wallpaper the same as its own bundled picture as that changes. This is off until you choose it in the icon's menu, and your earlier wallpaper comes back when you turn it off.
 - **Chill and Work modes**, each with its own dock, widgets and wallpaper. Work hours can switch them for you.
 - The dock opens installed programs and websites, and search finds both.
 
@@ -47,19 +48,35 @@ Measured on one laptop (Windows 11, 1920x1080 at 125% scaling):
 - Add widgets with the plus button on the app bar, or right-click the empty desktop. Each one can be turned on, moved and resized.
 - Calendar, countdown, timetable, habits, air quality, sun and moon, year progress, now playing, laptop readings and recent files.
 
+### Spending
+
+- Type "120 lunch", "auto 60 yesterday" or "450 books on 12" and it is added under a type such as Food or Travel. Change the type once and the same place goes there next time.
+- Shows what is left of a monthly budget and how much that is per day, or how the month compares with the last one when no budget is set.
+- The full view draws the month as a climbing line against an even pace, and ranks where the money went by type or by place. Any purchase can be changed or removed, and earlier months stay.
+
 ### Calendar
 
 - Type an event in plain words, such as "Lab 2pm" or "Study 5-6:30pm".
 - Shows events from a Google, Outlook or Apple calendar through its private iCal link, and dates from your countdowns.
 
-### Apps
+### Search and apps
 
+- The search bar opens your apps and searches the web, and also understands "120 lunch", "remind me at 6 to call home", "timer 25" and "18% of 2400". One line above the bar says what Enter will do, additions can be undone, and Shift+Enter always searches instead.
+- A running timer counts down in the closed search bar.
 - Tiles for sites like WhatsApp, Netflix and Spotify open the installed app when there is one, and the website when there is not.
 
 ### Photos and places
 
-- A photo widget that takes turns through any number of folders on the laptop, a shared Google Photos album, or both.
+- A photo widget that takes turns through any number of folders on the laptop, a shared Google Photos album, or both, and always shows the whole picture.
+- **On this day:** mixes in pictures from your folders taken on today's date in earlier years, with the year in the corner.
 - Right-click the temperature, or a weather, air or sun widget, to change its location.
+- **Home and college:** set two towns and the weather, air, sun times and wallpaper follow whichever one the laptop is near. The laptop's location is compared on the laptop and never saved.
+
+### Morning card
+
+- The first time you see Desk each day, one card shows today's events and classes, open to-dos, the weather and what the air quality means for going outside.
+- The day is drawn as a sky from 5 am to midnight, using the real sunrise and sunset, with the temperature and your events on it.
+- Click it to close it. Right-click the empty desktop and choose Show today to see it again.
 
 ### Reminders
 
@@ -129,8 +146,11 @@ Desk/
   lib/             WebView2 libraries
   src/
     Desk.cs        the desktop window, tray icon, page host and app list
+    FirstPicture.cs  the wallpaper drawn first at sign-in, while the rest loads
+    WindowsWallpaper.cs  the option that matches the Windows wallpaper
     Laptop.cs      laptop readings, current track and recent files
     Pictures.cs    the folder window, and pictures shrunk to the widget's size
+    PictureDates.cs  when each picture was taken, for On this day
     Reminders.cs, ReminderCard.cs  when a reminder is due, and the card that shows it
     page/          Desk's own widgets, calendar, styles and photos
   tools/patch.mjs  turns BetterTab into Desk's page
@@ -141,7 +161,7 @@ Desk/
 
 ## Architecture
 
-`Desk.exe` places a window inside Progman, the window Windows brings forward for Show desktop. WebView2 draws the page in it. The program serves the page's files itself, fetches outside data on the page's behalf, and passes messages for anything a page cannot do alone, such as starting a program. Web links open in your normal browser. Settings and events are stored in `%LOCALAPPDATA%\Desk`.
+`Desk.exe` places a window inside Progman, the window Windows brings forward for Show desktop. Its first step is a plain picture window on its own thread, which needs neither the window library nor the browser. WebView2 draws the page in it. The program serves the page's files itself, fetches outside data on the page's behalf, and passes messages for anything a page cannot do alone, such as starting a program. Web links open in your normal browser. Settings and events are stored in `%LOCALAPPDATA%\Desk`.
 
 ---
 
@@ -150,6 +170,8 @@ Desk/
 There is no automated test suite. Each change was checked in the running program with scripted clicks, typing and wheel scrolling:
 
 - Seven repeating-event rules and nine ways of typing an event against expected results
+- Seventy-eight typed phrases for sums, timers, reminders, spending and ordinary searches, and eighteen more for amounts and dates
+- Moving between two towns with set coordinates, including a third city, a refused location and a choice made by hand
 - Nine reminder timing rules, and a reminder shown within three seconds of its due time with the page unloaded
 - Nine Indian air quality values and nine work-hours cases against expected results
 - Scrolling, start time, memory and processor use, as reported in Findings
@@ -165,6 +187,11 @@ There is no automated test suite. Each change was checked in the running program
 - Wallpaper cut-outs are made by colour and brightness, so fine branches can look slightly rough.
 - Google has no official way to read a shared album, so that part reads the public album page and could stop working if Google changes it. Long albums may show only their first few hundred pictures.
 - Folder pictures can be JPEG, PNG or BMP. HEIC, WebP and online-only OneDrive files are skipped.
+- On this day needs a date saved by the camera or written in the file name, so pictures without either are never picked, and shared albums are not included. The first look through a large folder takes a while: 2,500 pictures took 24 seconds, and 0.1 seconds after that.
+- Finding which town the laptop is in needs Windows location to be on, and a stay more than 120 km from both leaves the last one showing.
+- The search bar understands short English phrases. A search that looks like a purchase, such as a bus number, is added as one unless you press Shift+Enter, and can be undone.
+- Spending is kept only on this laptop, is typed in by hand and has no backup.
+- The air advice on the morning card is a short summary of the scale's bands from a weather model, not medical advice.
 - Reminders need Desk to be on, and wait while you are presenting or in a full-screen game.
 - A calendar link gives read access to anyone who has it. Desk keeps it on the laptop, but does not encrypt it.
 

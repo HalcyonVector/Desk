@@ -81,7 +81,9 @@ static class Pictures
                     RotateFlipType.Rotate90FlipX, RotateFlipType.Rotate90FlipNone, RotateFlipType.Rotate270FlipX, RotateFlipType.Rotate270FlipNone };
                 if (turn > 1 && turn < 9) img.RotateFlip(flips[turn]);
             }
-            float k = Math.Max(w / (float)img.Width, h / (float)img.Height), cw = w / k, ch = h / k;
+            // The whole picture, as large as fits in the widget and never enlarged.
+            float k = Math.Min(1f, Math.Min(w / (float)img.Width, h / (float)img.Height));
+            w = Math.Max(1, (int)Math.Round(img.Width * k)); h = Math.Max(1, (int)Math.Round(img.Height * k));
             using (var bmp = new Bitmap(w, h, PixelFormat.Format24bppRgb))
             using (var g = Graphics.FromImage(bmp))
             using (var edge = new ImageAttributes())
@@ -91,7 +93,7 @@ static class Pictures
                 edge.SetWrapMode(WrapMode.TileFlipXY);
                 g.InterpolationMode = InterpolationMode.HighQualityBicubic;
                 g.PixelOffsetMode = PixelOffsetMode.HighQuality;
-                g.DrawImage(img, new Rectangle(0, 0, w, h), (img.Width - cw) / 2, (img.Height - ch) / 2, cw, ch, GraphicsUnit.Pixel, edge);
+                g.DrawImage(img, new Rectangle(0, 0, w, h), 0, 0, img.Width, img.Height, GraphicsUnit.Pixel, edge);
                 quality.Param[0] = new EncoderParameter(Encoder.Quality, 88L);
                 bmp.Save(m, ImageCodecInfo.GetImageEncoders().First(c => c.FormatID == ImageFormat.Jpeg.Guid), quality);
                 return m.ToArray();

@@ -1,4 +1,5 @@
 import { openOutside, laptopFor } from './laptop.js';
+import { readCommand, stopLine, clockLeft, TIP } from './commands.js';
 // Search bar: one box for your apps and the web.
 // Typing shows matching apps; Enter opens the top app, or searches with the
 // chosen service. Shift+Enter always searches. The chosen service is remembered.
@@ -46,9 +47,9 @@ function score(app, q) {
   return i === q.length ? 30 : 0;                                   // letters in order
 }
 
-export function createSearch({ root, getApps, iconFor, getEngine, setEngine, getOptions = () => ({}) }) {
+export function createSearch({ root, getApps, iconFor, getEngine, setEngine, getOptions = () => ({}), desk }) {
   root.innerHTML = `
-    <div class="sr-results" id="srResults" aria-live="polite"><div class="sr-label">Apps</div><div class="sr-apps" role="listbox"></div></div>
+    <div class="sr-results" id="srResults" aria-live="polite"><div class="sr-cmd"></div><div class="sr-label">Apps</div><div class="sr-apps" role="listbox"></div></div>
     <div class="sr-menu" id="srMenu" role="listbox" aria-label="Search with"></div>
     <div class="sr-bar">
       <span class="sr-glass-icon">${ICON.search}</span><button type="button" class="sr-engine" aria-label="Choose where to search" aria-haspopup="listbox"><span class="sr-ename"></span><span class="sr-chev">${ICON.chev}</span></button>
@@ -67,6 +68,52 @@ export function createSearch({ root, getApps, iconFor, getEngine, setEngine, get
   let matches = [];
   let sel = 0;            // index in matches; matches.length = the "search" option
   let lastKey = '';
+  const line = results.querySelector('.sr-cmd');
+  let cmd = null, chosen = false, done = 0; // what the text means, whether Enter does it, and the timer that clears a finished one
+  function paintLine(c) {
+    cmd = c;
+    root.classList.toggle('has-cmd', !!c);
+    if (!c) return line.replaceChildren();
+    const words = document.createElement('span'), b = document.createElement('b'), small = document.createElement('small');
+    b.textContent = c.title; small.textContent = c.detail; words.append(b, small);
+    line.innerHTML = c.icon;
+    line.className = 'sr-cmd' + (c.big ? ' big' : '') + (chosen && !c.said ? ' sel' : '');
+    line.append(words);
+    const act = c.act || (c.run && !chosen ? { label: 'Add', run: null } : null);
+    if (act) {
+      const x = document.createElement('button');
+      x.type = 'button'; x.textContent = act.label;
+      x.addEventListener('mousedown', (e) => e.preventDefault());
+      x.addEventListener('click', () => { if (!act.run) return doLine(); act.run(); clearTimeout(done); line.setAttribute('aria-busy', 'false'); clearLine(); input.focus(); });
+      line.append(x);
+    }
+    line.onclick = c.run && !c.act ? (e) => { if (!e.target.closest('button')) doLine(); } : null;
+    line.style.cursor = line.onclick ? 'pointer' : '';
+  }
+  function clearLine() { paintLine(null); update(); }
+  // Do it, then say what happened for a moment, with a way back.
+  async function doLine() {
+    const c = cmd;
+    if (!c?.run) return;
+    const after = await c.run();
+    input.value = ''; chosen = false; desk.used();
+    if (after.said) { after.title = after.said; after.live = false; }
+    root.classList.add('has-results'); matches = []; appsBox.replaceChildren();
+    paintLine({ ...after, run: null, finished: true });
+    renderHint();
+    clearTimeout(done);
+    done = setTimeout(() => { if (cmd?.finished) clearLine(); if (!root.contains(document.activeElement)) close(); }, 6000);
+  }
+  // A running timer counts down in the closed bar.
+  function tickTimer() {
+    if (document.hidden) return;
+    const t = desk.timer.get(), left = t ? t.end - Date.now() : 0;
+    if (t && left <= 0) desk.timer.set(null, true);
+    if (!root.classList.contains('open')) input.placeholder = left > 0 ? `Timer ${clockLeft(left)}` : 'Search';
+    else if (cmd?.live) { if (left > 0) line.querySelector('b').textContent = `${clockLeft(left)} left`; else clearLine(); }
+  }
+  setInterval(tickTimer, 1000);
+  document.addEventListener('visibilitychange', tickTimer);
 
   const engine = () => ENGINES.find((e) => e.id === getEngine()) || ENGINES[0];
 
@@ -92,15 +139,15 @@ export function createSearch({ root, getApps, iconFor, getEngine, setEngine, get
     bar.classList.remove('squish');
     void bar.offsetWidth;
     bar.classList.add('squish');
-    paintEngine();
+    paintEngine(); update();
   }
   function close(force = false) {
-    if (!force && input.value.trim()) return;
+    if (!force && (input.value.trim() || cmd?.finished)) return;
     hidePlaceholder();
     root.classList.remove('open', 'menu-open', 'has-results');
     if (force) input.value = '';
-    matches = [];
-    paintEngine();
+    matches = []; clearTimeout(done); paintLine(null);
+    paintEngine(); tickTimer();
     renderHint();
   }
 
@@ -136,7 +183,10 @@ export function createSearch({ root, getApps, iconFor, getEngine, setEngine, get
   function update() {
     const q = input.value.trim().toLowerCase();
     const key = q;
-    matches = q && getOptions().apps !== false ? getApps()
+    const said = getOptions().commands === false ? null : q ? readCommand(input.value, desk) : stopLine(desk);
+    if (key !== lastKey) chosen = !!said?.sure && !!q;
+    if (q || !cmd?.finished) paintLine(said);
+    matches = q && !(said && chosen) && getOptions().apps !== false ? getApps()
       .map((a) => ({ a, s: score(a, q) }))
       .filter((x) => x.s > 0)
       .sort((x, y) => y.s - x.s)
@@ -144,7 +194,7 @@ export function createSearch({ root, getApps, iconFor, getEngine, setEngine, get
       .map((x) => x.a) : [];
     if (key !== lastKey) sel = 0;
     lastKey = key;
-    root.classList.toggle('has-results', matches.length > 0);
+    root.classList.toggle('has-results', matches.length > 0 || !!cmd);
     const prev = new Map([...appsBox.children].map((el, i) => [el.dataset.url, { el, i }]));
     const next = matches.map((a, i) => {
       const had = prev.get(a.url);
@@ -174,9 +224,16 @@ export function createSearch({ root, getApps, iconFor, getEngine, setEngine, get
   function renderHint() {
     const q = input.value.trim();
     const e = engine();
-    if (!q || getOptions().hints === false) { hint.innerHTML = ''; root.classList.remove('has-hint'); return; }
+    const tip = !q && !cmd && root.classList.contains('open') && getOptions().hints !== false && getOptions().commands !== false && desk.fresh();
+    root.classList.toggle('has-tip', tip);
+    if (!q || getOptions().hints === false) { hint.innerHTML = tip ? TIP : ''; root.classList.remove('has-hint'); return; }
     root.classList.add('has-hint');
+    if (cmd && chosen) {
+      hint.innerHTML = `${cmd.run ? `Press <kbd>Enter</kbd> to ${cmd.verb}<span class="sr-sep">·</span>` : ''}<kbd>Shift</kbd> <kbd>Enter</kbd> to search ${e.name}`;
+      return;
+    }
     const app = matches[sel];
+    if (cmd && !app) { hint.innerHTML = `Press <kbd>Enter</kbd> to search ${e.name}<span class="sr-sep">·</span><kbd>Tab</kbd> to ${cmd.verb}`; return; }
     hint.innerHTML = app
       ? `Press <kbd>Enter</kbd> to open <b></b><span class="sr-sep">·</span><kbd>Shift</kbd> <kbd>Enter</kbd> to search ${e.name}`
       : `Press <kbd>Enter</kbd> to search ${e.name}`;
@@ -201,12 +258,17 @@ export function createSearch({ root, getApps, iconFor, getEngine, setEngine, get
   input.addEventListener('keydown', (ev) => {
     if (ev.key === 'Enter') {
       ev.preventDefault();
+      if (cmd && chosen && !ev.shiftKey && input.value.trim()) { doLine(); return; }
       const app = matches[sel];
       if (app && !ev.shiftKey) go(laptopFor(app.url)); else search();
     } else if (ev.key === 'Escape') {
       ev.preventDefault();
       if (root.classList.contains('menu-open')) { root.classList.remove('menu-open'); return; }
       close(true); input.blur();
+    } else if (ev.key === 'Tab' && !ev.shiftKey && cmd?.act) {
+      ev.preventDefault(); line.querySelector('button').focus();
+    } else if (ev.key === 'Tab' && !ev.shiftKey && cmd?.run && !cmd.sure && !matches.length) {
+      ev.preventDefault(); chosen = !chosen; update();
     } else if ((ev.key === 'ArrowRight' && input.selectionStart === input.value.length && matches.length) || (ev.key === 'Tab' && !ev.shiftKey && matches.length)) {
       ev.preventDefault();
       sel = (sel + 1) % (matches.length + 1); update();

@@ -105,7 +105,9 @@ async function firstDesktop() {
 
 boot().catch(showRecovery);`],
   ["async function applyWallpaper(onShow, { rise = false } = {}) {\n  let id = profile().wallpaper || 'builtin';", "async function applyWallpaper(onShow, { rise = false } = {}) {\n  let id = profile().wallpaper || 'builtin';\n  if (BUILTINS[id]) window.desk.send('poster', BUILTINS[id].bg);"],
-  ["      time.style.animation = '';\n    });\n  });\n}\n\n// Same", "      time.style.animation = '';\n      requestAnimationFrame(() => window.desk.send('ready'));\n    });\n  });\n}\n\n// Same"],
+  ["      time.style.animation = '';\n    });\n  });\n}\n\n// Same", "      time.style.animation = '';\n      tellReady(80);\n    });\n  });\n}\n\n// Same"],
+  // Desk.exe keeps its picture up until this: the wallpaper is really drawn and the widgets are out (8 seconds at most).
+  ["let clockShown = false;", "let clockShown = false;\nfunction tellReady(tries) {\n  const drawn = wallBg.naturalWidth && getComputedStyle(wallBg).opacity === '1' && widgetsShown;\n  if (tries && !drawn) { setTimeout(tellReady, 100, tries - 1); return; }\n  requestAnimationFrame(() => requestAnimationFrame(() => window.desk.send('ready')));\n}"],
   ["<h2 id=\"btRecoverTitle\">BetterTab couldn’t start</h2>", "<h2 id=\"btRecoverTitle\">Desk couldn’t start</h2>"],
   ["{ clock: { clockFade: 30 } } : {}), // Dusk", "{ wallClocks: { dusk: { clockFade: 30 } } } : {}), // Dusk"],
   ["You can keep a copy of it, then start fresh. Your notes", "You can start fresh. Your notes"],
@@ -115,8 +117,8 @@ boot().catch(showRecovery);`],
 
 // Desk's own widgets, the chooser, and what follows the time of day.
 edit('js/widgets.js', [
-  ["import { extraWidgets } from './widgets-more.js';", "import { extraWidgets } from './widgets-more.js';\nimport { deskWidgets } from './widgets-desk.js';\nimport { photosWidget } from './photos.js';\nimport { calendarWidget } from './calendar.js';"],
-  ['Object.assign(WIDGET_TYPES, extraWidgets);', 'Object.assign(WIDGET_TYPES, extraWidgets, deskWidgets, { calendar: calendarWidget, photos: photosWidget });'],
+  ["import { extraWidgets } from './widgets-more.js';", "import { extraWidgets } from './widgets-more.js';\nimport { deskWidgets } from './widgets-desk.js';\nimport { photosWidget } from './photos.js';\nimport { calendarWidget } from './calendar.js';\nimport { moneyWidget } from './money.js';"],
+  ['Object.assign(WIDGET_TYPES, extraWidgets);', 'Object.assign(WIDGET_TYPES, extraWidgets, deskWidgets, { calendar: calendarWidget, photos: photosWidget, money: moneyWidget });'],
   ['  function add(type) {', '  function add(type, saved = null) { // saved: a widget that was put away, with its contents'],
   ["    const w = { id: 'w_' + uid(), type, dock: 'free', sz: 2, data: spec.create() };\n    if (spec.size) w.size = spec.size;\n    if (spec.hideName) w.showName = false;", "    const w = saved || { id: 'w_' + uid(), type, dock: 'free', sz: 2, bg: 'glass', data: spec.create() };\n    if (!saved && spec.size) w.size = spec.size;\n    if (!saved && spec.hideName) w.showName = false;"],
   ['    const [cw, ch] = cellsOf(w);\n    const visRight', '    let [cw, ch] = cellsOf(w);\n    const visRight'],
@@ -285,6 +287,8 @@ edit('js/app.js', [
 // What the calendar shows: your own events, a Google feed, and dates from Countdown.
 window.desk.calendar = () => { const c = (state.calendar = state.calendar || {}); c.events = c.events || []; return c; };
 window.desk.saveCalendar = () => save();
+window.desk.money = () => (state.money = state.money || {});
+window.desk.saveMoney = () => save();
 const everyWidget = () => state.profiles.flatMap((p) => [...(p.widgets || []), ...Object.values(p.putAway || {}).flat()]);
 window.desk.calendarUrl = () => window.desk.calendar().url ?? (everyWidget().find((w) => w.type === 'agenda' && w.data?.url)?.data.url || '');
 window.desk.countdowns = () => { const seen = new Set(); return everyWidget().filter((w) => w.type === 'countdown').flatMap((w) => w.data.items || []).filter((i) => !seen.has(i.id) && seen.add(i.id)); };`],
@@ -376,4 +380,144 @@ edit('js/search.js', [
   ["go(app.url); else", "go(laptopFor(app.url)); else"],
 ]);
 
+// The morning card, and a way to open it again from the right-click menu
+edit('newtab.html', [
+  ['<button type="button" role="menuitem" data-do="widgets">Add widgets</button>', '<button type="button" role="menuitem" data-do="today">Show today</button>\n    <button type="button" role="menuitem" data-do="widgets">Add widgets</button>'],
+]);
+edit('js/app.js', [
+  ["import { startReminders,", "import { startMorning } from './morning.js';\nimport { startReminders,"],
+  ["    if (act === 'widgets') openAddSheet('widgets');", "    if (act === 'widgets') openAddSheet('widgets');\n    if (act === 'today') showToday();"],
+  ["      { type: 'buttons', label: 'See what one looks like',", "      { type: 'toggle', label: 'Morning card', hint: 'Your events, to-dos, weather and air, the first time you see Desk each day', get: () => state.settings.morning !== false, set: (v) => { state.settings.morning = v; save(); } },\n      { type: 'buttons', label: 'See what one looks like',"],
+  ["let updateReminders = () => {};", `let showToday = () => {};
+const inUse = (type) => state.profiles.flatMap((p) => p.widgets || []).filter((w) => w.type === type);
+const beginMorning = () => { showToday = startMorning({
+  on: () => state.settings.morning !== false, seen: () => state.morningSeen, setSeen: (day) => { state.morningSeen = day; save(); },
+  unit: () => state.settings.weatherUnit, place: () => window.desk.place(), auto: () => !!state.settings.weatherLoc?.auto,
+  scale: () => inUse('air')[0]?.data.scale || 'india', feedUrl: () => window.desk.calendarUrl(),
+  hasTodo: () => inUse('todo').length > 0, todos: () => inUse('todo').flatMap((w) => w.data.items || []).filter((t) => !t.done).map((t) => t.text),
+  classes: () => inUse('timetable').flatMap((w) => w.data.items || []),
+}); };
+let updateReminders = () => {};`],
+  ["beginReminders(); } catch (e) { note('Reminders could not start', e); }", "beginReminders(); } catch (e) { note('Reminders could not start', e); } try { beginMorning(); } catch (e) { note('The morning card could not start', e); }"],
+]);
+
 fs.cpSync(process.argv[4], out, { recursive: true });
+
+// The search bar also understands spending, reminders, timers and sums
+edit('js/search.js', [
+  ["import { openOutside, laptopFor } from './laptop.js';", "import { openOutside, laptopFor } from './laptop.js';\nimport { readCommand, stopLine, clockLeft, TIP } from './commands.js';"],
+  ["getOptions = () => ({}) }) {", "getOptions = () => ({}), desk }) {"],
+  ['aria-live="polite"><div class="sr-label">', 'aria-live="polite"><div class="sr-cmd"></div><div class="sr-label">'],
+  ["  let lastKey = '';\n", `  let lastKey = '';
+  const line = results.querySelector('.sr-cmd');
+  let cmd = null, chosen = false, done = 0; // what the text means, whether Enter does it, and the timer that clears a finished one
+  function paintLine(c) {
+    cmd = c;
+    root.classList.toggle('has-cmd', !!c);
+    if (!c) return line.replaceChildren();
+    const words = document.createElement('span'), b = document.createElement('b'), small = document.createElement('small');
+    b.textContent = c.title; small.textContent = c.detail; words.append(b, small);
+    line.innerHTML = c.icon;
+    line.className = 'sr-cmd' + (c.big ? ' big' : '') + (chosen && !c.said ? ' sel' : '');
+    line.append(words);
+    const act = c.act || (c.run && !chosen ? { label: 'Add', run: null } : null);
+    if (act) {
+      const x = document.createElement('button');
+      x.type = 'button'; x.textContent = act.label;
+      x.addEventListener('mousedown', (e) => e.preventDefault());
+      x.addEventListener('click', () => { if (!act.run) return doLine(); act.run(); clearTimeout(done); line.setAttribute('aria-busy', 'false'); clearLine(); input.focus(); });
+      line.append(x);
+    }
+    line.onclick = c.run && !c.act ? (e) => { if (!e.target.closest('button')) doLine(); } : null;
+    line.style.cursor = line.onclick ? 'pointer' : '';
+  }
+  function clearLine() { paintLine(null); update(); }
+  // Do it, then say what happened for a moment, with a way back.
+  async function doLine() {
+    const c = cmd;
+    if (!c?.run) return;
+    const after = await c.run();
+    input.value = ''; chosen = false; desk.used();
+    if (after.said) { after.title = after.said; after.live = false; }
+    root.classList.add('has-results'); matches = []; appsBox.replaceChildren();
+    paintLine({ ...after, run: null, finished: true });
+    renderHint();
+    clearTimeout(done);
+    done = setTimeout(() => { if (cmd?.finished) clearLine(); if (!root.contains(document.activeElement)) close(); }, 6000);
+  }
+  // A running timer counts down in the closed bar.
+  function tickTimer() {
+    if (document.hidden) return;
+    const t = desk.timer.get(), left = t ? t.end - Date.now() : 0;
+    if (t && left <= 0) desk.timer.set(null, true);
+    if (!root.classList.contains('open')) input.placeholder = left > 0 ? \`Timer \${clockLeft(left)}\` : 'Search';
+    else if (cmd?.live) { if (left > 0) line.querySelector('b').textContent = \`\${clockLeft(left)} left\`; else clearLine(); }
+  }
+  setInterval(tickTimer, 1000);
+  document.addEventListener('visibilitychange', tickTimer);
+`],
+  ["    if (!force && input.value.trim()) return;\n", "    if (!force && (input.value.trim() || cmd?.finished)) return;\n"],
+  ["    matches = [];\n    paintEngine();\n    renderHint();", "    matches = []; clearTimeout(done); paintLine(null);\n    paintEngine(); tickTimer();\n    renderHint();"],
+  ["    paintEngine();\n  }\n  function close", "    paintEngine(); update();\n  }\n  function close"],
+  ["    const key = q;\n    matches = q && ", `    const key = q;
+    const said = getOptions().commands === false ? null : q ? readCommand(input.value, desk) : stopLine(desk);
+    if (key !== lastKey) chosen = !!said?.sure && !!q;
+    if (q || !cmd?.finished) paintLine(said);
+    matches = q && !(said && chosen) && `],
+  ["root.classList.toggle('has-results', matches.length > 0);", "root.classList.toggle('has-results', matches.length > 0 || !!cmd);"],
+  ["    if (!q || getOptions().hints === false) { hint.innerHTML = ''; root.classList.remove('has-hint'); return; }", `    const tip = !q && !cmd && root.classList.contains('open') && getOptions().hints !== false && getOptions().commands !== false && desk.fresh();
+    root.classList.toggle('has-tip', tip);
+    if (!q || getOptions().hints === false) { hint.innerHTML = tip ? TIP : ''; root.classList.remove('has-hint'); return; }`],
+  ["    const app = matches[sel];\n    hint.innerHTML = app", `    if (cmd && chosen) {
+      hint.innerHTML = \`\${cmd.run ? \`Press <kbd>Enter</kbd> to \${cmd.verb}<span class="sr-sep">·</span>\` : ''}<kbd>Shift</kbd> <kbd>Enter</kbd> to search \${e.name}\`;
+      return;
+    }
+    const app = matches[sel];
+    if (cmd && !app) { hint.innerHTML = \`Press <kbd>Enter</kbd> to search \${e.name}<span class="sr-sep">·</span><kbd>Tab</kbd> to \${cmd.verb}\`; return; }
+    hint.innerHTML = app`],
+  ["      ev.preventDefault();\n      const app = matches[sel];", "      ev.preventDefault();\n      if (cmd && chosen && !ev.shiftKey && input.value.trim()) { doLine(); return; }\n      const app = matches[sel];"],
+  ["    } else if ((ev.key === 'ArrowRight'", `    } else if (ev.key === 'Tab' && !ev.shiftKey && cmd?.act) {
+      ev.preventDefault(); line.querySelector('button').focus();
+    } else if (ev.key === 'Tab' && !ev.shiftKey && cmd?.run && !cmd.sure && !matches.length) {
+      ev.preventDefault(); chosen = !chosen; update();
+    } else if ((ev.key === 'ArrowRight'`],
+]);
+edit('js/app.js', [
+  ["import { openCalendar, ownEvents }", "import { startPlaces, kmBetween } from './places.js';\nimport { openCalendar, ownEvents }"],
+  ["'weatherLoc', 'builtinClockTop',", "'weatherLoc', 'places', 'searchCommands', 'commandsUsed', 'builtinClockTop',"],
+  ["const searchUI = createSearch({\n  root: searchEl,", `const calendarChanged = () => { save(); document.dispatchEvent(new Event('desk-calendar')); };
+const searchUI = createSearch({
+  root: searchEl,
+  desk: {
+    time: fmtTime,
+    timer: {
+      get: () => (state?.timer?.end > Date.now() ? state.timer : null),
+      set: (t, quiet) => { state.timer = t; save(); if (!quiet) updateReminders(); },
+    },
+    events: {
+      add: (e) => { window.desk.calendar().events.push(e); calendarChanged(); },
+      drop: (id) => { const c = window.desk.calendar(); c.events = c.events.filter((e) => e.id !== id); calendarChanged(); },
+    },
+    used: () => { state.settings.commandsUsed = (state.settings.commandsUsed || 0) + 1; save(); },
+    fresh: () => (state?.settings?.commandsUsed || 0) < 5, // the examples go away once you know them
+  },`],
+  ["    hints: state?.settings?.searchHints !== false,", "    hints: state?.settings?.searchHints !== false,\n    commands: state?.settings?.searchCommands !== false,"],
+  ["        type: 'toggle', label: 'Remember last service',", "        type: 'toggle', label: 'Understand what you type', when: () => searchShown(),\n        hint: 'Spending, reminders, timers and sums, such as 120 lunch or timer 25',\n        get: () => state.settings.searchCommands !== false, set: (v) => { state.settings.searchCommands = v; save(); },\n      },\n      {\n        type: 'toggle', label: 'Remember last service',"],
+  ["      { type: 'custom', render: renderLocationRow, refresh: refreshLocationRow },", "      { type: 'custom', when: () => !places.both(), render: renderLocationRow, refresh: refreshLocationRow },\n      { type: 'custom', render: (el) => { el.classList.add('pl'); places.draw(el); }, refresh: () => { const box = document.querySelector('.pl'); if (box && !places.editing() && !box.querySelector('input')?.value) places.draw(box); } },"],
+  ["settings: remind, fmt: fmtTime,", "settings: remind, fmt: fmtTime,\n  timer: () => (state.timer ? { end: state.timer.end, said: sayLength(state.timer.ms) } : null),"],
+  ["/* ============================ keep watching ============================ */", `// Home and college: everything that showed one of the two follows to the other.
+const places = startPlaces({
+  get: () => { const p = (state.settings.places = state.settings.places || { list: [null, null], mode: 'auto', now: null }); return p; },
+  save: () => save(),
+  refresh: () => settingsUI?.refresh(),
+  go: (to, list) => {
+    const at = { name: to.name, lat: to.lat, lon: to.lon };
+    state.settings.weatherLoc = { ...at, detail: to.detail };
+    for (const w of everyWidget()) if (w.data?.place && list.some((p) => p && kmBetween(p, w.data.place) < 60)) w.data.place = { ...at };
+    save(); refreshWeather(true); widgets.reset();
+  },
+});
+
+/* ============================ keep watching ============================ */`],
+  ["import { startReminders, DEFAULTS as REMIND } from './reminders.js';", "import { startReminders, DEFAULTS as REMIND } from './reminders.js';\nimport { sayLength } from './commands.js';"],
+]);

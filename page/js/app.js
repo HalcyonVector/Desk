@@ -14,10 +14,13 @@ import { openNotes, NOTES_ICON } from './notes.js';
 import { setClock24 } from './timefmt.js';
 import { startSame, laptopFor, startLaptop, laptopIcon, isLaptop, aboutRow, laptopSettings, firstApps } from './laptop.js';
 import { renderChooser } from './chooser.js';
+import { startPlaces, kmBetween } from './places.js';
 import { openCalendar, ownEvents } from './calendar.js';
 import { loadEvents } from './widgets-more.js';
 import { fmtTime } from './timefmt.js';
+import { startMorning } from './morning.js';
 import { startReminders, DEFAULTS as REMIND } from './reminders.js';
+import { sayLength } from './commands.js';
 import { sceneFor, modeFor, hoursRow, DEFAULT_HOURS, hasDate, dateIcon } from './routine.js';
 import { pictureColors, clockFillFor, swatchBg, BASE_SWATCHES } from './palette.js';
 
@@ -109,7 +112,7 @@ function loadClock(st = state) {
 }
 
 // Settings that always stay the same in both modes, even with separate setups.
-const SHARED_KEYS = ['searchEngine', 'searchApps', 'searchNewTab', 'searchRemember', 'searchAnywhere', 'searchHints', 'modesOn', 'splitModes', 'showAdvanced', 'brandfetchId', 'weatherLoc', 'builtinClockTop', 'updateCheck'];
+const SHARED_KEYS = ['searchEngine', 'searchApps', 'searchNewTab', 'searchRemember', 'searchAnywhere', 'searchHints', 'modesOn', 'splitModes', 'showAdvanced', 'brandfetchId', 'weatherLoc', 'places', 'searchCommands', 'commandsUsed', 'builtinClockTop', 'updateCheck'];
 
 /**
  * Bring stored state up to date and line it up with the active mode:
@@ -579,6 +582,7 @@ function applyWidgetsShown() {
     const act = e.target.closest('button')?.dataset.do;
     hide();
     if (act === 'widgets') openAddSheet('widgets');
+    if (act === 'today') showToday();
     if (act === 'shown') $('#widgetsBtn').click();
     if (act === 'settings') openSettings();
     if (act === 'place') { window.desk.openSection('weather'); setTimeout(() => $('#citySearch').focus({ preventScroll: true }), 400); }
@@ -588,6 +592,8 @@ function applyWidgetsShown() {
 // What the calendar shows: your own events, a Google feed, and dates from Countdown.
 window.desk.calendar = () => { const c = (state.calendar = state.calendar || {}); c.events = c.events || []; return c; };
 window.desk.saveCalendar = () => save();
+window.desk.money = () => (state.money = state.money || {});
+window.desk.saveMoney = () => save();
 const everyWidget = () => state.profiles.flatMap((p) => [...(p.widgets || []), ...Object.values(p.putAway || {}).flat()]);
 window.desk.calendarUrl = () => window.desk.calendar().url ?? (everyWidget().find((w) => w.type === 'agenda' && w.data?.url)?.data.url || '');
 window.desk.countdowns = () => { const seen = new Set(); return everyWidget().filter((w) => w.type === 'countdown').flatMap((w) => w.data.items || []).filter((i) => !seen.has(i.id) && seen.add(i.id)); };
@@ -888,9 +894,19 @@ window.desk.openSection = (id) => {
   s.querySelector('button').focus({ preventScroll: true });
   setTimeout(() => s.scrollIntoView({ block: 'start' }), 350);
 };
+let showToday = () => {};
+const inUse = (type) => state.profiles.flatMap((p) => p.widgets || []).filter((w) => w.type === type);
+const beginMorning = () => { showToday = startMorning({
+  on: () => state.settings.morning !== false, seen: () => state.morningSeen, setSeen: (day) => { state.morningSeen = day; save(); },
+  unit: () => state.settings.weatherUnit, place: () => window.desk.place(), auto: () => !!state.settings.weatherLoc?.auto,
+  scale: () => inUse('air')[0]?.data.scale || 'india', feedUrl: () => window.desk.calendarUrl(),
+  hasTodo: () => inUse('todo').length > 0, todos: () => inUse('todo').flatMap((w) => w.data.items || []).filter((t) => !t.done).map((t) => t.text),
+  classes: () => inUse('timetable').flatMap((w) => w.data.items || []),
+}); };
 let updateReminders = () => {};
 const beginReminders = () => { updateReminders = startReminders({
   own: ownEvents, feedUrl: () => window.desk.calendarUrl(), loadFeed: loadEvents, settings: remind, fmt: fmtTime,
+  timer: () => (state.timer ? { end: state.timer.end, said: sayLength(state.timer.ms) } : null),
   classes: () => state.profiles.flatMap((p) => p.widgets || []).filter((w) => w.type === 'timetable').flatMap((w) => w.data.items || []),
 }); };
 
@@ -1595,6 +1611,11 @@ const SETTINGS = [
         },
       },
       {
+        type: 'toggle', label: 'Understand what you type', when: () => searchShown(),
+        hint: 'Spending, reminders, timers and sums, such as 120 lunch or timer 25',
+        get: () => state.settings.searchCommands !== false, set: (v) => { state.settings.searchCommands = v; save(); },
+      },
+      {
         type: 'toggle', label: 'Remember last service', advanced: true, when: () => searchShown(),
         hint: () => (state.settings.searchRemember === false ? 'Desk starts with the service above' : 'The one you pick in the search bar becomes the default'),
         get: () => state.settings.searchRemember !== false, set: (v) => { state.settings.searchRemember = v; save(); },
@@ -1680,7 +1701,8 @@ const SETTINGS = [
         options: [{ value: 'celsius', label: '°C' }, { value: 'fahrenheit', label: '°F' }],
         onChange: () => refreshWeather(true),
       },
-      { type: 'custom', render: renderLocationRow, refresh: refreshLocationRow },
+      { type: 'custom', when: () => !places.both(), render: renderLocationRow, refresh: refreshLocationRow },
+      { type: 'custom', render: (el) => { el.classList.add('pl'); places.draw(el); }, refresh: () => { const box = document.querySelector('.pl'); if (box && !places.editing() && !box.querySelector('input')?.value) places.draw(box); } },
     ],
   },
   {
@@ -1726,6 +1748,7 @@ const SETTINGS = [
       { type: 'toggle', label: 'Classes', hint: 'From your Timetable widget, while it is on', get: () => remind().classes, set: (v) => setRemind('classes', v) },
       { type: 'segment', label: 'Minutes before', options: [5, 10, 15, 30, 60].map((n) => ({ value: n, label: String(n) })), get: () => remind().early, set: (v) => setRemind('early', v) },
       { type: 'toggle', label: 'All-day events and countdown dates', hint: 'At 9 in the morning on the day', get: () => remind().days, set: (v) => setRemind('days', v) },
+      { type: 'toggle', label: 'Morning card', hint: 'Your events, to-dos, weather and air, the first time you see Desk each day', get: () => state.settings.morning !== false, set: (v) => { state.settings.morning = v; save(); } },
       { type: 'buttons', label: 'See what one looks like', buttons: [{ label: 'Show an example', onClick: () => window.desk.send('tryreminder') }] },
     ],
   },
@@ -2039,6 +2062,11 @@ addEventListener('resize', () => { clearTimeout(readWallBrightness.t); readWallB
 // rises only once it's in its real place: the wallpaper has loaded (its size sets the clock's spot
 // and size, its brightness the colour) and the fonts are in. Showing it before then made it jump.
 let clockShown = false;
+function tellReady(tries) {
+  const drawn = wallBg.naturalWidth && getComputedStyle(wallBg).opacity === '1' && widgetsShown;
+  if (tries && !drawn) { setTimeout(tellReady, 100, tries - 1); return; }
+  requestAnimationFrame(() => requestAnimationFrame(() => window.desk.send('ready')));
+}
 function showClockFirst() {
   if (clockShown) return;
   clockShown = true;
@@ -2051,7 +2079,7 @@ function showClockFirst() {
       time.style.animation = 'none'; // start the rise from the top now that it's visible
       void time.offsetWidth;
       time.style.animation = '';
-      requestAnimationFrame(() => window.desk.send('ready'));
+      tellReady(80);
     });
   });
 }
@@ -2374,6 +2402,19 @@ async function runCitySearch() {
   }
 }
 
+// Home and college: everything that showed one of the two follows to the other.
+const places = startPlaces({
+  get: () => { const p = (state.settings.places = state.settings.places || { list: [null, null], mode: 'auto', now: null }); return p; },
+  save: () => save(),
+  refresh: () => settingsUI?.refresh(),
+  go: (to, list) => {
+    const at = { name: to.name, lat: to.lat, lon: to.lon };
+    state.settings.weatherLoc = { ...at, detail: to.detail };
+    for (const w of everyWidget()) if (w.data?.place && list.some((p) => p && kmBetween(p, w.data.place) < 60)) w.data.place = { ...at };
+    save(); refreshWeather(true); widgets.reset();
+  },
+});
+
 /* ============================ keep watching ============================ */
 
 const WATCH_MAX_AGE = 1000 * 60 * 60 * 24 * 21; // hide after 3 weeks
@@ -2555,8 +2596,22 @@ function watchCard(svc, rec) {
 
 const searchEl = $('#search');
 let tabEngine = null;
+const calendarChanged = () => { save(); document.dispatchEvent(new Event('desk-calendar')); };
 const searchUI = createSearch({
   root: searchEl,
+  desk: {
+    time: fmtTime,
+    timer: {
+      get: () => (state?.timer?.end > Date.now() ? state.timer : null),
+      set: (t, quiet) => { state.timer = t; save(); if (!quiet) updateReminders(); },
+    },
+    events: {
+      add: (e) => { window.desk.calendar().events.push(e); calendarChanged(); },
+      drop: (id) => { const c = window.desk.calendar(); c.events = c.events.filter((e) => e.id !== id); calendarChanged(); },
+    },
+    used: () => { state.settings.commandsUsed = (state.settings.commandsUsed || 0) + 1; save(); },
+    fresh: () => (state?.settings?.commandsUsed || 0) < 5, // the examples go away once you know them
+  },
   // Apps from every mode, the current mode's first, without duplicates.
   getApps: () => {
     const seen = new Set();
@@ -2572,6 +2627,7 @@ const searchUI = createSearch({
     newTab: !!state?.settings?.searchNewTab,
     anywhere: state?.settings?.searchAnywhere !== false,
     hints: state?.settings?.searchHints !== false,
+    commands: state?.settings?.searchCommands !== false,
   }),
 });
 function applySearchOn() {
@@ -2745,4 +2801,4 @@ async function firstDesktop() {
 }
 
 startSame(() => state?.settings.laptopFirst !== false);
-boot().then(() => { try { beginReminders(); } catch (e) { note('Reminders could not start', e); } }, showRecovery);
+boot().then(() => { try { beginReminders(); } catch (e) { note('Reminders could not start', e); } try { beginMorning(); } catch (e) { note('The morning card could not start', e); } }, showRecovery);

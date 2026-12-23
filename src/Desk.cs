@@ -27,6 +27,11 @@ static class Program
     public static string Data = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Desk");
 
     public static bool Awake; // --awake: never rest, for testing
+    static readonly StringBuilder marks = new StringBuilder();
+    public static void Mark(string step) { lock (marks) marks.Append(" " + step + "=" + (DateTime.Now - Started).TotalSeconds.ToString("0.0") + "s"); }
+    public static string Marks { get { lock (marks) return marks.ToString(); } }
+    public static string StateFile { get { return Path.Combine(Data, "state.txt"); } }
+    public static bool WantsOn { get { return !(File.Exists(StateFile) && File.ReadAllText(StateFile).Trim() == "off"); } }
 
     [STAThread]
     static void Main(string[] args)
@@ -35,6 +40,8 @@ static class Program
         Awake = args.Contains("--awake");
         int d = Array.IndexOf(args, "--data"); // a separate setup, for testing
         if (d >= 0 && d + 1 < args.Length) Data = Path.GetFullPath(args[d + 1]);
+        int match = Array.IndexOf(args, "--match"); // --match on|off: the tray option, from a command
+        if (match >= 0) { WindowsWallpaper.Turn(args[match + 1] == "on"); return; }
         bool first;
         string key = "Desk." + (uint)Data.ToLowerInvariant().GetHashCode();
         using (var turnOn = new EventWaitHandle(false, EventResetMode.AutoReset, key + ".on"))
@@ -42,12 +49,25 @@ static class Program
         {
             if (!first) { turnOn.Set(); return; } // already running: opening Desk again switches it on
             Directory.CreateDirectory(Data);
-            ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12 | (SecurityProtocolType)12288;
-            Application.EnableVisualStyles();
-            Application.SetCompatibleTextRenderingDefault(false);
-            Application.ThreadException += delegate(object s, ThreadExceptionEventArgs e) { Log("error " + e.Exception); };
-            Application.Run(new Switch(turnOn));
+            bool on = WantsOn;
+            if (on) FirstPicture.Show(FirstPicture.FileIn(Data));
+            int slow = Array.IndexOf(args, "--slow"); // pretend the rest takes this many seconds to load, for testing
+            if (slow >= 0) Thread.Sleep(int.Parse(args[slow + 1]) * 1000);
+            if (on) FirstPicture.WaitForDesktop();
+            Start(turnOn);
         }
+    }
+
+    // On its own so the window and browser libraries load only when it is called, after the first picture.
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    static void Start(EventWaitHandle turnOn)
+    {
+        Mark("libraries");
+        ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12 | (SecurityProtocolType)12288;
+        Application.EnableVisualStyles();
+        Application.SetCompatibleTextRenderingDefault(false);
+        Application.ThreadException += delegate(object s, ThreadExceptionEventArgs e) { Log("error " + e.Exception); };
+        Application.Run(new Switch(turnOn));
     }
 
     public static void Log(string line)
@@ -61,7 +81,6 @@ static class Program
 class Switch : ApplicationContext
 {
     readonly NotifyIcon tray = new NotifyIcon();
-    readonly string stateFile = Path.Combine(Program.Data, "state.txt");
     readonly Control ui = new Control();
     DeskForm desk;
 
@@ -69,26 +88,30 @@ class Switch : ApplicationContext
     {
         ui.CreateControl();
         var handle = ui.Handle; // makes BeginInvoke usable
+        Set(Program.WantsOn); // before the tray icon, which can wait for the taskbar
         tray.Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
-        var on = new ToolStripMenuItem("Desk is on", null, delegate { Set(desk == null); });
+        var on = new ToolStripMenuItem("Desk is on", null, delegate { Flip(); });
+        var match = new ToolStripMenuItem("Match the Windows wallpaper", null, delegate { WindowsWallpaper.Turn(!WindowsWallpaper.On); });
         var auto = new ToolStripMenuItem("Start when I sign in", null, delegate { Autostart.Change(!Autostart.Enabled()); if (desk != null) desk.SendAutostart(); });
         var reload = new ToolStripMenuItem("Reload", null, delegate { Set(false); Set(true); });
         var menu = new ContextMenuStrip();
-        menu.Items.AddRange(new ToolStripItem[] { on, auto, reload, new ToolStripSeparator(), new ToolStripMenuItem("Exit", null, delegate { Exit(); }) });
-        menu.Opening += delegate { on.Checked = desk != null; auto.Checked = Autostart.Enabled(); reload.Enabled = desk != null; };
+        menu.Items.AddRange(new ToolStripItem[] { on, auto, match, reload, new ToolStripSeparator(), new ToolStripMenuItem("Exit", null, delegate { Exit(); }) });
+        menu.Opening += delegate { on.Checked = desk != null; auto.Checked = Autostart.Enabled(); match.Checked = WindowsWallpaper.On; reload.Enabled = desk != null; };
         tray.ContextMenuStrip = menu;
-        tray.MouseClick += delegate(object s, MouseEventArgs e) { if (e.Button == MouseButtons.Left) Set(desk == null); };
+        tray.MouseClick += delegate(object s, MouseEventArgs e) { if (e.Button == MouseButtons.Left) Flip(); };
         ThreadPool.RegisterWaitForSingleObject(turnOn, delegate { ui.BeginInvoke((Action)delegate { Set(true); }); }, null, -1, false);
-        Set(!(File.Exists(stateFile) && File.ReadAllText(stateFile).Trim() == "off"));
         tray.Visible = true;
+        Program.Mark("tray");
     }
+
+    void Flip() { bool on = desk == null; Set(on); if (!on) WindowsWallpaper.Restore(); }
 
     void Set(bool on)
     {
         if (on && desk == null)
         {
             desk = new DeskForm();
-            desk.TurnOff += delegate { ui.BeginInvoke((Action)delegate { Set(false); }); };
+            desk.TurnOff += delegate { ui.BeginInvoke((Action)delegate { Set(false); WindowsWallpaper.Restore(); }); };
             desk.Lost += delegate { tray.Visible = false; };
             desk.Show();
         }
@@ -99,11 +122,12 @@ class Switch : ApplicationContext
             old.TakeDown();
         }
         tray.Text = desk != null ? "Desk is on. Click to turn it off" : "Desk is off. Click to turn it on";
-        try { File.WriteAllText(stateFile, desk != null ? "on" : "off"); } catch (IOException) { }
+        try { File.WriteAllText(Program.StateFile, desk != null ? "on" : "off"); } catch (IOException) { }
     }
 
     void Exit()
     {
+        WindowsWallpaper.Restore();
         if (desk != null) { desk.TakeDown(); desk = null; } // the remembered choice stays as it was
         tray.Visible = false;
         ExitThread();
@@ -181,18 +205,20 @@ class DeskForm : Form
         var area = Screen.PrimaryScreen.WorkingArea;
         var at = new Native.POINT { X = area.X, Y = area.Y };
         Native.ScreenToClient(Native.GetParent(Handle), ref at);
-        Native.SetWindowPos(Handle, IntPtr.Zero, at.X, at.Y, area.Width, area.Height, 0x10); // top of the desktop's children, not activated
+        Native.SetWindowPos(Handle, FirstPicture.Window, at.X, at.Y, area.Width, area.Height, 0x10); // top of the desktop's children, not activated
     }
 
     protected override async void OnLoad(EventArgs e)
     {
         base.OnLoad(e);
         JoinDesktop();
+        Program.Mark("window");
         foreach (uint ev in new uint[] { 0x0003, 0x0016, 0x0017 }) // foreground, minimize start / end
             hooks.Add(Native.SetWinEventHook(ev, ev, IntPtr.Zero, winEvent, 0, 0, 0));
         try { await StartWeb(); }
         catch (Exception x)
         {
+            FirstPicture.Hide();
             if (quitting) return; // turned off while starting
             Program.Log("start failed " + x);
             MessageBox.Show("Desk could not start the page.\n\n" + x.Message, "Desk");
@@ -218,6 +244,7 @@ class DeskForm : Form
     {
         if (quitting) return;
         quitting = true;
+        FirstPicture.Hide();
         watch.Stop();
         reminders.Dispose();
         ReminderCard.CloseAll();
@@ -246,6 +273,7 @@ class DeskForm : Form
             var name = File.Exists(posterFile) ? File.ReadAllText(posterFile).Trim() : "assets/wallpaper-dusk.jpg";
             var file = LocalFile("/" + name);
             if (file == null) return;
+            if (LoadReadyPoster()) return;
             using (var src = Image.FromFile(file))
             {
                 var next = new Bitmap(Width, Height, PixelFormat.Format24bppRgb);
@@ -259,8 +287,27 @@ class DeskForm : Form
                 if (poster != null) poster.Dispose();
                 poster = next;
             }
+            poster.Save(FirstPicture.FileIn(Program.Data), ImageFormat.Bmp); // for FirstPicture next time
         }
         catch (Exception x) { Program.Log("poster " + x.Message); }
+    }
+
+    // The copy made last time, if the picture and the screen are still the same.
+    bool LoadReadyPoster()
+    {
+        var made = FirstPicture.FileIn(Program.Data);
+        try
+        {
+            if (!File.Exists(made) || File.Exists(posterFile) && File.GetLastWriteTimeUtc(posterFile) > File.GetLastWriteTimeUtc(made)) return false;
+            using (var src = Image.FromFile(made))
+            {
+                if (src.Width != Width || src.Height != Height) return false;
+                if (poster != null) poster.Dispose();
+                poster = new Bitmap(src);
+            }
+            return true;
+        }
+        catch (Exception) { return false; } // damaged: make it again
     }
 
     protected override void OnPaintBackground(PaintEventArgs e)
@@ -278,6 +325,7 @@ class DeskForm : Form
             "--disable-gpu --disable-features=IntensiveWakeUpThrottling --renderer-process-limit=1");
         env = await CoreWebView2Environment.CreateAsync(null, Path.Combine(Program.Data, "webview"), opt);
         await web.EnsureCoreWebView2Async(env);
+        Program.Mark("browser");
         var c = web.CoreWebView2;
         var s = c.Settings;
         s.AreDefaultContextMenusEnabled = false;
@@ -304,6 +352,8 @@ class DeskForm : Form
             e.Handled = true;
             if (e.IsUserInitiated) Open(e.Uri);
         };
+        // Desk's own page asks for the location only after you pick "my location" or set two places.
+        await c.Profile.SetPermissionStateAsync(CoreWebView2PermissionKind.Geolocation, Origin, CoreWebView2PermissionState.Allow);
         c.WebMessageReceived += OnMessage;
         c.DownloadStarting += delegate(object o, CoreWebView2DownloadStartingEventArgs e) { e.Cancel = true; };
         c.ProcessFailed += delegate(object o, CoreWebView2ProcessFailedEventArgs e)
@@ -367,7 +417,7 @@ class DeskForm : Form
     async void OnRequest(object o, CoreWebView2WebResourceRequestedEventArgs e)
     {
         var u = new Uri(e.Request.Uri);
-        if (u.AbsolutePath != "/__fetch" && u.AbsolutePath != "/__icon" && u.AbsolutePath != "/__photos" && u.AbsolutePath != "/__photo")
+        if (u.AbsolutePath != "/__fetch" && u.AbsolutePath != "/__icon" && u.AbsolutePath != "/__photos" && u.AbsolutePath != "/__photodays" && u.AbsolutePath != "/__photo")
         {
             string file = null;
             try { file = LocalFile(u.AbsolutePath); } catch (ArgumentException) { }
@@ -390,6 +440,11 @@ class DeskForm : Form
             {
                 var all = await Task.Run(delegate { return Pictures.List(Query(u, "d")); });
                 e.Response = Reply(System.Text.Encoding.UTF8.GetBytes(Json.Serialize(all)), 200, "Content-Type: application/json");
+            }
+            else if (u.AbsolutePath == "/__photodays")
+            {
+                var days = await Task.Run(delegate { return PictureDates.On(Query(u, "d"), int.Parse(Query(u, "m")), int.Parse(Query(u, "n"))); });
+                e.Response = Reply(System.Text.Encoding.UTF8.GetBytes(Json.Serialize(days)), 200, "Content-Type: application/json");
             }
             else if (u.AbsolutePath == "/__photo")
                 e.Response = Reply(await Pictures.Read(Query(u, "f"), int.Parse(Query(u, "w")), int.Parse(Query(u, "h"))), 200, "Content-Type: image/jpeg\r\nCache-Control: no-store");
@@ -451,7 +506,14 @@ class DeskForm : Form
                 case "tryreminder": Remind("Lab in 10 min", "2:00 pm to 3:00 pm, Room 204. This is only an example."); break;
                 case "poster":
                     var name = value as string ?? "";
-                    if (name.EndsWith(".jpg") && LocalFile("/" + name) != null) { File.WriteAllText(posterFile, name); LoadPoster(); Invalidate(); }
+                    if (name.EndsWith(".jpg") && LocalFile("/" + name) != null) 
+                    {
+                        if (File.Exists(posterFile) && File.ReadAllText(posterFile).Trim() == name) break;
+                        File.WriteAllText(posterFile, name);
+                        LoadPoster();
+                        Invalidate();
+                        WindowsWallpaper.Match();
+                    }
                     break;
             }
         }
@@ -480,6 +542,8 @@ class DeskForm : Form
         if (ready) return;
         ready = true;
         var now = DateTime.Now;
+        Program.Mark("ready");
+        FirstPicture.Hide();
         string since = "";
         try
         {
@@ -488,15 +552,20 @@ class DeskForm : Form
             since = " sinceExplorerStarted=" + (now - shell).TotalSeconds.ToString("0.0") + "s";
         }
         catch (Exception) { }
-        Program.Log("ready in " + (now - opened).TotalMilliseconds.ToString("0") + "ms" + since);
+        Program.Log("ready in " + (now - opened).TotalMilliseconds.ToString("0") + "ms" + since + " steps:" + Program.Marks);
         watch.Start();
+        WindowsWallpaper.Match();
     }
 
     /* ---------- rest while something covers the desktop ---------- */
 
     void CheckCovered()
     {
-        if (!ready || quitting || Program.Awake) return;
+        if (!ready || quitting) return;
+        // Explorer can add its icon layer late, on top of Desk.
+        var top = Native.GetWindow(Native.GetParent(Handle), 5);
+        if (top != Handle && Native.ClassOf(top) == "SHELLDLL_DefView") Place();
+        if (Program.Awake) return;
         bool now = Cover.IsCovered(RectangleToScreen(ClientRectangle));
         if (!now) hiddenSince = DateTime.MaxValue;
         else if (hiddenSince == DateTime.MaxValue) hiddenSince = DateTime.Now;
@@ -708,6 +777,8 @@ static class Native
     [DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW")] public static extern IntPtr GetWindowLongPtr(IntPtr h, int i);
     [DllImport("user32.dll", SetLastError = true)] public static extern IntPtr SetParent(IntPtr h, IntPtr parent);
     [DllImport("user32.dll")] public static extern IntPtr GetParent(IntPtr h);
+    [DllImport("user32.dll")] public static extern IntPtr GetWindow(IntPtr h, uint which);
+    public static string ClassOf(IntPtr h) { var s = new StringBuilder(64); GetClassName(h, s, 64); return s.ToString(); }
     [DllImport("user32.dll")] public static extern bool ScreenToClient(IntPtr h, ref POINT p);
     [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int cx, int cy, uint flags);
     [DllImport("user32.dll")] public static extern bool SetLayeredWindowAttributes(IntPtr h, uint key, byte alpha, uint flags);
