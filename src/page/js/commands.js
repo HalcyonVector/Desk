@@ -1,6 +1,7 @@
 // What the search bar understands besides searching: spending, reminders, timers and sums.
 // readCommand() only reads the text. Nothing happens until you press Enter or click the line.
 import { readSpend, typeKnown, addSpend, dropSpend, showMoney } from './money.js';
+import { planned, meets, holidayOn, timesIn } from './classes.js';
 
 const MIN = 60000, DAY = 86400000;
 const pad = (n) => String(n).padStart(2, '0');
@@ -99,12 +100,106 @@ export function readBuy(text, now = new Date()) {
   return /^\d/.test(text) && words <= 3 ? { ...got, sure: false } : null; // offered, but Enter still searches
 }
 
+/* ---------- classes ---------- */
+const clockOf = (m) => `${pad(Math.floor(m / 60))}:${pad(m % 60)}`, minutes = (t) => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
+const plain = (t) => t.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+// The day named in a text, and the text without it. "friday" is the coming one, and today's name is today.
+function takeDay(text, now) {
+  let day = null;
+  const rest = ` ${text} `.replace(new RegExp(`\\s(?:(?:on|for|next|this)\\s+)?(today|tonight|tomorrow|tmrw|${DAYS.join('|')}|${DAYS.map((d) => d.slice(0, 3)).join('|')}|tues|thurs?)(?:'s)?(?=\\s)`, 'i'), (all, w) => {
+    w = w.toLowerCase();
+    day = /^tod|^ton/.test(w) ? on(now, 0) : /^tom|^tmr/.test(w) ? on(now, 1) : on(now, (DAYS.findIndex((d) => d.startsWith(w.slice(0, 3))) - now.getDay() + 7) % 7);
+    return ' ';
+  });
+  return { day, rest: rest.replace(/\s+/g, ' ').trim() };
+}
+// The class meant by "ds", "dsd" for Digital Systems Design, or the start of a name. A longer match wins.
+function classNamed(text, items) {
+  const t = plain(text).replace(/\b(class|lecture|my|the)\b/g, ' ').replace(/\s+/g, ' ').trim(); if (!t) return null;
+  const names = [...new Map(items.map((c) => [plain(c.name), c.name])).entries()], first = (n) => n.split(' ').map((w) => w[0]).join('');
+  return (names.find(([n]) => n === t) || names.find(([n]) => n.includes(' ') && first(n) === t) || (t.length > 2 && names.find(([n]) => n.startsWith(t))) || (t.length > 3 && names.find(([n]) => n.includes(t))) || [])[1] || null;
+}
+// "cancel ds tomorrow", "no classes friday", "ds is cancelled", "put back ds", "extra lab friday 4pm", "add ds sat 10-11 in AB5 301".
+// Gives { act: 'cancel' | 'back' | 'add', ... }, { needs } when something is missing, or null when it is not about a class.
+export function readClass(text, items, now = new Date()) {
+  if (!items.length) return null;
+  let m = /^(cancel|no|skip|put back|uncancel)\s+(.+)$/i.exec(text), act = '', said = '';
+  if (m) { act = /^(put|unc)/i.test(m[1]) ? 'back' : 'cancel'; said = m[2]; } else if ((m = /^(.+?)\s+(?:is\s+|got\s+|has been\s+)?cancel(?:l?ed)?\b(.*)$/i.exec(text))) { act = 'cancel'; said = m[1] + m[2]; }
+  if (act) {
+    const { day, rest } = takeDay(said, now), all = /^(?:all\s+|every\s+|my\s+|the\s+)*(?:class(?:es)?|lectures?)$/i.test(rest), name = all ? null : classNamed(rest, items);
+    if (!all && !name) return null;
+    const mine = items.filter((c) => all || c.name === name), at = now.getHours() * 60 + now.getMinutes();
+    const fits = (d) => mine.filter((c) => (act === 'back' ? planned(c, d) && c.off?.includes(keyOf(d)) : meets(c, d)));
+    let when = day;
+    if (!when) for (let i = 0; i < 28 && !when; i++) { const d = on(now, i); if (fits(d).some((c) => i || act === 'back' || minutes(c.to) > at)) when = d; }
+    const hit = when ? fits(when) : [], what = all ? (hit.length === 1 ? hit[0]?.name : 'Every class') : name;
+    if (!hit.length) return { needs: act === 'back' ? 'It was not cancelled' : `${all ? 'No classes' : 'Not'} ${when ? dayWord(when, now) : 'in the next four weeks'}`, what: all ? 'Classes' : name };
+    return { act, hit, day: when, what };
+  }
+  m = /^(extra|add)\s+(.+)$/i.exec(text); if (!m) return null;
+  let { day, rest } = takeDay(m[2], now), room = '', time = null;
+  rest = rest.replace(/\s+(?:in|at|room)\s+((?:room\s+)?[a-z]{0,4}\s?-?\d*[a-z]*\s?-?\d{2,4}[a-z]?|lab\s?\d+)$/i, (all, r) => { if (/^\d{1,2}$|^\d{1,2}\s*[ap]m$/i.test(r)) return all; room = r.replace(/^[a-z]{2,4}(?=\s?-?\d)/i, (x) => (/room/i.test(x) ? x : x.toUpperCase())); return ''; });
+  const T = '\\d{1,2}(?:[:.]\\d{2})?\\s*(?:[ap]m)?';
+  rest = ` ${rest} `.replace(new RegExp(`\\s(?:(?:at|from)\\s+(${T}(?:\\s*(?:-|–|to)\\s*${T})?)|(${T}\\s*(?:-|–|to)\\s*${T})|(\\d{1,2}(?:[:.]\\d{2})?\\s*[ap]m|\\d{1,2}:\\d{2}))(?=\\s)`, 'i'), (all, a, b, c) => {
+    const s = a || b || c, got = timesIn(/^\d{1,2}$/.test(s.trim()) ? `${s.trim()}:00` : s);
+    if (!got.length) return all;
+    if (got.length > 1 && got[1] - got[0] > 240 && got[0] < 720 && /pm\s*$/i.test(s) && !/[ap]m.*[ap]m/i.test(s)) got[0] += 720; // 9-10pm
+    time = got; return ' ';
+  }).replace(/\s+/g, ' ').trim();
+  const name = classNamed(rest, items), about = /\b(class|lab|lecture|tutorial)\b/i.test(rest) || /^(class|lab|lecture|tutorial)$/i.test(rest);
+  if (!name && !(about && (time || day))) return null;
+  if (/^add$/i.test(m[1]) && !time && !day) return null; // "add ds" could be anything
+  const what = name || capital(`${/^extra$/i.test(m[1]) && /^(class|lab|lecture|tutorial)$/i.test(rest) ? 'extra ' : ''}${rest}`).slice(0, 50);
+  if (!time) return { needs: 'Add a time, such as 4pm or 4-5pm', what };
+  const like = items.find((c) => c.name === name), long = like ? minutes(like.to) - minutes(like.from) : 60;
+  const from = time[0], to = Math.min(1439, time[1] > from ? time[1] : from + long);
+  if (!day) day = on(now, from > now.getHours() * 60 + now.getMinutes() ? 0 : 1);
+  return { act: 'add', day, what, from: clockOf(from), to: clockOf(to), room: room || like?.room || '' };
+}
+
+/* ---------- the laptop ---------- */
+// "volume 30", "mute", "brightness up", "turn off wifi", "bluetooth on", "lock", "sleep". Gives { what, to } or null.
+export function readControl(text) {
+  const t = text.toLowerCase().replace(/[%.!]+$/, '').replace(/\bwi-?\s?fi\b/g, 'wifi').replace(/\s+/g, ' ').trim();
+  let m = /^(?:set (?:the )?)?(volume|vol|sound|brightness)(?: to)? (\d{1,3})$/.exec(t);
+  if (m) return +m[2] <= 100 ? { what: m[1] === 'brightness' ? 'brightness' : 'volume', to: String(+m[2]) } : null;
+  m = /^(?:turn )?(?:the )?(volume|vol|sound|brightness) (up|down|max|full)$/.exec(t) || /^turn (up|down) (?:the )?(volume|vol|sound|brightness)$/.exec(t);
+  if (m) { const [a, b] = /^(up|down)$/.test(m[1]) ? [m[2], m[1]] : [m[1], m[2]]; return { what: a === 'brightness' ? 'brightness' : 'volume', to: b === 'up' ? '+10' : b === 'down' ? '-10' : '100' }; }
+  if (/^(mute|unmute)$/.test(t)) return { what: 'mute', to: t === 'mute' ? 'on' : 'off' };
+  m = /^(?:turn |switch )?(?:the )?(wifi|bluetooth) (on|off)$/.exec(t) || /^(?:turn|switch) (on|off) (?:the )?(wifi|bluetooth)$/.exec(t);
+  if (m) return /^o/.test(m[1]) ? { what: m[2], to: m[1] } : { what: m[1], to: m[2] };
+  m = /^(lock|sleep)(?: (?:the |my )?(?:laptop|pc|computer|screen))?$/.exec(t);
+  return m ? { what: m[1] } : null;
+}
+const LAPTOP = { volume: 'Volume', brightness: 'Brightness', mute: 'Sound', wifi: 'Wi-Fi', bluetooth: 'Bluetooth' };
+const isNow = (what, v) => (what === 'mute' ? (v === 'on' ? 'Sound is off' : 'Sound is on') : `${LAPTOP[what]} ${typeof v === 'number' ? `${v}%` : v}`);
+function controlLine(c, desk) {
+  const icon = ICON[c.what === 'mute' ? 'volume' : c.what], step = /^[+-]/.test(c.to || '');
+  if (c.what === 'lock' || c.what === 'sleep') return { icon, title: c.what === 'lock' ? 'Lock the laptop' : 'Put the laptop to sleep', detail: '', sure: true, verb: c.what === 'lock' ? 'lock it' : 'make it sleep', run: async () => { const r = await desk.control(c); return { icon, title: r.error || (c.what === 'lock' ? 'Locked' : 'Going to sleep'), detail: '' }; } };
+  return {
+    icon, title: c.what === 'mute' ? (c.to === 'on' ? 'Mute the sound' : 'Turn the sound back on') : step ? `${LAPTOP[c.what]} ${c.to[0] === '+' ? 'up' : 'down'}` : isNow(c.what, /^\d/.test(c.to) ? +c.to : c.to),
+    detail: c.what === 'wifi' && c.to === 'off' ? 'You will be offline until you type wifi on' : '', sure: true, verb: 'do it',
+    run: async () => {
+      const r = await desk.control(c);
+      if (r.error) return { icon, title: r.error, detail: '' };
+      return { icon, title: isNow(c.what, r.now), detail: r.was === r.now ? 'It already was' : '', act: r.was === r.now ? null : { label: 'Undo', run: async () => { await desk.control({ what: c.what, to: String(r.was) }); if (r.muted) desk.control({ what: 'mute', to: 'on' }); } } };
+    },
+  };
+}
+
 /* ---------- one line for the search bar ---------- */
 const svg = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const ICON = {
   money: svg('<path d="M7 5h10M7 9.500h10M7 5h3.500a4.500 4.500 0 0 1 0 9H7l7 6"/>'),
   bell: svg('<path d="M6 10a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6M10 19.500a2.200 2.200 0 0 0 4 0"/>'),
   timer: svg('<circle cx="12" cy="13.500" r="7"/><path d="M12 9.500v4l2.500 1.500M9.500 3.500h5"/>'),
+  classes: svg('<path d="M3 9l9-4.500L21 9l-9 4.500z"/><path d="M7 11.500V16c3 2 7 2 10 0v-4.500"/>'),
+  volume: svg('<path d="M4 9.500v5h3.500L12 18V6L7.500 9.500zM15.500 9a4.500 4.500 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/>'),
+  brightness: svg('<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600L7 7M17 17l1.400 1.400M5.600 18.400L7 17M17 7l1.400-1.400"/>'),
+  wifi: svg('<path d="M3 9.500a13 13 0 0 1 18 0M6 13a8.500 8.500 0 0 1 12 0M9 16.300a4.200 4.200 0 0 1 6 0M12 19.500h.01"/>'),
+  bluetooth: svg('<path d="M7 8l10 8-5 4V4l5 4L7 16"/>'),
+  lock: svg('<rect x="5.500" y="11" width="13" height="9" rx="2"/><path d="M8.500 11V8a3.500 3.500 0 0 1 7 0v3"/>'),
+  sleep: svg('<path d="M19.500 14.500A8 8 0 1 1 9.500 4.500a6.500 6.500 0 0 0 10 10z"/>'),
   sum: svg('<path d="M6 9.500h12M6 14.500h12"/>'),
 };
 export function dayWord(d, now = new Date()) {
@@ -123,6 +218,22 @@ export function readCommand(raw, desk, now = new Date()) {
     icon: ICON.timer, title: `Timer for ${sayLength(ms)}`, detail: timer ? 'Replaces the one running now' : `Ends at ${desk.time(new Date(+now + ms))}`, sure: true, verb: 'start it',
     run: () => { desk.timer.set({ end: Date.now() + ms, ms }); return { ...stopLine(desk), said: `Timer set for ${sayLength(ms)}` }; },
   };
+  const c = readControl(text);
+  if (c) return controlLine(c, desk);
+  const k = readClass(text, desk.classes.items(), now);
+  if (k?.needs) return { icon: ICON.classes, title: k.what, detail: k.needs, sure: true };
+  if (k) {
+    const when = dayWord(k.day, now), key = keyOf(k.day), times = (x) => `${desk.time(on(k.day, 0, ...x.from.split(':').map(Number)))} to ${desk.time(on(k.day, 0, ...x.to.split(':').map(Number)))}`;
+    if (k.act === 'add') return {
+      icon: ICON.classes, title: k.what, detail: [`${capital(when)}, ${times(k)}`, k.room, holidayOn(k.day)?.name].filter(Boolean).join(', '), sure: true, verb: 'add the class',
+      run: () => { const undo = desk.classes.add({ name: k.what, room: k.room, days: [], only: key, from: k.from, to: k.to }); return { icon: ICON.classes, title: `${k.what} added`, detail: `${capital(when)}, ${times(k)}`, act: { label: 'Undo', run: undo } }; },
+    };
+    const off = k.act === 'cancel';
+    return {
+      icon: ICON.classes, title: `${off ? 'Cancel' : 'Put back'} ${k.what === 'Every class' ? 'every class' : k.what}`, detail: `${capital(when)}${k.hit.length === 1 ? `, ${times(k.hit[0])}` : `, ${k.hit.length} classes`}`, sure: true, verb: off ? 'cancel for that day' : 'put it back',
+      run: () => { const undo = desk.classes.cancel(k.hit, k.day, off); return { icon: ICON.classes, title: `${k.what} ${off ? (k.hit.length > 1 && k.what === 'Every class' ? 'is cancelled' : 'cancelled') : 'is back on'}`, detail: `${capital(when)} only`, act: { label: 'Undo', run: undo } }; },
+    };
+  }
   const r = readRemind(text, now);
   if (r?.needs) return { icon: ICON.bell, title: r.what || 'Reminder', detail: r.needs, sure: true };
   if (r) return {

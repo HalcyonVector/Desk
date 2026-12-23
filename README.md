@@ -64,6 +64,8 @@ Measured on one laptop (Windows 11, 1920x1080 at 125% scaling):
 - Fill it in from a picture: choose a file or paste a screenshot, and the days, hours, names and rooms are read into a list beside the picture. Nothing is saved until you have checked it.
 - Cancel one class or a whole day, or add an extra class, for that date only. The weekly timetable, reminders and morning card all follow.
 - The next class is shown with its room and how long is left.
+- **Attendance:** once a class ends, the widget asks whether you went. Each subject then shows its percentage and how many more classes can be missed, or how many to attend in a row, to stay at the minimum you set. Classes held before you started can be added.
+- **Holidays and exams:** read from a picture of a college calendar or holiday list, or typed in. They appear in the calendar, and on days marked as having no classes the timetable, reminders and attendance pause.
 
 ### Music
 
@@ -72,7 +74,7 @@ Measured on one laptop (Windows 11, 1920x1080 at 125% scaling):
 
 ### Search and apps
 
-- The search bar opens your apps and searches the web, and also understands "120 lunch", "remind me at 6 to call home", "timer 25" and "18% of 2400". One line above the bar says what Enter will do, additions can be undone, and Shift+Enter always searches instead.
+- The search bar opens your apps and searches the web, and also understands "120 lunch", "remind me at 6 to call home", "timer 25" and "18% of 2400". It changes classes for one day, such as "cancel physics tomorrow" or "extra lab friday 4pm", and controls the laptop with "volume 30", "mute", "brightness up", "wifi off", "bluetooth on", "lock" and "sleep". One line above the bar says what Enter will do, additions can be undone, and Shift+Enter always searches instead.
 - A running timer counts down in the closed search bar.
 - Tiles for sites like WhatsApp, Netflix and Spotify open the installed app when there is one, and the website when there is not.
 
@@ -163,6 +165,7 @@ Desk/
     Pictures.cs    the folder window, and pictures shrunk to the widget's size
     PictureDates.cs  when each picture was taken, for On this day
     TimetableReader.cs  the words and cells in a picture of a timetable
+    LaptopControls.cs  volume, brightness, Wi-Fi, Bluetooth, lock and sleep
     Reminders.cs, ReminderCard.cs  when a reminder is due, and the card that shows it
     page/          Desk's own widgets, calendar, styles and photos
   tools/patch.mjs  turns BetterTab into Desk's page
@@ -182,7 +185,7 @@ Desk/
 There is no automated test suite. Each change was checked in the running program with scripted clicks, typing and wheel scrolling:
 
 - Seven repeating-event rules and nine ways of typing an event against expected results
-- Seventy-eight typed phrases for sums, timers, reminders, spending and ordinary searches, and eighteen more for amounts and dates
+- Seventy-eight typed phrases for sums, timers, reminders, spending and ordinary searches, eighteen more for amounts and dates, and sixty-one for class changes and laptop controls
 - Moving between two towns with set coordinates, including a third city, a refused location and a choice made by hand
 - Nine reminder timing rules, and a reminder shown within three seconds of its due time with the page unloaded
 - Nine Indian air quality values and nine work-hours cases against expected results
@@ -194,6 +197,9 @@ There is no automated test suite. Each change was checked in the running program
 ## Honest Limitations
 
 - A timetable picture is read by the text reader built into Windows, on the laptop. On seven made-up layouts it read six fully, but only 8 of 12 classes from a crooked, blurry photo, so the list always needs a look before saving. The picture has to show both the days and the hours.
+- Calendar pictures work when each date is written beside its name. A month grid with coloured days cannot be read. Three made-up lists were read fully.
+- Attendance counts each class as one, however long it is, and a class left unanswered for a week counts for nothing.
+- Going to sleep from the search bar has not been tried yet.
 - Timings and memory come from one laptop and will differ on others.
 - It relies on how Windows arranges its desktop window, which an update could change.
 - One screen only; a second monitor keeps the normal desktop.

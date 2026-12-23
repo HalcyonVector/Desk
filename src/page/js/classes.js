@@ -6,7 +6,11 @@ const hm = (m) => `${pad(Math.floor(m / 60))}:${pad(m % 60)}`;
 
 // A class meets every week on its days. `off` holds the dates it was cancelled; `only` makes it a class for one date.
 export const planned = (c, d) => (c.only ? c.only === keyOf(d) : c.days.includes(d.getDay()));
-export const meets = (c, d) => planned(c, d) && !c.off?.includes(keyOf(d));
+// Holidays: { name, from, to, off, but }. On an `off` one weekly classes don't meet, except on the dates in `but`.
+let holidays = () => [];
+export const useHolidays = (get) => { holidays = get; };
+export const holidayOn = (d) => { const k = keyOf(d); return holidays().find((h) => h.off && h.from <= k && h.to >= k && !h.but?.includes(k)); };
+export const meets = (c, d) => planned(c, d) && !c.off?.includes(keyOf(d)) && (!!c.only || !holidayOn(d));
 
 /* ---------- reading a picture ---------- */
 const DAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
@@ -95,22 +99,28 @@ export function nameAndRoom(lines) {
   return { name: (name === name.toLowerCase() ? name.replace(/^[a-z]/, (c) => c.toUpperCase()) : name).slice(0, 50), room: room.trim().slice(0, 30) };
 }
 
-// Words with their boxes in, classes out: { name, room, day, from, to }. Days may run down the side or along the top.
-export function findClasses(words, looks = []) {
-  const cells = cellsOf(words.map((w) => (dayIn(w.t) >= 0 ? { ...w, alone: true } : w)));
+// The cells of a table, each with the text most readings agree on.
+export function cellsIn(words, looks, days = true) {
+  const cells = cellsOf(days ? words.map((w) => (dayIn(w.t) >= 0 ? { ...w, alone: true } : w)) : words);
   // What each cell was read as on the full page counts as one more reading.
   const within = (k) => cells.filter((c) => mid(c, 'x') > k.l && mid(c, 'x') < k.r && mid(c, 'y') > k.u && mid(c, 'y') < k.d);
   looks = looks.map((k) => { const a = within(k); return a.length === 1 ? { ...k, read: [...k.read, a[0].lines] } : k; });
   const seen = looks.map((k) => new Set(k.read.flat().map((x) => x.trim().toLowerCase()))), others = (x) => seen.filter((q) => q.has(x.toLowerCase())).length;
   for (const k of looks) {
     const at = within(k), lines = agree(k.read, others);
-    if (at.length > 1 || at.some((c) => dayIn(c.text) >= 0) || (!at.length && !lines.length)) continue;
+    if (at.length > 1 || (days && at.some((c) => dayIn(c.text) >= 0)) || (!at.length && !lines.length)) continue;
     const cell = at[0] || {}, range = most(k.read.map((l) => rangeIn(l.join(' '))).filter(Boolean).map((x) => x.join()));
     if (!at.length) cells.push(Object.assign(cell, { x0: k.l, x1: k.r, y0: k.u, y1: k.d }));
     cell.box = { x0: k.l, x1: k.r, y0: k.u, y1: k.d };
     if (range) cell.range = range.split(',').map(Number);
     if (lines.join('').length >= (cell.text || '').replace(/\s/g, '').length * 0.6) { cell.lines = lines; cell.text = lines.join(' '); }
   }
+  return cells;
+}
+
+// Words with their boxes in, classes out: { name, room, day, from, to }. Days may run down the side or along the top.
+export function findClasses(words, looks = []) {
+  const cells = cellsIn(words, looks);
   const days = [], times = [], rest = [];
   for (const c of cells) { const d = dayIn(c.text), t = d < 0 ? c.range || timesIn(c.text) : []; if (d >= 0) days.push({ ...c, day: d }); else if (t.length) times.push({ ...c, t }); else rest.push(c); }
   const once = days.filter((c, i) => days.findIndex((o) => o.day === c.day) === i);

@@ -15,6 +15,8 @@ import { setClock24 } from './timefmt.js';
 import { startSame, laptopFor, startLaptop, laptopIcon, isLaptop, aboutRow, laptopSettings, firstApps } from './laptop.js';
 import { renderChooser } from './chooser.js';
 import { startPlaces, kmBetween } from './places.js';
+import { useHolidays } from './classes.js';
+import { changeDay } from './attendance.js';
 import { openCalendar, ownEvents } from './calendar.js';
 import { loadEvents } from './widgets-more.js';
 import { fmtTime } from './timefmt.js';
@@ -592,6 +594,7 @@ function applyWidgetsShown() {
 // What the calendar shows: your own events, a Google feed, and dates from Countdown.
 window.desk.calendar = () => { const c = (state.calendar = state.calendar || {}); c.events = c.events || []; return c; };
 window.desk.saveCalendar = () => save();
+window.desk.holidays = () => (state.holidays = state.holidays || []);
 window.desk.money = () => (state.money = state.money || {});
 window.desk.saveMoney = () => save();
 const everyWidget = () => state.profiles.flatMap((p) => [...(p.widgets || []), ...Object.values(p.putAway || {}).flat()]);
@@ -1612,7 +1615,7 @@ const SETTINGS = [
       },
       {
         type: 'toggle', label: 'Understand what you type', when: () => searchShown(),
-        hint: 'Spending, reminders, timers and sums, such as 120 lunch or timer 25',
+        hint: 'Spending, reminders, timers, sums, class changes and laptop controls, such as 120 lunch, cancel physics tomorrow or volume 30',
         get: () => state.settings.searchCommands !== false, set: (v) => { state.settings.searchCommands = v; save(); },
       },
       {
@@ -2596,6 +2599,8 @@ function watchCard(svc, rec) {
 
 const searchEl = $('#search');
 let tabEngine = null;
+const classesChanged = () => { save(); document.dispatchEvent(new Event('desk-classes')); document.dispatchEvent(new Event('desk-calendar')); };
+useHolidays(() => state?.holidays || []);
 const calendarChanged = () => { save(); document.dispatchEvent(new Event('desk-calendar')); };
 const searchUI = createSearch({
   root: searchEl,
@@ -2609,6 +2614,12 @@ const searchUI = createSearch({
       add: (e) => { window.desk.calendar().events.push(e); calendarChanged(); },
       drop: (id) => { const c = window.desk.calendar(); c.events = c.events.filter((e) => e.id !== id); calendarChanged(); },
     },
+    classes: {
+      items: () => inUse('timetable').flatMap((w) => w.data.items || []),
+      cancel: (list, day, off) => { const before = changeDay(inUse('timetable').map((w) => w.data), list, day, off); classesChanged(); return () => { before(); classesChanged(); }; },
+      add: (c) => { const w = inUse('timetable').find((x) => x.data.items?.length), e = { id: Math.random().toString(36).slice(2, 10), ...c }; w.data.items.push(e); classesChanged(); return () => { w.data.items = w.data.items.filter((x) => x !== e); classesChanged(); }; },
+    },
+    control: (c) => window.desk.ask('control', 'control', { what: c.what, to: c.to ?? null }).catch(() => ({ error: 'Desk could not do it' })),
     used: () => { state.settings.commandsUsed = (state.settings.commandsUsed || 0) + 1; save(); },
     fresh: () => (state?.settings?.commandsUsed || 0) < 5, // the examples go away once you know them
   },

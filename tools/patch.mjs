@@ -287,6 +287,7 @@ edit('js/app.js', [
 // What the calendar shows: your own events, a Google feed, and dates from Countdown.
 window.desk.calendar = () => { const c = (state.calendar = state.calendar || {}); c.events = c.events || []; return c; };
 window.desk.saveCalendar = () => save();
+window.desk.holidays = () => (state.holidays = state.holidays || []);
 window.desk.money = () => (state.money = state.money || {});
 window.desk.saveMoney = () => save();
 const everyWidget = () => state.profiles.flatMap((p) => [...(p.widgets || []), ...Object.values(p.putAway || {}).flat()]);
@@ -483,9 +484,11 @@ edit('js/search.js', [
     } else if ((ev.key === 'ArrowRight'`],
 ]);
 edit('js/app.js', [
-  ["import { openCalendar, ownEvents }", "import { startPlaces, kmBetween } from './places.js';\nimport { openCalendar, ownEvents }"],
+  ["import { openCalendar, ownEvents }", "import { startPlaces, kmBetween } from './places.js';\nimport { useHolidays } from './classes.js';\nimport { changeDay } from './attendance.js';\nimport { openCalendar, ownEvents }"],
   ["'weatherLoc', 'builtinClockTop',", "'weatherLoc', 'places', 'searchCommands', 'commandsUsed', 'builtinClockTop',"],
-  ["const searchUI = createSearch({\n  root: searchEl,", `const calendarChanged = () => { save(); document.dispatchEvent(new Event('desk-calendar')); };
+  ["const searchUI = createSearch({\n  root: searchEl,", `const classesChanged = () => { save(); document.dispatchEvent(new Event('desk-classes')); document.dispatchEvent(new Event('desk-calendar')); };
+useHolidays(() => state?.holidays || []);
+const calendarChanged = () => { save(); document.dispatchEvent(new Event('desk-calendar')); };
 const searchUI = createSearch({
   root: searchEl,
   desk: {
@@ -498,11 +501,17 @@ const searchUI = createSearch({
       add: (e) => { window.desk.calendar().events.push(e); calendarChanged(); },
       drop: (id) => { const c = window.desk.calendar(); c.events = c.events.filter((e) => e.id !== id); calendarChanged(); },
     },
+    classes: {
+      items: () => inUse('timetable').flatMap((w) => w.data.items || []),
+      cancel: (list, day, off) => { const before = changeDay(inUse('timetable').map((w) => w.data), list, day, off); classesChanged(); return () => { before(); classesChanged(); }; },
+      add: (c) => { const w = inUse('timetable').find((x) => x.data.items?.length), e = { id: Math.random().toString(36).slice(2, 10), ...c }; w.data.items.push(e); classesChanged(); return () => { w.data.items = w.data.items.filter((x) => x !== e); classesChanged(); }; },
+    },
+    control: (c) => window.desk.ask('control', 'control', { what: c.what, to: c.to ?? null }).catch(() => ({ error: 'Desk could not do it' })),
     used: () => { state.settings.commandsUsed = (state.settings.commandsUsed || 0) + 1; save(); },
     fresh: () => (state?.settings?.commandsUsed || 0) < 5, // the examples go away once you know them
   },`],
   ["    hints: state?.settings?.searchHints !== false,", "    hints: state?.settings?.searchHints !== false,\n    commands: state?.settings?.searchCommands !== false,"],
-  ["        type: 'toggle', label: 'Remember last service',", "        type: 'toggle', label: 'Understand what you type', when: () => searchShown(),\n        hint: 'Spending, reminders, timers and sums, such as 120 lunch or timer 25',\n        get: () => state.settings.searchCommands !== false, set: (v) => { state.settings.searchCommands = v; save(); },\n      },\n      {\n        type: 'toggle', label: 'Remember last service',"],
+  ["        type: 'toggle', label: 'Remember last service',", "        type: 'toggle', label: 'Understand what you type', when: () => searchShown(),\n        hint: 'Spending, reminders, timers, sums, class changes and laptop controls, such as 120 lunch, cancel physics tomorrow or volume 30',\n        get: () => state.settings.searchCommands !== false, set: (v) => { state.settings.searchCommands = v; save(); },\n      },\n      {\n        type: 'toggle', label: 'Remember last service',"],
   ["      { type: 'custom', render: renderLocationRow, refresh: refreshLocationRow },", "      { type: 'custom', when: () => !places.both(), render: renderLocationRow, refresh: refreshLocationRow },\n      { type: 'custom', render: (el) => { el.classList.add('pl'); places.draw(el); }, refresh: () => { const box = document.querySelector('.pl'); if (box && !places.editing() && !box.querySelector('input')?.value) places.draw(box); } },"],
   ["settings: remind, fmt: fmtTime,", "settings: remind, fmt: fmtTime,\n  timer: () => (state.timer ? { end: state.timer.end, said: sayLength(state.timer.ms) } : null),"],
   ["/* ============================ keep watching ============================ */", `// Home and college: everything that showed one of the two follows to the other.

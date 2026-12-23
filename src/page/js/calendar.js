@@ -40,8 +40,9 @@ export function ownEvents() {
     id: e.id, kind: 'mine', title: e.title, allDay: !e.time,
     start: e.time ? clockOn(e.date, e.time) : dateOf(e.date), end: e.end ? clockOn(e.date, e.end) : null, exact: e.exact,
   }));
+  const free = window.desk.holidays().map((h) => ({ kind: 'free', title: h.name, allDay: true, start: dateOf(h.from), end: plus(dateOf(h.to), 1), note: h.off ? 'No classes' : 'All day' }));
   const due = window.desk.countdowns().map((i) => ({ kind: 'due', title: i.name, allDay: true, start: dateOf(i.date), end: null, note: 'From Countdown' }));
-  return [...due, ...mine];
+  return [...free, ...due, ...mine];
 }
 
 // size: '2x2', '4x2', '4x4' or 'panel'
