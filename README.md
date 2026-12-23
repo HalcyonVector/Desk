@@ -65,6 +65,7 @@ Measured on one laptop (Windows 11, 1920x1080 at 125% scaling):
 - Cancel one class or a whole day, or add an extra class, for that date only. The weekly timetable, reminders and morning card all follow.
 - The next class is shown with its room and how long is left.
 - **Attendance:** once a class ends, the widget asks whether you went. Each subject then shows its percentage and how many more classes can be missed, or how many to attend in a row, to stay at the minimum you set. Classes held before you started can be added.
+- **Folders and links:** each subject can have a folder and a link, such as its notes and its Teams page. Clicking the class opens them, and so does typing "open ds". "open ds notes" opens only the folder.
 - **Holidays and exams:** read from a picture of a college calendar or holiday list, or typed in. They appear in the calendar, and on days marked as having no classes the timetable, reminders and attendance pause.
 
 ### Music
@@ -185,7 +186,7 @@ Desk/
 There is no automated test suite. Each change was checked in the running program with scripted clicks, typing and wheel scrolling:
 
 - Seven repeating-event rules and nine ways of typing an event against expected results
-- Seventy-eight typed phrases for sums, timers, reminders, spending and ordinary searches, eighteen more for amounts and dates, and sixty-one for class changes and laptop controls
+- Seventy-eight typed phrases for sums, timers, reminders, spending and ordinary searches, eighteen more for amounts and dates, and seventy-six for class changes, class folders and laptop controls
 - Moving between two towns with set coordinates, including a third city, a refused location and a choice made by hand
 - Nine reminder timing rules, and a reminder shown within three seconds of its due time with the page unloaded
 - Nine Indian air quality values and nine work-hours cases against expected results

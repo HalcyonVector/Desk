@@ -502,6 +502,11 @@ class DeskForm : Form
                     var picked = new string[0];
                     try { picked = await Pictures.Choose(); } finally { Send("folders", picked); }
                     break;
+                case "pickfolder":
+                    var one = new string[0];
+                    try { one = await Pictures.Choose(true); } finally { Send("folder", one); }
+                    break;
+                case "openfolder": Send("openfolder", await Sta<object>(delegate { return Recent.OpenFolder(value as string ?? ""); })); break;
                 case "timetable": Send("timetable", await TimetableReader.Read(value as string, this)); break;
                 case "control": { var c = value as Dictionary<string, object>; if (c != null) Send("control", await LaptopControls.Set(c["what"] as string, c["to"] as string)); break; }
                 case "reminders": reminders.Set(value); break;

@@ -1,8 +1,9 @@
 // The classes panel: change one day (cancel a class, or add one), fill the timetable from a picture,
-// see attendance, and keep the holidays and exam dates.
+// see attendance, keep the holidays and exam dates, and give each class a folder and a link.
 import { keyOf, planned, findClasses, toItems, holidayOn } from './classes.js';
 import { tally, standing, sayStanding, changeDay, NEED } from './attendance.js';
 import { findDates } from './dates.js';
+import { setSpot, folderName, readLink } from './shortcuts.js';
 import { fmtTime } from './timefmt.js';
 
 const el = (tag, cls = '', text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -17,13 +18,15 @@ const WEEK = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 
 const longDay = (d) => d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
 
 let open = null;
-// w: the timetable widget. changed(): saves and redraws it. what: 'day', 'file', 'clipboard', 'attendance' or 'dates'.
-export function openClasses(w, changed, what = 'day', day = new Date()) {
+// w: the timetable widget. changed(): saves and redraws it. what: 'day', 'file', 'clipboard', 'attendance', 'dates' or 'places'. say: a line to show first in 'places'.
+export function openClasses(w, changed, what = 'day', day = new Date(), say = '') {
   open?.();
   const back = document.activeElement, veil = el('div', 'cs-veil'), box = el('div', 'cs');
   box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.tabIndex = -1;
   veil.append(box); document.body.append(veil);
-  const close = () => { veil.remove(); document.removeEventListener('keydown', keys, true); open = null; if (back?.isConnected) back.focus({ preventScroll: true }); };
+  const close = () => {
+    if (box.contains(document.activeElement)) document.activeElement.blur(); // so a link just typed is kept
+    veil.remove(); document.removeEventListener('keydown', keys, true); open = null; if (back?.isConnected) back.focus({ preventScroll: true }); };
   const keys = (e) => {
     if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); return close(); }
     if (e.key !== 'Tab') return;
@@ -253,5 +256,39 @@ export function openClasses(w, changed, what = 'day', day = new Date()) {
     count(); box.focus({ preventScroll: true });
   }
 
-  if (what === 'day') showDay(); else if (what === 'attendance') showAttendance(); else if (what === 'dates') showDates(); else read(what);
+  /* ---------- folders and links ---------- */
+  function showPlaces(focus = '', text = '', bad = false) {
+    box.className = 'cs pl';
+    const keep = box.scrollTop, all = window.desk.shortcuts(), ul = el('ul', 'pl-list'), note = el('p', 'cs-say' + (bad ? ' bad' : ''), text); note.setAttribute('role', 'status');
+    const names = [...new Map(w.data.items.map((c) => [c.name.trim().toLowerCase(), c.name.trim()]))].sort((a, b) => a[1].localeCompare(b[1]));
+    const done = () => { save(); document.dispatchEvent(new Event('desk-classes')); };
+    for (const [id, name] of names) {
+      const s = all[id] || {}, li = el('li'), dir = el('div', 'pl-dir'), link = input('text', { value: s.link || '', placeholder: 'Paste a link', maxLength: 2000, spellcheck: false, inputMode: 'url' });
+      const pick = button('cs-act', s.folder ? folderName(s.folder) : 'Choose a folder', async () => {
+        pick.disabled = true;
+        const got = await window.desk.ask('pickfolder', 'folder').catch(() => []);
+        if (!box.isConnected) return;
+        if (!got.length) { pick.disabled = false; return pick.focus(); }
+        if (got[0].startsWith('\\\\')) return showPlaces(`${id}|folder`, 'Choose a folder on this laptop, not on a network.', true);
+        setSpot(name, 'folder', got[0]); done(); showPlaces(`${id}|folder`);
+      });
+      pick.title = s.folder || ''; pick.dataset.f = `${id}|folder`; pick.setAttribute('aria-label', s.folder ? `Folder for ${name}: ${folderName(s.folder)}. Change` : `Choose a folder for ${name}`);
+      dir.append(pick);
+      if (s.folder) { const x = button('dk-x', '×', () => { setSpot(name, 'folder', ''); done(); showPlaces(`${id}|folder`); }); x.title = 'Remove'; x.setAttribute('aria-label', `Remove the folder for ${name}`); dir.append(x); }
+      link.dataset.f = `${id}|link`; link.setAttribute('aria-label', `Link for ${name}`);
+      link.addEventListener('change', () => {
+        const url = link.value.trim() ? readLink(link.value) : '';
+        link.classList.toggle('bad', url === null); note.classList.toggle('bad', url === null);
+        if (url === null) { note.textContent = `The link for ${name} has to be a web address, such as https://teams.microsoft.com.`; return; }
+        note.textContent = ''; link.value = url; setSpot(name, 'link', url); done();
+      });
+      li.append(el('b', '', name), dir, link); ul.append(li);
+    }
+    const top = el('p', 'cs-none', names.length ? `Click a class on the timetable to open its folder and link, or type “open ${names[0][1].toLowerCase()}” in the search bar.` : 'Add your classes first.');
+    const foot = el('footer'); foot.append(note, button('cs-main', 'Done', close));
+    box.replaceChildren(head('Folders and links'), top, ul, foot); box.scrollTop = keep;
+    ([...box.querySelectorAll('[data-f]')].find((x) => focus && x.dataset.f === focus) || box).focus({ preventScroll: true });
+  }
+
+  if (what === 'places') showPlaces('', say, !!say); else if (what === 'day') showDay(); else if (what === 'attendance') showAttendance(); else if (what === 'dates') showDates(); else read(what);
 }

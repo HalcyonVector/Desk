@@ -17,6 +17,7 @@ import { renderChooser } from './chooser.js';
 import { startPlaces, kmBetween } from './places.js';
 import { useHolidays } from './classes.js';
 import { changeDay } from './attendance.js';
+import { openClasses } from './classes-panel.js';
 import { openCalendar, ownEvents } from './calendar.js';
 import { loadEvents } from './widgets-more.js';
 import { fmtTime } from './timefmt.js';
@@ -595,6 +596,7 @@ function applyWidgetsShown() {
 window.desk.calendar = () => { const c = (state.calendar = state.calendar || {}); c.events = c.events || []; return c; };
 window.desk.saveCalendar = () => save();
 window.desk.holidays = () => (state.holidays = state.holidays || []);
+window.desk.shortcuts = () => (state.shortcuts = state.shortcuts || {});
 window.desk.money = () => (state.money = state.money || {});
 window.desk.saveMoney = () => save();
 const everyWidget = () => state.profiles.flatMap((p) => [...(p.widgets || []), ...Object.values(p.putAway || {}).flat()]);
@@ -1615,7 +1617,7 @@ const SETTINGS = [
       },
       {
         type: 'toggle', label: 'Understand what you type', when: () => searchShown(),
-        hint: 'Spending, reminders, timers, sums, class changes and laptop controls, such as 120 lunch, cancel physics tomorrow or volume 30',
+        hint: 'Spending, reminders, timers, sums, class changes, class folders and laptop controls, such as 120 lunch, cancel physics tomorrow, open physics or volume 30',
         get: () => state.settings.searchCommands !== false, set: (v) => { state.settings.searchCommands = v; save(); },
       },
       {
@@ -2615,6 +2617,7 @@ const searchUI = createSearch({
       drop: (id) => { const c = window.desk.calendar(); c.events = c.events.filter((e) => e.id !== id); calendarChanged(); },
     },
     classes: {
+      places: () => { const w = inUse('timetable').find((x) => x.data.items?.length); if (w) openClasses(w, classesChanged, 'places'); },
       items: () => inUse('timetable').flatMap((w) => w.data.items || []),
       cancel: (list, day, off) => { const before = changeDay(inUse('timetable').map((w) => w.data), list, day, off); classesChanged(); return () => { before(); classesChanged(); }; },
       add: (c) => { const w = inUse('timetable').find((x) => x.data.items?.length), e = { id: Math.random().toString(36).slice(2, 10), ...c }; w.data.items.push(e); classesChanged(); return () => { w.data.items = w.data.items.filter((x) => x !== e); classesChanged(); }; },

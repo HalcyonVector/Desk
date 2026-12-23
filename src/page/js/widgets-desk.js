@@ -5,6 +5,7 @@ import { fmtTime } from './timefmt.js';
 import { sunTimes, moonPhase, moonName } from './sky.js';
 import { planned, meets } from './classes.js';
 import { openClasses } from './classes-panel.js';
+import { spotOf, saySpot, openClass } from './shortcuts.js';
 import { unanswered, tally, standing, sayStanding, markKey, changeDay } from './attendance.js';
 
 const uid = () => Math.random().toString(36).slice(2, 10);
@@ -360,8 +361,17 @@ export const deskWidgets = {
         const shown = current ? 0 : ahead, change = el('button', 'tt-change', 'Change'); change.type = 'button'; change.title = 'Cancel a class, or add one for a day';
         change.setAttribute('aria-label', 'Cancel a class, or add one for a day'); change.addEventListener('click', () => openClasses(w, saved, 'day', date(shown)));
         const keep = document.activeElement?.closest?.('.tt-change') && body.contains(document.activeElement);
+        // A class with a folder or link opens it when clicked.
+        const go = (c, k, cls = '') => {
+          const s = spotOf(c.name); if (!s) return el(cls ? 'div' : 'span', cls, c.name);
+          const b = el('button', 'tt-go'); b.type = 'button'; b.dataset.k = k; b.title = `Open ${saySpot(s)}`; b.setAttribute('aria-label', `${c.name}, open ${saySpot(s)}`);
+          b.append(el('span', cls, c.name)); b.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 16L16 8M9.500 8H16v6.500"/></svg>');
+          b.addEventListener('click', async () => { const bad = await openClass(c.name); if (bad) openClasses(w, saved, 'places', now, `${bad}.`); });
+          return b;
+        };
+        const held = body.contains(document.activeElement) ? document.activeElement.closest('.tt-go')?.dataset.k : null;
         const top = el('div', 'tt-top'); top.append(el('div', 'tt-when', label), change);
-        lead.append(top, el('div', 'tt-name', main.name), el('div', 'tt-room', [`${clock(main.from)} to ${clock(main.to)}`, main.room && (main.room.length < 12 ? main.room.replace(/ /g, '\u00a0') : main.room)].filter(Boolean).join(', ')));
+        lead.append(top, go(main, 'main', 'tt-name'), el('div', 'tt-room', [`${clock(main.from)} to ${clock(main.to)}`, main.room && (main.room.length < 12 ? main.room.replace(/ /g, '\u00a0') : main.room)].filter(Boolean).join(', ')));
         if (current) { const p = el('div', 'tt-gone'); p.setAttribute('aria-hidden', 'true'); const i = el('i'); i.style.transform = `scaleX(${(at - mins(current.from)) / (mins(current.to) - mins(current.from))})`; p.append(i); lead.append(p, el('div', 'tt-left', `${span(mins(current.to) - at)} left`)); }
         else {
           const mine = tally(w.data).find((s) => s.id === main.name.trim().toLowerCase()), s = mine && w.data.track !== false ? standing(mine, w.data.need) : null;
@@ -373,10 +383,10 @@ export const deskWidgets = {
           const list = every(shown), gone = new Set(list.filter((c) => !meets(c, date(shown)))), max = w.size !== '4x4' ? 4 : ask ? 4 : 7;
           const from = ahead || list.length <= max ? 0 : Math.min(list.length - max, Math.max(0, list.indexOf(main) - 1));
           const ul = el('ul', 'tt-day');
-          for (const c of list.slice(from, from + max)) { const li = el('li', gone.has(c) ? 'off' : c === main ? 'on' : !ahead && mins(c.to) <= at ? 'done' : ''); li.append(el('time', '', gone.has(c) ? 'Cancelled' : clock(c.from)), el('span', '', c.name)); ul.append(li); }
+          for (const c of list.slice(from, from + max)) { const li = el('li', gone.has(c) ? 'off' : c === main ? 'on' : !ahead && mins(c.to) <= at ? 'done' : ''); li.append(el('time', '', gone.has(c) ? 'Cancelled' : clock(c.from)), go(c, c.id)); ul.append(li); }
           box.append(ul);
         }
-        show(box); if (keep) change.focus({ preventScroll: true });
+        show(box); if (keep) change.focus({ preventScroll: true }); else if (held) [...body.querySelectorAll('.tt-go')].find((b) => b.dataset.k === held)?.focus({ preventScroll: true });
       };
       live(body, 20000, draw);
       const again = () => { if (body.isConnected) draw(); else document.removeEventListener('desk-classes', again); };
@@ -385,7 +395,7 @@ export const deskWidgets = {
     settings: (w) => [{
       label: 'Classes', custom(box, changed, redraw) {
         const pick = el('div', 'tt-pick'), then = () => changed();
-        for (const [t, k] of [['Read a picture', 'file'], ['Paste a screenshot', 'clipboard'], ['Change one day', 'day'], ['Attendance', 'attendance'], ['Holidays and exams', 'dates']]) { const b = el('button', 'w-chip', t); b.type = 'button'; b.addEventListener('click', () => openClasses(w, then, k)); pick.append(b); }
+        for (const [t, k] of [['Read a picture', 'file'], ['Paste a screenshot', 'clipboard'], ['Change one day', 'day'], ['Attendance', 'attendance'], ['Holidays and exams', 'dates'], ['Folders and links', 'places']]) { const b = el('button', 'w-chip', t); b.type = 'button'; b.addEventListener('click', () => openClasses(w, then, k)); pick.append(b); }
         const name = input('text', { placeholder: 'Data structures', maxLength: 50 }), room = input('text', { placeholder: 'Optional', maxLength: 30 });
         const from = input('time', { value: '09:00' }), to = input('time', { value: '10:00' }), note = el('p', 'dk-note'); note.setAttribute('role', 'status');
         const days = el('div', 'dk-days'); days.setAttribute('role', 'group'); days.setAttribute('aria-label', 'Days');

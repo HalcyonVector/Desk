@@ -2,6 +2,7 @@
 // readCommand() only reads the text. Nothing happens until you press Enter or click the line.
 import { readSpend, typeKnown, addSpend, dropSpend, showMoney } from './money.js';
 import { planned, meets, holidayOn, timesIn } from './classes.js';
+import { spotOf, saySpot, openClass } from './shortcuts.js';
 
 const MIN = 60000, DAY = 86400000;
 const pad = (n) => String(n).padStart(2, '0');
@@ -157,6 +158,14 @@ export function readClass(text, items, now = new Date()) {
   return { act: 'add', day, what, from: clockOf(from), to: clockOf(to), room: room || like?.room || '' };
 }
 
+// "open ds", "open ds notes" (its folder only), "open ds link" (its link only). Gives { name, kind }, or null.
+export function readOpen(text, items) {
+  const m = /^open\s+(.+)$/i.exec(text); if (!m) return null;
+  const whole = classNamed(m[1], items); if (whole) return { name: whole, kind: '' };
+  const part = /^(.+?)\s+(?:(folder|notes|files|slides)|link|page|site|teams|classroom)$/i.exec(m[1]), name = part && classNamed(part[1], items);
+  return name ? { name, kind: part[2] ? 'folder' : 'link' } : null;
+}
+
 /* ---------- the laptop ---------- */
 // "volume 30", "mute", "brightness up", "turn off wifi", "bluetooth on", "lock", "sleep". Gives { what, to } or null.
 export function readControl(text) {
@@ -220,6 +229,12 @@ export function readCommand(raw, desk, now = new Date()) {
   };
   const c = readControl(text);
   if (c) return controlLine(c, desk);
+  const o = readOpen(text, desk.classes.items());
+  if (o) {
+    const s = spotOf(o.name), has = s && (!o.kind || s[o.kind]);
+    if (!has) return { icon: ICON.classes, title: o.name, detail: `No ${o.kind || 'folder or link'} yet`, sure: false, verb: 'add one', run: () => { desk.classes.places(); return { icon: ICON.classes, title: o.name, detail: 'Add it in the window that opened' }; } };
+    return { icon: ICON.classes, title: `Open ${o.name}`, detail: saySpot(s, o.kind), sure: true, verb: 'open it', run: async () => { const bad = await openClass(o.name, o.kind); return bad ? { icon: ICON.classes, title: bad, detail: '', act: { label: 'Fix', run: desk.classes.places } } : { icon: ICON.classes, title: `Opened ${o.name}`, detail: saySpot(s, o.kind) }; } };
+  }
   const k = readClass(text, desk.classes.items(), now);
   if (k?.needs) return { icon: ICON.classes, title: k.what, detail: k.needs, sure: true };
   if (k) {

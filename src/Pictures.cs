@@ -101,8 +101,8 @@ static class Pictures
         }
     }
 
-    // The Windows folder window, set to allow several folders at once. Returns what was picked.
-    public static Task<string[]> Choose()
+    // The Windows folder window. For pictures it allows several folders and remembers them; for a class it picks one.
+    public static Task<string[]> Choose(bool forClass = false)
     {
         if (Interlocked.Exchange(ref choosing, 1) == 1) return Task.FromResult(new string[0]);
         var t = new TaskCompletionSource<string[]>();
@@ -110,9 +110,8 @@ static class Pictures
         {
             try
             {
-                var got = Ask();
-                var known = Folders();
-                File.WriteAllLines(file, known.Concat(got).Distinct(StringComparer.OrdinalIgnoreCase));
+                var got = Ask(forClass);
+                if (!forClass) File.WriteAllLines(file, Folders().Concat(got).Distinct(StringComparer.OrdinalIgnoreCase));
                 t.SetResult(got);
             }
             catch (Exception x) { t.SetException(x); }
@@ -124,16 +123,16 @@ static class Pictures
         return t.Task;
     }
 
-    static string[] Ask()
+    static string[] Ask(bool one)
     {
         var d = (IFileOpenDialog)Activator.CreateInstance(Type.GetTypeFromCLSID(new Guid("DC1C5A9C-E88A-4dde-A5A1-60F82A20AEF7")));
         try
         {
             uint o;
             d.GetOptions(out o);
-            d.SetOptions(o | 0x20 | 0x200 | 0x40 | 0x800); // folders, several, on this laptop, must exist
-            d.SetTitle("Choose picture folders (hold Ctrl for several)");
-            d.SetOkButtonLabel("Use folders");
+            d.SetOptions(o | 0x20 | (one ? 0u : 0x200u) | 0x40 | 0x800); // folders, several, on this laptop, must exist
+            d.SetTitle(one ? "Choose the folder for this class" : "Choose picture folders (hold Ctrl for several)");
+            d.SetOkButtonLabel(one ? "Use folder" : "Use folders");
             // Desk sits below every other window, so bring this one to the front once it is open.
             using (var soon = new System.Windows.Forms.Timer { Interval = 50 })
             {

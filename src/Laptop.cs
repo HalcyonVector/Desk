@@ -222,4 +222,16 @@ static class Recent
         var path = Target(link);
         if (Openable(path)) Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
     }
+
+    // Only ever a folder on this laptop, never a file or a program.
+    public static bool OpenFolder(string path)
+    {
+        try
+        {
+            if (!Path.IsPathRooted(path) || !Openable(path) || !Directory.Exists(path)) return false;
+            Process.Start(new ProcessStartInfo("explorer.exe", "\"" + Path.GetFullPath(path).TrimEnd('\\') + (path.Length < 4 ? "\\" : "") + "\"") { UseShellExecute = false });
+            return true;
+        }
+        catch (Exception x) { Program.Log("open folder failed " + x.Message); return false; }
+    }
 }
