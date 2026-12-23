@@ -18,6 +18,7 @@ import { startPlaces, kmBetween } from './places.js';
 import { useHolidays } from './classes.js';
 import { changeDay } from './attendance.js';
 import { openClasses } from './classes-panel.js';
+import { openMoney } from './money.js';
 import { openCalendar, ownEvents } from './calendar.js';
 import { loadEvents } from './widgets-more.js';
 import { fmtTime } from './timefmt.js';
@@ -1617,7 +1618,7 @@ const SETTINGS = [
       },
       {
         type: 'toggle', label: 'Understand what you type', when: () => searchShown(),
-        hint: 'Spending, reminders, timers, sums, class changes, class folders and laptop controls, such as 120 lunch, cancel physics tomorrow, open physics or volume 30',
+        hint: 'Spending, reminders, timers, sums, class changes, laptop controls and questions, such as 120 lunch, cancel physics tomorrow, volume 30 or am I free friday',
         get: () => state.settings.searchCommands !== false, set: (v) => { state.settings.searchCommands = v; save(); },
       },
       {
@@ -2622,6 +2623,8 @@ const searchUI = createSearch({
       cancel: (list, day, off) => { const before = changeDay(inUse('timetable').map((w) => w.data), list, day, off); classesChanged(); return () => { before(); classesChanged(); }; },
       add: (c) => { const w = inUse('timetable').find((x) => x.data.items?.length), e = { id: Math.random().toString(36).slice(2, 10), ...c }; w.data.items.push(e); classesChanged(); return () => { w.data.items = w.data.items.filter((x) => x !== e); classesChanged(); }; },
     },
+    facts: () => { const sheets = inUse('timetable').map((w) => w.data).filter((d) => d.items?.length); return { items: sheets.flatMap((d) => d.items), sheets, events: updateReminders.events?.() || ownEvents(), book: window.desk.money(), time: fmtTime }; },
+    see: (what) => { if (what === 'money') return openMoney(searchEl.querySelector('.sr-input')); const w = inUse('timetable').find((x) => x.data.items?.length); if (w) openClasses(w, classesChanged, what); },
     control: (c) => window.desk.ask('control', 'control', { what: c.what, to: c.to ?? null }).catch(() => ({ error: 'Desk could not do it' })),
     used: () => { state.settings.commandsUsed = (state.settings.commandsUsed || 0) + 1; save(); },
     fresh: () => (state?.settings?.commandsUsed || 0) < 5, // the examples go away once you know them

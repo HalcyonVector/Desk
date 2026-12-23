@@ -75,7 +75,7 @@ Measured on one laptop (Windows 11, 1920x1080 at 125% scaling):
 
 ### Search and apps
 
-- The search bar opens your apps and searches the web, and also understands "120 lunch", "remind me at 6 to call home", "timer 25" and "18% of 2400". It changes classes for one day, such as "cancel physics tomorrow" or "extra lab friday 4pm", and controls the laptop with "volume 30", "mute", "brightness up", "wifi off", "bluetooth on", "lock" and "sleep". One line above the bar says what Enter will do, additions can be undone, and Shift+Enter always searches instead.
+- The search bar opens your apps and searches the web, and also understands "120 lunch", "remind me at 6 to call home", "timer 25" and "18% of 2400". It changes classes for one day, such as "cancel physics tomorrow" or "extra lab friday 4pm", and controls the laptop with "volume 30", "mute", "brightness up", "wifi off", "bluetooth on", "lock" and "sleep". It answers questions from what is saved in Desk: "when is ds", "am i free friday at 3pm", "attendance physics", "spent this week", "money left", "next holiday" and "next exam". One line above the bar says what Enter will do, additions can be undone, and Shift+Enter always searches instead.
 - A running timer counts down in the closed search bar.
 - Tiles for sites like WhatsApp, Netflix and Spotify open the installed app when there is one, and the website when there is not.
 
@@ -186,7 +186,7 @@ Desk/
 There is no automated test suite. Each change was checked in the running program with scripted clicks, typing and wheel scrolling:
 
 - Seven repeating-event rules and nine ways of typing an event against expected results
-- Seventy-eight typed phrases for sums, timers, reminders, spending and ordinary searches, eighteen more for amounts and dates, and seventy-six for class changes, class folders and laptop controls
+- Seventy-eight typed phrases for sums, timers, reminders, spending and ordinary searches, eighteen more for amounts and dates, and seventy-six for class changes, class folders and laptop controls, plus one hundred and fifty checks for questions
 - Moving between two towns with set coordinates, including a third city, a refused location and a choice made by hand
 - Nine reminder timing rules, and a reminder shown within three seconds of its due time with the page unloaded
 - Nine Indian air quality values and nine work-hours cases against expected results

@@ -49,5 +49,6 @@ export function startReminders({ own, feedUrl, loadFeed, classes, settings, time
   document.addEventListener('desk-calendar', update);
   setInterval(update, MIN);
   update();
+  update.events = () => [...own(), ...feed];
   return update;
 }

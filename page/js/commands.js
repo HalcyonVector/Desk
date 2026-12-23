@@ -1,7 +1,8 @@
-// What the search bar understands besides searching: spending, reminders, timers and sums.
+// What the search bar understands besides searching: spending, reminders, timers, sums, classes, the laptop and questions.
 // readCommand() only reads the text. Nothing happens until you press Enter or click the line.
 import { readSpend, typeKnown, addSpend, dropSpend, showMoney } from './money.js';
 import { planned, meets, holidayOn, timesIn } from './classes.js';
+import { readAnswer } from './answers.js';
 import { spotOf, saySpot, openClass } from './shortcuts.js';
 
 const MIN = 60000, DAY = 86400000;
@@ -105,7 +106,7 @@ export function readBuy(text, now = new Date()) {
 const clockOf = (m) => `${pad(Math.floor(m / 60))}:${pad(m % 60)}`, minutes = (t) => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
 const plain = (t) => t.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 // The day named in a text, and the text without it. "friday" is the coming one, and today's name is today.
-function takeDay(text, now) {
+export function takeDay(text, now) {
   let day = null;
   const rest = ` ${text} `.replace(new RegExp(`\\s(?:(?:on|for|next|this)\\s+)?(today|tonight|tomorrow|tmrw|${DAYS.join('|')}|${DAYS.map((d) => d.slice(0, 3)).join('|')}|tues|thurs?)(?:'s)?(?=\\s)`, 'i'), (all, w) => {
     w = w.toLowerCase();
@@ -115,7 +116,7 @@ function takeDay(text, now) {
   return { day, rest: rest.replace(/\s+/g, ' ').trim() };
 }
 // The class meant by "ds", "dsd" for Digital Systems Design, or the start of a name. A longer match wins.
-function classNamed(text, items) {
+export function classNamed(text, items) {
   const t = plain(text).replace(/\b(class|lecture|my|the)\b/g, ' ').replace(/\s+/g, ' ').trim(); if (!t) return null;
   const names = [...new Map(items.map((c) => [plain(c.name), c.name])).entries()], first = (n) => n.split(' ').map((w) => w[0]).join('');
   return (names.find(([n]) => n === t) || names.find(([n]) => n.includes(' ') && first(n) === t) || (t.length > 2 && names.find(([n]) => n.startsWith(t))) || (t.length > 3 && names.find(([n]) => n.includes(t))) || [])[1] || null;
@@ -209,6 +210,7 @@ const ICON = {
   bluetooth: svg('<path d="M7 8l10 8-5 4V4l5 4L7 16"/>'),
   lock: svg('<rect x="5.500" y="11" width="13" height="9" rx="2"/><path d="M8.500 11V8a3.500 3.500 0 0 1 7 0v3"/>'),
   sleep: svg('<path d="M19.500 14.500A8 8 0 1 1 9.500 4.500a6.500 6.500 0 0 0 10 10z"/>'),
+  dates: svg('<rect x="4" y="5.500" width="16" height="14.500" rx="2.500"/><path d="M4 10h16M8.500 3.500v4M15.500 3.500v4"/>'),
   sum: svg('<path d="M6 9.500h12M6 14.500h12"/>'),
 };
 export function dayWord(d, now = new Date()) {
@@ -235,6 +237,8 @@ export function readCommand(raw, desk, now = new Date()) {
     if (!has) return { icon: ICON.classes, title: o.name, detail: `No ${o.kind || 'folder or link'} yet`, sure: false, verb: 'add one', run: () => { desk.classes.places(); return { icon: ICON.classes, title: o.name, detail: 'Add it in the window that opened' }; } };
     return { icon: ICON.classes, title: `Open ${o.name}`, detail: saySpot(s, o.kind), sure: true, verb: 'open it', run: async () => { const bad = await openClass(o.name, o.kind); return bad ? { icon: ICON.classes, title: bad, detail: '', act: { label: 'Fix', run: desk.classes.places } } : { icon: ICON.classes, title: `Opened ${o.name}`, detail: saySpot(s, o.kind) }; } };
   }
+  const a = readAnswer(text, desk.facts(), now);
+  if (a) return { icon: ICON[a.icon], title: a.title, detail: a.detail, sure: true, ...(a.see && { verb: 'see more', run: () => { desk.see(a.see); return { icon: ICON[a.icon], title: a.title, detail: a.detail }; } }) };
   const k = readClass(text, desk.classes.items(), now);
   if (k?.needs) return { icon: ICON.classes, title: k.what, detail: k.needs, sure: true };
   if (k) {

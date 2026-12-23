@@ -465,7 +465,7 @@ dialog.add-sheet::backdrop, dialog.sheet::backdrop { background: rgba(0, 6, 8, .
 .sr-cmd { display: none; } .search.has-cmd .sr-cmd { display: flex; align-items: center; gap: 14px; min-height: 48px; padding: 4px 8px 4px 14px; border-radius: 14px; font-family: Inter, 'Segoe UI', sans-serif; }
 .search.has-cmd .sr-label { display: none; } .search.has-cmd .sr-apps:not(:empty) { margin-top: 6px; } .search.has-cmd .sr-results { padding: 8px; }
 .sr-cmd svg { flex: none; width: 20px; height: 20px; color: #9fe3d2; } .sr-cmd span { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 12px; }
-.sr-cmd b { font-size: 16px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; } .sr-cmd small { flex: 1 0 auto; max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13.5px; color: rgba(255,255,255,.76); }
+.sr-cmd b { font-size: 16px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; } .sr-cmd small:not(:empty) { flex: 1 1 0; min-width: 50%; } .sr-cmd small { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.4; font-size: 13.5px; color: rgba(255,255,255,.76); }
 .sr-cmd.big b { font: 400 28px/1.2 Oswald, 'Segoe UI', sans-serif; }
 .sr-cmd button { flex: none; padding: 7px 14px; border: 0; border-radius: 999px; background: rgba(255,255,255,.12); color: #fff; font: 600 13px Inter, 'Segoe UI', sans-serif; cursor: pointer; } .sr-cmd button:hover { background: rgba(255,255,255,.2); }
 .search.open.has-tip .sr-hint-inner { opacity: 1; transform: none; }
