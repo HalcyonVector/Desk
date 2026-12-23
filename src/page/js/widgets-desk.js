@@ -112,50 +112,87 @@ const span = (m) => (m < 60 ? `${m} min` : m % 60 ? `${Math.floor(m / 60)} h ${m
 
 const GB = 1024 ** 3;
 
+const NP = {
+  shuffle: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h3l9 10h4M4 17h3l2.500-2.800M13.500 9.800 16 7h4M17.500 4.500 20 7l-2.500 2.500M17.500 14.500 20 17l-2.500 2.500"/></svg>',
+  repeat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 11V9.500A2.500 2.500 0 0 1 7.500 7H19M16.500 4.500 19 7l-2.500 2.500M19 13v1.500a2.500 2.500 0 0 1-2.500 2.500H5M7.500 19.500 5 17l2.500-2.500"/></svg>',
+};
+// "Spotify.exe", "MSEdge" or "Company.App_id!Name" as people know it
+function playerName(id) {
+  const known = [[/spotify/i, 'Spotify'], [/msedge/i, 'Edge'], [/chrome/i, 'Chrome'], [/firefox|308046B0AF4A39CB/i, 'Firefox'], [/brave/i, 'Brave'], [/vlc/i, 'VLC'], [/zune/i, 'Media Player'], [/whatsapp/i, 'WhatsApp']].find(([r]) => r.test(id));
+  if (known) return known[1];
+  const n = String(id).split('!').pop().replace(/\.exe$/i, '').split(/[\\/.]/).pop();
+  return /^[\w -]{2,18}$/.test(n) ? n : 'Other';
+}
+
 export const deskWidgets = {
   nowplaying: {
     name: 'Now playing', group: 'laptop', icon: I.music, hideName: true,
-    description: 'The song or video playing on this laptop, with play and skip.',
+    description: 'The song or video playing on this laptop. Pause, skip or jump to any point.',
     size: '4x2', sizes: ['2x2', '4x2'],
     create: () => ({}),
     mount(body, w) {
-      body.innerHTML = `<div class="np" hidden><img class="np-art" alt=""><div class="np-info"><div class="np-title"></div><div class="np-artist"></div>
-        <div class="np-line" aria-hidden="true"><i></i></div><div class="np-times" aria-hidden="true"><span></span><span></span></div>
-        <div class="np-keys"><button type="button" data-k="prev" aria-label="Previous">${I.next}</button><button type="button" data-k="toggle"></button><button type="button" data-k="next" aria-label="Next">${I.next}</button></div></div></div>
+      const wide = w.size === '4x2', small = (k, name, icon) => (wide ? `<button type="button" class="np-small" data-k="${k}" aria-label="${name}">${icon}</button>` : '');
+      body.innerHTML = `<div class="np" hidden><img class="np-art" alt=""><div class="np-info"><div class="np-title"></div><div class="np-by"><span class="np-artist"></span><button type="button" class="np-from" hidden></button></div>
+        <div class="np-times"><span aria-hidden="true"></span><input type="range" class="np-seek" min="0" step="1" value="0" aria-label="Position in the song"><span aria-hidden="true"></span></div>
+        <div class="np-keys">${small('shuffle', 'Shuffle', NP.shuffle)}<button type="button" data-k="prev" aria-label="Previous">${I.next}</button><button type="button" data-k="toggle"></button><button type="button" data-k="next" aria-label="Next">${I.next}</button>${small('repeat', 'Repeat', NP.repeat)}</div></div></div>
         <div class="np-none"><span aria-hidden="true">${I.music}</span><p>Nothing is playing</p><small>Play something in Spotify or your browser</small></div>`;
-      const $ = (s) => body.querySelector(s), box = $('.np'), none = $('.np-none'), art = $('.np-art'), toggle = $('[data-k="toggle"]');
-      const time = (s) => `${Math.floor(s / 60)}:${pad(Math.floor(s % 60))}`;
-      let key = '', now = null, got = 0;
-      const line = () => {
-        if (!now?.length) return;
-        const at = Math.min(now.length, now.at + (now.playing ? (Date.now() - got) / 1000 : 0));
-        $('.np-line i').style.transform = `scaleX(${at / now.length})`;
+      const $ = (s) => body.querySelector(s), box = $('.np'), none = $('.np-none'), art = $('.np-art'), toggle = $('[data-k="toggle"]'), seek = $('.np-seek'), from = $('.np-from');
+      const time = (s) => (s >= 3600 ? `${Math.floor(s / 3600)}:${pad(Math.floor((s % 3600) / 60))}` : Math.floor(s / 60)) + `:${pad(Math.floor(s % 60))}`;
+      let key = '', now = null, got = 0, hold = 0, dragging = false, asked = 0;
+      const where = () => Math.min(now.length, now.at + (now.playing ? (Date.now() - got) / 1000 : 0));
+      const paint = (at) => {
+        seek.style.setProperty('--at', `${(100 * at) / now.length}%`);
+        seek.setAttribute('aria-valuetext', `${time(at)} of ${time(now.length)}`);
         $('.np-times').firstChild.textContent = time(at); $('.np-times').lastChild.textContent = time(now.length);
       };
+      const line = () => { if (now?.length && !dragging) { const at = where(); seek.value = at; paint(at); } };
+      const press = (b, on) => { if (b) { b.hidden = on == null; b.setAttribute('aria-pressed', String(!!on)); } };
+      const draw = () => {
+        const label = now.playing ? 'Pause' : 'Play';
+        if (toggle.getAttribute('aria-label') !== label) { toggle.setAttribute('aria-label', label); toggle.innerHTML = now.playing ? I.pause : I.play; }
+        $('[data-k="prev"]').disabled = !now.prev; $('[data-k="next"]').disabled = !now.next;
+        press($('[data-k="shuffle"]'), now.shuffle);
+        const r = $('[data-k="repeat"]');
+        press(r, now.repeat && now.repeat !== 'None');
+        if (r) { r.hidden = !now.repeat; const one = now.repeat === 'Track'; r.classList.toggle('one', one); r.setAttribute('aria-label', one ? 'Repeat: this song' : now.repeat === 'List' ? 'Repeat: all' : 'Repeat: off'); r.title = r.getAttribute('aria-label'); }
+        from.hidden = !(now.players?.length > 1);
+        from.textContent = playerName(now.app); from.title = 'Show another player'; from.setAttribute('aria-label', `Showing ${playerName(now.app)}. Show another player`);
+        line();
+      };
       const read = async () => {
-        const m = await window.desk.ask('media', 'media', key).catch(() => null);
+        const mine = ++asked, m = await window.desk.ask('media', 'media', key).catch(() => null);
+        if (mine !== asked || Date.now() < hold) return; // an answer from before you pressed something
         now = m; got = Date.now();
         box.hidden = !m; none.hidden = !!m;
         if (!m) { key = ''; return; }
         if (m.key !== key) {
-          key = m.key;
+          key = m.key; dragging = false;
           $('.np-title').textContent = m.title; $('.np-artist').textContent = m.artist || '';
           $('.np-title').title = m.title;
           box.classList.toggle('no-art', !m.art);
           if (m.art) art.src = m.art; else art.removeAttribute('src');
         }
         box.classList.toggle('no-line', !m.length);
-        const label = m.playing ? 'Pause' : 'Play';
-        if (toggle.getAttribute('aria-label') !== label) { toggle.setAttribute('aria-label', label); toggle.innerHTML = m.playing ? I.pause : I.play; }
-        $('[data-k="prev"]').disabled = !m.prev; $('[data-k="next"]').disabled = !m.next;
-        line();
+        seek.max = Math.max(1, m.length); seek.disabled = !m.seek;
+        draw();
+      };
+      // Show the change at once, then check what the player really did.
+      const act = (what, guess) => {
+        if (!now) return;
+        const at = now.length ? where() : 0;
+        now = { ...now, at, ...guess }; got = Date.now(); hold = got + 600;
+        window.desk.send('mediakey', { app: now.app, key: what });
+        draw();
+        setTimeout(read, 650); setTimeout(read, 1600);
       };
       body.addEventListener('click', (e) => {
-        const b = e.target.closest('button[data-k]');
-        if (!b) return;
-        window.desk.send('mediakey', b.dataset.k);
-        setTimeout(read, 350); setTimeout(read, 1200);
+        const k = e.target.closest('button[data-k]')?.dataset.k;
+        if (k) act(k, k === 'toggle' ? { playing: !now.playing } : k === 'shuffle' ? { shuffle: !now.shuffle } : k === 'repeat' ? { repeat: { None: 'List', List: 'Track' }[now.repeat] || 'None' } : {});
       });
+      from.addEventListener('click', () => { const p = now.players; window.desk.send('mediakey', { app: p[(p.indexOf(now.app) + 1) % p.length], key: 'use' }); hold = 0; setTimeout(read, 60); });
+      seek.addEventListener('input', () => { dragging = true; paint(+seek.value); });
+      seek.addEventListener('change', () => { dragging = false; act(`seek ${+seek.value}`, { at: +seek.value }); });
+      seek.addEventListener('blur', () => { dragging = false; });
       live(body, 2500, read);
       live(body, 1000, line);
     },

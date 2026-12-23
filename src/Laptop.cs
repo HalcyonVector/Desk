@@ -62,6 +62,8 @@ static class Laptop
 static class Media
 {
     static GlobalSystemMediaTransportControlsSessionManager manager;
+    static string chosen; // the player last used in the widget. Windows would jump to another one as soon as this is paused
+    static HashSet<string> already = new HashSet<string>(); // players that were playing then, so they don't take over
 
     // The built-in compiler can't await Windows' operations by itself.
     static Task<T> Wait<T>(IAsyncOperation<T> work)
@@ -75,9 +77,18 @@ static class Media
         return done.Task;
     }
 
+    static bool IsPlaying(GlobalSystemMediaTransportControlsSession s) { return s.GetPlaybackInfo().PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing; }
+
     static async Task<GlobalSystemMediaTransportControlsSession> Session()
     {
         if (manager == null) manager = await Wait(GlobalSystemMediaTransportControlsSessionManager.RequestAsync());
+        var all = manager.GetSessions();
+        var mine = all.FirstOrDefault(x => x.SourceAppUserModelId == chosen);
+        if (mine == null) return manager.GetCurrentSession();
+        var playing = all.Where(IsPlaying).Select(x => x.SourceAppUserModelId).ToList();
+        already.IntersectWith(playing);
+        if (IsPlaying(mine) || playing.All(already.Contains)) return mine;
+        chosen = null; // something else was started since: show that
         return manager.GetCurrentSession();
     }
 
@@ -99,6 +110,10 @@ static class Media
             return new Dictionary<string, object> {
                 { "key", key }, { "title", p.Title }, { "artist", p.Artist }, { "app", s.SourceAppUserModelId },
                 { "playing", playing }, { "length", Math.Round(length) }, { "at", Math.Round(Math.Max(0, Math.Min(length, at)), 1) },
+                { "players", manager.GetSessions().Select(x => x.SourceAppUserModelId).Distinct().ToArray() },
+                { "seek", info.Controls.IsPlaybackPositionEnabled },
+                { "shuffle", info.Controls.IsShuffleEnabled ? (object)(info.IsShuffleActive ?? false) : null },
+                { "repeat", info.Controls.IsRepeatEnabled ? (info.AutoRepeatMode ?? Windows.Media.MediaPlaybackAutoRepeatMode.None).ToString() : null },
                 { "next", info.Controls.IsNextEnabled }, { "prev", info.Controls.IsPreviousEnabled },
                 { "art", key != have && p.Thumbnail != null ? await Cover(p.Thumbnail) : null } };
         }
@@ -134,13 +149,34 @@ static class Media
         catch (Exception) { return null; } // some players offer a cover that can't be read
     }
 
-    public static async Task Press(string key)
+    // key: toggle, next, prev, shuffle, repeat, "seek 93.5" in seconds, or "use" to only show that player.
+    // app: the player the widget is showing. Nothing else is ever touched.
+    public static async Task Press(string app, string key)
     {
-        var s = await Session();
+        if (app == null || key == null) return;
+        await Session();
+        var all = manager.GetSessions();
+        var s = all.FirstOrDefault(x => x.SourceAppUserModelId == app);
         if (s == null) return;
+        chosen = app;
+        already = new HashSet<string>(all.Where(IsPlaying).Select(x => x.SourceAppUserModelId));
         if (key == "toggle") await Wait(s.TryTogglePlayPauseAsync());
         else if (key == "next") await Wait(s.TrySkipNextAsync());
         else if (key == "prev") await Wait(s.TrySkipPreviousAsync());
+        else if (key == "shuffle") await Wait(s.TryChangeShuffleActiveAsync(!(s.GetPlaybackInfo().IsShuffleActive ?? false)));
+        else if (key == "repeat")
+        {
+            var mode = s.GetPlaybackInfo().AutoRepeatMode ?? Windows.Media.MediaPlaybackAutoRepeatMode.None; // off, the whole list, this song
+            await Wait(s.TryChangeAutoRepeatModeAsync(mode == Windows.Media.MediaPlaybackAutoRepeatMode.None ? Windows.Media.MediaPlaybackAutoRepeatMode.List : mode == Windows.Media.MediaPlaybackAutoRepeatMode.List ? Windows.Media.MediaPlaybackAutoRepeatMode.Track : Windows.Media.MediaPlaybackAutoRepeatMode.None));
+        }
+        else if (key.StartsWith("seek "))
+        {
+            double to;
+            var line = s.GetTimelineProperties();
+            if (!double.TryParse(key.Substring(5), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out to)) return;
+            to = Math.Max(0, Math.Min((line.EndTime - line.StartTime).TotalSeconds, to));
+            await Wait(s.TryChangePlaybackPositionAsync((line.StartTime + TimeSpan.FromSeconds(to)).Ticks));
+        }
     }
 }
 

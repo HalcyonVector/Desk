@@ -59,6 +59,11 @@ Measured on one laptop (Windows 11, 1920x1080 at 125% scaling):
 - Type an event in plain words, such as "Lab 2pm" or "Study 5-6:30pm".
 - Shows events from a Google, Outlook or Apple calendar through its private iCal link, and dates from your countdowns.
 
+### Music
+
+- Shows what Spotify, a browser tab or a video player is playing, with pause, skip, shuffle and repeat, for players that allow them.
+- Drag or click the line to jump to any point. With several players open, a button switches between them.
+
 ### Search and apps
 
 - The search bar opens your apps and searches the web, and also understands "120 lunch", "remind me at 6 to call home", "timer 25" and "18% of 2400". One line above the bar says what Enter will do, additions can be undone, and Shift+Enter always searches instead.

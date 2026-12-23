@@ -68,18 +68,24 @@ html { color-scheme: dark; overscroll-behavior: none; }
 .np[hidden], .np-none[hidden] { display: none; }
 .np-art { flex: none; height: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 14px; box-shadow: 0 8px 22px rgba(0,0,0,.35); }
 .np.no-art .np-art { display: none; }
-.np-info { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.np-info { align-self: stretch; padding: 2px 4px 0 0; flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .np-title { font-size: 17px; font-weight: 650; line-height: 1.25; letter-spacing: -.01em; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
-.np-artist { margin-top: 3px; font-size: 13px; color: rgba(255,255,255,.76); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.np-line { height: 3px; margin-top: 12px; border-radius: 3px; background: rgba(255,255,255,.2); overflow: hidden; }
-.np-line i { display: block; height: 100%; background: #fff; transform: scaleX(0); transform-origin: left; }
-.np-times { display: flex; justify-content: space-between; margin-top: 4px; font-size: 11.5px; color: rgba(255,255,255,.7); }
-.np.no-line :is(.np-line, .np-times) { display: none; }
-.np-keys { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 4px; }
+.np-by { display: flex; align-items: center; gap: 8px; margin-top: 3px; min-height: 20px; }
+.np-from { flex: none; padding: 2px 9px; border: 0; border-radius: 999px; background: rgba(255,255,255,.14); color: #fff; font: 500 12px Inter, 'Segoe UI', sans-serif; cursor: pointer; } .np-from:hover { background: rgba(255,255,255,.24); } .np-from[hidden] { display: none; }
+.np-artist { flex: 1; min-width: 0; font-size: 13px; color: rgba(255,255,255,.76); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* One quiet row: time, line, time. The knob shows when you reach for it. */
+.np-times { display: flex; align-items: center; gap: 10px; margin-top: auto; font-size: 12px; font-weight: 500; color: rgba(255,255,255,.76); }
+.np input.np-seek { appearance: none; flex: 1; min-width: 0; width: auto; height: 20px; margin: 0; padding: 0; border: 0; border-radius: 6px; background: none; box-shadow: none; cursor: pointer; }
+.np input.np-seek::-webkit-slider-runnable-track { height: 4px; border: 0; border-radius: 4px; background: linear-gradient(to right, #fff var(--at, 0%), rgba(255,255,255,.24) var(--at, 0%)); }
+.np input.np-seek::-webkit-slider-thumb { appearance: none; width: 12px; height: 12px; margin-top: -4px; border: 0; border-radius: 50%; background: #fff; box-shadow: none; opacity: 0; } .np input.np-seek:is(:hover, :active, :focus-visible)::-webkit-slider-thumb { opacity: 1; }
+.np input.np-seek:disabled { cursor: default; pointer-events: none; } .np input.np-seek:focus-visible { outline: 2px solid #fff; }
+.np.no-line .np-times { display: none; }
+.np-keys { display: flex; align-items: center; justify-content: space-between; margin: 8px -7px 0; } .np.no-line .np-keys { margin-top: auto; }
 .np-keys button { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 50%; background: none; color: #fff; cursor: pointer; transition: background .15s ease; }
 .np-keys button:hover { background: rgba(255,255,255,.16); }
 .np-keys button:disabled { opacity: .35; cursor: default; background: none; }
-.np-keys svg { width: 22px; height: 22px; }
+.np-keys svg { width: 22px; height: 22px; } .np-keys:has(.np-small[hidden]) { justify-content: center; gap: 14px; }
+.np-keys .np-small { position: relative; color: rgba(255,255,255,.6); } .np-keys .np-small svg { width: 18px; height: 18px; } .np-keys .np-small[aria-pressed="true"] { color: #9fe3d2; } .np-small.one::after { content: '1'; position: absolute; top: 5px; right: 3px; font: 700 10px/1 Inter, 'Segoe UI', sans-serif; }
 .np-keys [data-k="prev"] svg { transform: scaleX(-1); }
 .np-keys [data-k="toggle"] { width: 40px; height: 40px; background: #fff; color: #10191c; }
 .np-keys [data-k="toggle"]:hover { background: #e6ecec; }
@@ -87,7 +93,7 @@ html { color-scheme: dark; overscroll-behavior: none; }
 .size-2x2 .np-art { position: absolute; inset: 0; width: 100%; border-radius: 0; box-shadow: none; }
 .size-2x2 .np-info { align-self: stretch; justify-content: flex-end; position: relative; padding: 14px 14px 10px; background: linear-gradient(to top, rgba(0,0,0,.82) 30%, rgba(0,0,0,.45) 65%, transparent); }
 .size-2x2 .np-title { font-size: 15px; -webkit-line-clamp: 1; }
-.size-2x2 :is(.np-line, .np-times) { display: none; }
+.size-2x2 .np-times { margin: 4px 0 0; } .size-2x2 .np-times span { display: none; } .size-2x2 .np-keys { justify-content: center; gap: 8px; margin-top: 2px; }
 .size-2x2 .np-artist { color: rgba(255,255,255,.86); }
 .np-none { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 12px; }
 .np-none svg { width: 30px; height: 30px; opacity: .8; }

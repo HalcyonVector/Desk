@@ -495,7 +495,7 @@ class DeskForm : Form
                 case "off": TurnOff(); break;
                 case "stats": Send("stats", Laptop.Read()); break;
                 case "media": Send("media", await Media.Now(value as string)); break;
-                case "mediakey": await Media.Press(value as string); break;
+                case "mediakey": { var press = value as Dictionary<string, object>; if (press != null) await Media.Press(press["app"] as string, press["key"] as string); break; }
                 case "recent": Send("recent", await Sta<object>(delegate { return Recent.List(); })); break;
                 case "openrecent": await Sta<object>(delegate { Recent.Open(value as string ?? ""); return null; }); break;
                 case "pickfolders":
