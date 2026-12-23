@@ -74,9 +74,9 @@ Measured on one laptop (Windows 11, 1920x1080 at 125% scaling):
 
 ### Morning card
 
-- The first time you see Desk each day, one card shows today's events and classes, open to-dos, the weather and what the air quality means for going outside.
+- The first time you see Desk each day, one card shows today's events and classes, open to-dos, the weather and what the air quality means for going outside. Everything behind it is blurred until you close it.
 - The day is drawn as a sky from 5 am to midnight, using the real sunrise and sunset, with the temperature and your events on it.
-- Click it to close it. Right-click the empty desktop and choose Show today to see it again.
+- Click anywhere to close it. Right-click the empty desktop and choose Show today to see it again.
 
 ### Reminders
 

@@ -93,26 +93,28 @@ function list(title, rows, empty, most = 4) {
 
 // get: { on, seen, setSeen, unit, place, scale, hasTodo, todos, classes, feedUrl }
 export function startMorning(get) {
-  let card = null, shownFor = '', turn = 0;
+  let card = null, veil = null, shownFor = '', turn = 0;
 
   function close() {
     if (!card) return;
-    const old = card, back = old.contains(document.activeElement);
-    card = null; turn++;
+    const old = card, behind = veil, back = old.contains(document.activeElement);
+    card = veil = null; turn++;
     get.setSeen(dayOf(new Date()));
-    old.classList.add('bye');
-    setTimeout(() => old.remove(), 220);
+    old.classList.add('bye'); behind.classList.add('bye');
+    setTimeout(() => { old.remove(); behind.remove(); }, 260);
     if (back) document.activeElement.blur();
   }
 
   function open(asked = false) {
-    card?.remove();
+    card?.remove(); veil?.remove();
     const mine = ++turn, data = { feed: [], weather: null, air: null, tried: false };
     shownFor = dayOf(new Date());
     card = el('div', 'mc');
     card.setAttribute('role', 'dialog'); card.setAttribute('aria-label', 'Your day'); card.tabIndex = -1;
     card.addEventListener('click', close);
-    document.body.append(card);
+    // Everything else goes out of focus until the card is closed, so it is the only thing to read.
+    veil = el('div', 'mc-veil'); veil.addEventListener('click', close);
+    document.body.append(veil, card);
     const draw = () => {
       if (mine !== turn) return;
       const now = new Date(), every = [...ownEvents(), ...data.feed], today = todaysEvents({ events: every, classes: get.classes(), now });
@@ -146,9 +148,7 @@ export function startMorning(get) {
       const held = card.contains(document.activeElement) && document.activeElement !== card;
       card.replaceChildren(head, cols, foot);
       if (held) ok.focus({ preventScroll: true });
-      // Over the date and clock, which it stands in for, and never off the screen.
-      const date = document.querySelector('#dateText')?.getBoundingClientRect();
-      card.style.top = `${Math.max(12, Math.min(date?.height ? date.top - 18 : 84, innerHeight - card.offsetHeight - 12))}px`;
+      card.style.top = `${Math.max(12, (innerHeight - card.offsetHeight) * 0.46)}px`;
     };
     draw();
     if (asked) card.focus({ preventScroll: true }); // opened by hand; on its own it never takes the keyboard
@@ -177,6 +177,7 @@ export function startMorning(get) {
     if (card ? shownFor !== day : get.on() && get.seen() !== day) open();
   };
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && card && !document.querySelector('dialog[open], .cl-panel')) close(); });
+  document.addEventListener('focusin', (e) => { if (card && !card.contains(e.target)) close(); }); // typing a search brings the desktop back
   document.addEventListener('visibilitychange', () => setTimeout(check, 600));
   setInterval(check, 60000);
   setTimeout(check, 1500);
