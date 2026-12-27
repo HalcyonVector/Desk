@@ -11,6 +11,8 @@ on:
       - "**/*.tsx"
       - "**/*.css"
       - "**/package-lock.json"
+      - "**/.prettierignore"
+      - "**/.prettierrc.json"
       - .github/workflows/lint.yml
   pull_request:
 
