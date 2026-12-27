@@ -18,17 +18,21 @@
   });
   window.desk = {
     send: (type, value) => host?.postMessage({ type, value }),
-    ask: (type, reply, value) => new Promise((resolve, reject) => {
-      if (!host) return reject(new Error('Desk.exe is not running'));
-      waiting.set(reply, [...(waiting.get(reply) || []), resolve]);
-      host.postMessage({ type, value });
-    }),
+    ask: (type, reply, value) =>
+      new Promise((resolve, reject) => {
+        if (!host) return reject(new Error('Desk.exe is not running'));
+        waiting.set(reply, [...(waiting.get(reply) || []), resolve]);
+        host.postMessage({ type, value });
+      }),
   };
   const real = window.fetch.bind(window);
   window.fetch = async (input, init = {}) => {
     const url = new URL(typeof input === 'string' || input instanceof URL ? input : input.url, location.href);
     if (url.origin === location.origin || !/^https?:$/.test(url.protocol)) return real(input, init);
-    const r = await real('/__fetch?u=' + encodeURIComponent(url.href), { headers: { 'X-Desk': '1' }, signal: init.signal });
+    const r = await real('/__fetch?u=' + encodeURIComponent(url.href), {
+      headers: { 'X-Desk': '1' },
+      signal: init.signal,
+    });
     Object.defineProperty(r, 'url', { value: r.headers.get('X-Final-Url') || url.href });
     return r;
   };

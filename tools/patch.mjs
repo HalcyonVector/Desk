@@ -1,16 +1,23 @@
 // Copies BetterTab into page/ and changes it from a browser extension into a desktop page.
-import fs from 'node:fs'; import path from 'node:path';
+import fs from 'node:fs';
+import path from 'node:path';
 const [src, out] = process.argv.slice(2);
-fs.rmSync(out, { recursive: true, force: true }); fs.mkdirSync(out + '/js', { recursive: true });
+fs.rmSync(out, { recursive: true, force: true });
+fs.mkdirSync(out + '/js', { recursive: true });
 fs.cpSync(src + '/assets', out + '/assets', { recursive: true });
 fs.rmSync(out + '/assets/screenshot.jpg');
 for (const f of ['newtab.html', 'styles.css']) fs.copyFileSync(src + '/' + f, out + '/' + f);
 fs.copyFileSync(src + '/LICENSE', out + '/BETTERTAB-LICENSE.txt');
-for (const f of fs.readdirSync(src + '/js')) if (!/^(watch-|background|engine|updater|updates|unzip|pinterest|team-|google-)/.test(f)) fs.copyFileSync(src + '/js/' + f, out + '/js/' + f);
+for (const f of fs.readdirSync(src + '/js'))
+  if (!/^(watch-|background|engine|updater|updates|unzip|pinterest|team-|google-)/.test(f))
+    fs.copyFileSync(src + '/js/' + f, out + '/js/' + f);
 function edit(file, pairs) {
   let t = fs.readFileSync(path.join(out, file), 'utf8').replace(/\r\n/g, '\n');
   for (const [a, b] of pairs) {
-    const n = typeof a === 'string' ? t.split(a).length - 1 : (t.match(new RegExp(a.source, a.flags.replace('g', '') + 'g')) || []).length;
+    const n =
+      typeof a === 'string'
+        ? t.split(a).length - 1
+        : (t.match(new RegExp(a.source, a.flags.replace('g', '') + 'g')) || []).length;
     if (n !== 1) throw new Error(`${file}: ${n} matches for ${String(a).slice(0, 90)}`);
     t = t.replace(a, typeof b === 'string' ? () => b : b);
   }
@@ -18,56 +25,135 @@ function edit(file, pairs) {
 }
 const cut = (from, to, keep = '') => [new RegExp(from + '[\\s\\S]*?(?=' + to + ')'), keep];
 edit('newtab.html', [
-  ['<title>New Tab</title>', `<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; connect-src 'self' data: blob:; font-src 'self'; object-src 'none'; base-uri 'none'">\n  <title>Desk</title>`],
-  ['<link rel="stylesheet" href="styles.css">', '<link rel="stylesheet" href="styles.css">\n  <link rel="stylesheet" href="desk.css">'],
+  [
+    '<title>New Tab</title>',
+    `<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; connect-src 'self' data: blob:; font-src 'self'; object-src 'none'; base-uri 'none'">\n  <title>Desk</title>`,
+  ],
+  [
+    '<link rel="stylesheet" href="styles.css">',
+    '<link rel="stylesheet" href="styles.css">\n  <link rel="stylesheet" href="desk.css">',
+  ],
   ['data-act="open-new">Open in new tab<', 'data-act="open-new" hidden>Open website<'],
   ['aria-label="Add to your new tab"', 'aria-label="Add to your desktop"'],
-  ['<button type="button" role="tab" data-tab="apps" aria-checked="true">Apps</button>', '<button type="button" role="tab" data-tab="laptop" aria-checked="true">On this laptop</button>\n        <button type="button" role="tab" data-tab="apps" aria-checked="false">Websites</button>'],
-  ['    <div class="as-pane" data-pane="apps">', `    <div class="as-pane" data-pane="laptop">
+  [
+    '<button type="button" role="tab" data-tab="apps" aria-checked="true">Apps</button>',
+    '<button type="button" role="tab" data-tab="laptop" aria-checked="true">On this laptop</button>\n        <button type="button" role="tab" data-tab="apps" aria-checked="false">Websites</button>',
+  ],
+  [
+    '    <div class="as-pane" data-pane="apps">',
+    `    <div class="as-pane" data-pane="laptop">
       <label class="lap-find"><span class="lap-label">Find an app</span><input id="lapFind" name="app" type="search" autocomplete="off" spellcheck="false" placeholder="Try Spotify or Calculator…"></label>
       <p class="as-sub" id="lapNote" role="status">Reading your Start menu…</p>
       <div class="pop-grid" id="lapGrid"></div>
     </div>
-    <div class="as-pane" data-pane="apps" hidden>`],
+    <div class="as-pane" data-pane="apps" hidden>`,
+  ],
   [cut('  <!-- 3D Wallpaper Engine', '  <script type="module"')[0], ''],
-  ['<script type="module" src="js/app.js"></script>', '<script src="js/bridge.js"></script>\n  <script type="module" src="js/app.js"></script>'],
+  [
+    '<script type="module" src="js/app.js"></script>',
+    '<script src="js/bridge.js"></script>\n  <script type="module" src="js/app.js"></script>',
+  ],
 ]);
 edit('js/widgets.js', [
   [/import .*pinterest\.js';\n/, ''],
-  [/\/\* -+ Pinterest -+ \*\/\nconst pinMemo.*\n/, ""], [cut("WIDGET_TYPES\\.pinterest = \\{", "/\\* -+ world clock helpers")[0], ''],
-  [/import .*team-widgets\.js';\n/, ''], [/import .*google-widget\.js';\n/, ''],
-  ['Object.assign(WIDGET_TYPES, extraWidgets, teamWidgets, googleWidgets);', 'Object.assign(WIDGET_TYPES, extraWidgets);'],
+  [/\/\* -+ Pinterest -+ \*\/\nconst pinMemo.*\n/, ''],
+  [cut('WIDGET_TYPES\\.pinterest = \\{', '/\\* -+ world clock helpers')[0], ''],
+  [/import .*team-widgets\.js';\n/, ''],
+  [/import .*google-widget\.js';\n/, ''],
+  [
+    'Object.assign(WIDGET_TYPES, extraWidgets, teamWidgets, googleWidgets);',
+    'Object.assign(WIDGET_TYPES, extraWidgets);',
+  ],
   ["      { label: 'Open apps in a new tab', get: () => !!w.data.newTab, set: (v) => { w.data.newTab = v; } },\n", ''],
 ]);
-edit('js/widgets-more.js', [["        const pos = await currentPosition();\n        return { ...pos, name: 'My location' };", "        if (!saved?.auto) throw new Error('no place chosen'); // never ask for the location unprompted\n        const pos = await currentPosition();\n        return { ...pos, name: 'My location' };"], ['Pick a city, or allow location.', 'Pick a city to see its forecast.'], ['<small>On a computer. It opens in a new tab.</small>', '<small>It opens in your browser.</small>'], ['right on your new tab.', 'right on your desktop.']]);
-edit('js/search.js', [["if (getOptions().newTab) { window.open(url, '_blank', 'noopener'); close(true); input.blur(); } else location.assign(url);", "openOutside(url); close(true); input.blur();"]]);
-fs.writeFileSync(out + '/js/search.js', "import { openOutside, laptopFor } from './laptop.js';\n" + fs.readFileSync(out + '/js/search.js', 'utf8'));
+edit('js/widgets-more.js', [
+  [
+    "        const pos = await currentPosition();\n        return { ...pos, name: 'My location' };",
+    "        if (!saved?.auto) throw new Error('no place chosen'); // never ask for the location unprompted\n        const pos = await currentPosition();\n        return { ...pos, name: 'My location' };",
+  ],
+  ['Pick a city, or allow location.', 'Pick a city to see its forecast.'],
+  ['<small>On a computer. It opens in a new tab.</small>', '<small>It opens in your browser.</small>'],
+  ['right on your new tab.', 'right on your desktop.'],
+]);
+edit('js/search.js', [
+  [
+    "if (getOptions().newTab) { window.open(url, '_blank', 'noopener'); close(true); input.blur(); } else location.assign(url);",
+    'openOutside(url); close(true); input.blur();',
+  ],
+]);
+fs.writeFileSync(
+  out + '/js/search.js',
+  "import { openOutside, laptopFor } from './laptop.js';\n" + fs.readFileSync(out + '/js/search.js', 'utf8'),
+);
 edit('js/app.js', [
-  [/import .*google-widget\.js';\n/, ''], [/import .*updates\.js';\n/, ''], [/import .*updater\.js';\n/, ''],
-  ["import { pictureColors,", "import { startSame, laptopFor, startLaptop, laptopIcon, isLaptop, aboutRow, laptopSettings, firstApps } from './laptop.js';\nimport { pictureColors,"],
+  [/import .*google-widget\.js';\n/, ''],
+  [/import .*updates\.js';\n/, ''],
+  [/import .*updater\.js';\n/, ''],
+  [
+    'import { pictureColors,',
+    "import { startSame, laptopFor, startLaptop, laptopIcon, isLaptop, aboutRow, laptopSettings, firstApps } from './laptop.js';\nimport { pictureColors,",
+  ],
   ["    document.title = 'New Tab';\n", ''],
-  [" || !$('#engineOverlay').hidden) return;\n  if (e.target", ") return;\n  if (e.target"],
-  ["  setTimeout(tick, 1000 - now.getMilliseconds() + 5);\n}", "  clearTimeout(tickTimer);\n  tickTimer = setTimeout(tick, 1000 - now.getMilliseconds() + 5);\n}\n// Back on screen after a window covered the desktop: show the right time at once.\ndocument.addEventListener('visibilitychange', () => { if (!document.hidden && state) { tick(); refreshWeather(); } });"],
+  [" || !$('#engineOverlay').hidden) return;\n  if (e.target", ') return;\n  if (e.target'],
+  [
+    '  setTimeout(tick, 1000 - now.getMilliseconds() + 5);\n}',
+    "  clearTimeout(tickTimer);\n  tickTimer = setTimeout(tick, 1000 - now.getMilliseconds() + 5);\n}\n// Back on screen after a window covered the desktop: show the right time at once.\ndocument.addEventListener('visibilitychange', () => { if (!document.hidden && state) { tick(); refreshWeather(); } });",
+  ],
   ["let lastMinute = '';", "let lastMinute = '';\nlet tickTimer = 0;"],
-  ["  try {\n    const res = await resolveIcon(app.url,", "  try {\n    if (isLaptop(app)) return await applyIcon(app, await laptopIcon(app));\n    const res = await resolveIcon(app.url,"],
-  ["      if (menuApp.icon?.source === 'custom') menuApp.icon = null;", "      if (menuApp.icon?.source === 'custom') menuApp.icon = null;"],
-  ["  renderPopular();\n  renderWidgetCards();\n  addSheet.showModal();", "  renderWidgetCards();\n  addSheet.showModal();\n  laptop.open();"],
-  ["function showAddTab(tab) {", "function showAddTab(tab) {\n  if (tab === 'apps') renderPopular(); // looks up website icons, so only when that tab is opened"],
+  [
+    '  try {\n    const res = await resolveIcon(app.url,',
+    '  try {\n    if (isLaptop(app)) return await applyIcon(app, await laptopIcon(app));\n    const res = await resolveIcon(app.url,',
+  ],
+  [
+    "      if (menuApp.icon?.source === 'custom') menuApp.icon = null;",
+    "      if (menuApp.icon?.source === 'custom') menuApp.icon = null;",
+  ],
+  [
+    '  renderPopular();\n  renderWidgetCards();\n  addSheet.showModal();',
+    '  renderWidgetCards();\n  addSheet.showModal();\n  laptop.open();',
+  ],
+  [
+    'function showAddTab(tab) {',
+    "function showAddTab(tab) {\n  if (tab === 'apps') renderPopular(); // looks up website icons, so only when that tab is opened",
+  ],
   ["function openAddSheet(tab = 'apps') {", "function openAddSheet(tab = 'laptop') {"],
-  ["$('#addBtn').addEventListener('click', () => openAddSheet());", `$('#addBtn').addEventListener('click', () => openAddSheet());
+  [
+    "$('#addBtn').addEventListener('click', () => openAddSheet());",
+    `$('#addBtn').addEventListener('click', () => openAddSheet());
 
 const laptop = startLaptop({
   has: (url) => profile().apps.some((a) => a.url === url),
   async add(app) { profile().apps.push(app); save(); await renderDock(); },
   async remove(url) { const p = profile(); p.apps = p.apps.filter((a) => a.url !== url); save(); await renderDock(); },
   bounce: popAnim,
-});`],
-  [cut("      \\{\n        type: 'segment', label: 'Open in'", "      \\{\n        type: 'toggle', label: 'Start typing anywhere'")[0], ''],
-  [cut("      \\{\n        type: 'toggle', key: 'appsNewTab'", "      \\{\n        type: 'text', key: 'brandfetchId'")[0], ''],
+});`,
+  ],
+  [
+    cut(
+      "      \\{\n        type: 'segment', label: 'Open in'",
+      "      \\{\n        type: 'toggle', label: 'Start typing anywhere'",
+    )[0],
+    '',
+  ],
+  [
+    cut(
+      "      \\{\n        type: 'toggle', key: 'appsNewTab'",
+      "      \\{\n        type: 'text', key: 'brandfetchId'",
+    )[0],
+    '',
+  ],
   ["'Each new tab starts with the service above'", "'Desk starts with the service above'"],
-  [cut("      \\{\n        type: 'custom',\n        render: \\(el\\) => \\{\n          // A drop-down", "      \\{ type: 'slider', key: 'wallBlur'")[0], ''],
+  [
+    cut(
+      "      \\{\n        type: 'custom',\n        render: \\(el\\) => \\{\n          // A drop-down",
+      "      \\{ type: 'slider', key: 'wallBlur'",
+    )[0],
+    '',
+  ],
   [cut("  \\{\n    id: 'watching'", "  \\{\n    id: 'weather'")[0], ''],
-  [cut("  \\{\n    id: 'data'", "\\];\n\nlet settingsUI")[0], `  laptopSettings(ICON.widgets, () => settingsUI.refresh()),
+  [
+    cut("  \\{\n    id: 'data'", '\\];\n\nlet settingsUI')[0],
+    `  laptopSettings(ICON.widgets, () => settingsUI.refresh()),
   {
     id: 'data', title: 'Start over', icon: ICON.data, advanced: true,
     summary: () => 'Clear everything on this desktop',
@@ -76,19 +162,31 @@ const laptop = startLaptop({
       buttons: [{ label: 'Reset everything', kind: 'danger-ghost', onClick: resetEverything }],
     }],
   },
-`],
-  [cut("async function exportBackup", "async function resetEverything")[0], ''],
+`,
+  ],
+  [cut('async function exportBackup', 'async function resetEverything')[0], ''],
   ["message: 'BetterTab goes back", "message: 'Desk goes back"],
-  [cut("/\\*\\*\n \\* [^\\n]*\n(?: \\*[^\\n]*\n)*?[^\\n]*\\*/\nfunction checkBackup", "function initSettings")[0], ''],
-  ["  syncAdvanced();\n}\nfunction syncAdvanced", "  $('#settingsBody').after(aboutRow());\n  syncAdvanced();\n}\nfunction syncAdvanced"],
+  [cut('/\\*\\*\n \\* [^\\n]*\n(?: \\*[^\\n]*\n)*?[^\\n]*\\*/\nfunction checkBackup', 'function initSettings')[0], ''],
+  [
+    '  syncAdvanced();\n}\nfunction syncAdvanced',
+    "  $('#settingsBody').after(aboutRow());\n  syncAdvanced();\n}\nfunction syncAdvanced",
+  ],
   ["  if (!$('#engineOverlay').hidden) return;\n", ''],
-  [cut("let engineBusy = false;", "/\\* =+ weather =+ \\*/")[0], ''],
+  [cut('let engineBusy = false;', '/\\* =+ weather =+ \\*/')[0], ''],
   [/, engineInstalled, downloadEngine, removeEngine, MODEL_SIZE_MB,\n/, ',\n'],
-  [cut("// Look again when you come back to the tab", "async function boot")[0], ''],
-  ["  addGoogleFolder();\n  setTimeout(showClockFirst", "  setTimeout(showClockFirst"],
-  ["  setTimeout(() => showUpdate(), 1500); // after the page has settled\n  setTimeout(() => sayUpdated(), 900);\n", "  if (firstRun) firstDesktop();\n"],
-  ["  state = normalize(got.state?.profiles", "  const firstRun = !got.state?.profiles;\n  state = normalize(got.state?.profiles"],
-  ["boot().catch(showRecovery);", `// First start: put a few installed programs on the bar and a few widgets on the desktop.
+  [cut('// Look again when you come back to the tab', 'async function boot')[0], ''],
+  ['  addGoogleFolder();\n  setTimeout(showClockFirst', '  setTimeout(showClockFirst'],
+  [
+    '  setTimeout(() => showUpdate(), 1500); // after the page has settled\n  setTimeout(() => sayUpdated(), 900);\n',
+    '  if (firstRun) firstDesktop();\n',
+  ],
+  [
+    '  state = normalize(got.state?.profiles',
+    '  const firstRun = !got.state?.profiles;\n  state = normalize(got.state?.profiles',
+  ],
+  [
+    'boot().catch(showRecovery);',
+    `// First start: put a few installed programs on the bar and a few widgets on the desktop.
 async function firstDesktop() {
   for (const type of ['calendar', 'todo', 'forecast']) widgets.add(type);
   for (const w of profile().widgets) w.bg = 'glass'; // sits with the scene; each widget's Theme menu has the others
@@ -103,26 +201,50 @@ async function firstDesktop() {
   await renderDock();
 }
 
-boot().catch(showRecovery);`],
-  ["async function applyWallpaper(onShow, { rise = false } = {}) {\n  let id = profile().wallpaper || 'builtin';", "async function applyWallpaper(onShow, { rise = false } = {}) {\n  let id = profile().wallpaper || 'builtin';\n  if (BUILTINS[id]) window.desk.send('poster', BUILTINS[id].bg);"],
-  ["      time.style.animation = '';\n    });\n  });\n}\n\n// Same", "      time.style.animation = '';\n      tellReady(80);\n    });\n  });\n}\n\n// Same"],
+boot().catch(showRecovery);`,
+  ],
+  [
+    "async function applyWallpaper(onShow, { rise = false } = {}) {\n  let id = profile().wallpaper || 'builtin';",
+    "async function applyWallpaper(onShow, { rise = false } = {}) {\n  let id = profile().wallpaper || 'builtin';\n  if (BUILTINS[id]) window.desk.send('poster', BUILTINS[id].bg);",
+  ],
+  [
+    "      time.style.animation = '';\n    });\n  });\n}\n\n// Same",
+    "      time.style.animation = '';\n      tellReady(80);\n    });\n  });\n}\n\n// Same",
+  ],
   // Desk.exe keeps its picture up until this: the wallpaper is really drawn and the widgets are out (8 seconds at most).
-  ["let clockShown = false;", "let clockShown = false;\nfunction tellReady(tries) {\n  const drawn = wallBg.naturalWidth && getComputedStyle(wallBg).opacity === '1' && widgetsShown;\n  if (tries && !drawn) { setTimeout(tellReady, 100, tries - 1); return; }\n  requestAnimationFrame(() => requestAnimationFrame(() => window.desk.send('ready')));\n}"],
-  ["<h2 id=\"btRecoverTitle\">BetterTab couldn’t start</h2>", "<h2 id=\"btRecoverTitle\">Desk couldn’t start</h2>"],
-  ["{ clock: { clockFade: 30 } } : {}), // Dusk", "{ wallClocks: { dusk: { clockFade: 30 } } } : {}), // Dusk"],
-  ["You can keep a copy of it, then start fresh. Your notes", "You can start fresh. Your notes"],
+  [
+    'let clockShown = false;',
+    "let clockShown = false;\nfunction tellReady(tries) {\n  const drawn = wallBg.naturalWidth && getComputedStyle(wallBg).opacity === '1' && widgetsShown;\n  if (tries && !drawn) { setTimeout(tellReady, 100, tries - 1); return; }\n  requestAnimationFrame(() => requestAnimationFrame(() => window.desk.send('ready')));\n}",
+  ],
+  ['<h2 id="btRecoverTitle">BetterTab couldn’t start</h2>', '<h2 id="btRecoverTitle">Desk couldn’t start</h2>'],
+  ['{ clock: { clockFade: 30 } } : {}), // Dusk', '{ wallClocks: { dusk: { clockFade: 30 } } } : {}), // Dusk'],
+  ['You can keep a copy of it, then start fresh. Your notes', 'You can start fresh. Your notes'],
   ['<button type="button" data-k="save">Save a copy</button>', ''],
-  [cut("  box.querySelector\\('\\[data-k=\"save\"\\]'\\)", "  box.querySelector\\('\\[data-k=\"fresh\"\\]'\\)")[0], ''],
+  [cut('  box.querySelector\\(\'\\[data-k="save"\\]\'\\)', '  box.querySelector\\(\'\\[data-k="fresh"\\]\'\\)')[0], ''],
 ]);
 
 // Desk's own widgets, the chooser, and what follows the time of day.
 edit('js/widgets.js', [
-  ["import { extraWidgets } from './widgets-more.js';", "import { extraWidgets } from './widgets-more.js';\nimport { deskWidgets } from './widgets-desk.js';\nimport { photosWidget } from './photos.js';\nimport { calendarWidget } from './calendar.js';\nimport { moneyWidget } from './money.js';"],
-  ['Object.assign(WIDGET_TYPES, extraWidgets);', 'Object.assign(WIDGET_TYPES, extraWidgets, deskWidgets, { calendar: calendarWidget, photos: photosWidget, money: moneyWidget });'],
-  ['  function add(type) {', '  function add(type, saved = null) { // saved: a widget that was put away, with its contents'],
-  ["    const w = { id: 'w_' + uid(), type, dock: 'free', sz: 2, data: spec.create() };\n    if (spec.size) w.size = spec.size;\n    if (spec.hideName) w.showName = false;", "    const w = saved || { id: 'w_' + uid(), type, dock: 'free', sz: 2, bg: 'glass', data: spec.create() };\n    if (!saved && spec.size) w.size = spec.size;\n    if (!saved && spec.hideName) w.showName = false;"],
+  [
+    "import { extraWidgets } from './widgets-more.js';",
+    "import { extraWidgets } from './widgets-more.js';\nimport { deskWidgets } from './widgets-desk.js';\nimport { photosWidget } from './photos.js';\nimport { calendarWidget } from './calendar.js';\nimport { moneyWidget } from './money.js';",
+  ],
+  [
+    'Object.assign(WIDGET_TYPES, extraWidgets);',
+    'Object.assign(WIDGET_TYPES, extraWidgets, deskWidgets, { calendar: calendarWidget, photos: photosWidget, money: moneyWidget });',
+  ],
+  [
+    '  function add(type) {',
+    '  function add(type, saved = null) { // saved: a widget that was put away, with its contents',
+  ],
+  [
+    "    const w = { id: 'w_' + uid(), type, dock: 'free', sz: 2, data: spec.create() };\n    if (spec.size) w.size = spec.size;\n    if (spec.hideName) w.showName = false;",
+    "    const w = saved || { id: 'w_' + uid(), type, dock: 'free', sz: 2, bg: 'glass', data: spec.create() };\n    if (!saved && spec.size) w.size = spec.size;\n    if (!saved && spec.hideName) w.showName = false;",
+  ],
   ['    const [cw, ch] = cellsOf(w);\n    const visRight', '    let [cw, ch] = cellsOf(w);\n    const visRight'],
-  ['    const p = nearestSpot(g, takenBy(list), Math.max(0, visRight - cw), 0, cw, ch);', `    // Beside the clock and search bar, never on top of them. If the usual size has no room, try the small one.
+  [
+    '    const p = nearestSpot(g, takenBy(list), Math.max(0, visRight - cw), 0, cw, ch);',
+    `    // Beside the clock and search bar, never on top of them. If the usual size has no room, try the small one.
     const free = takenBy(list), wantX = saved?.gx ?? Math.max(0, visRight - cw), wantY = saved?.gy ?? 0;
     const mid = ['#dateText', '#clock', '.sr-bar'].map((s) => document.querySelector(s)?.getBoundingClientRect()).filter((r) => r?.width);
     const c0 = mid[1]; // the clock's box is larger than its digits
@@ -137,15 +259,27 @@ edit('js/widgets.js', [
       w.size = '2x2'; applySize(w); [cw, ch] = cellsOf(w);
       p = nearestSpot(g, free, wantX, wantY, cw, ch);
       if (!p) { w.size = usual; applySize(w); }
-    }`],
-  ["    el?.querySelector('input')?.focus();\n  }", "    if (!document.querySelector('dialog[open]')) el?.querySelector('input')?.focus();\n    return w;\n  }"],
+    }`,
+  ],
+  [
+    "    el?.querySelector('input')?.focus();\n  }",
+    "    if (!document.querySelector('dialog[open]')) el?.querySelector('input')?.focus();\n    return w;\n  }",
+  ],
 ]);
 edit('newtab.html', [
-  ['<div class="as-title">Add a widget</div>\n      <p class="as-sub">Drag a widget by its top bar to move it, and right-click it for its settings.</p>', '<div class="as-title">Choose your widgets</div>\n      <p class="as-sub">Press and hold a widget to move it, and right-click it to change its size, look and settings.</p>\n      <p class="as-sub wc-note" id="widgetNote" role="status"></p>'],
+  [
+    '<div class="as-title">Add a widget</div>\n      <p class="as-sub">Drag a widget by its top bar to move it, and right-click it for its settings.</p>',
+    '<div class="as-title">Choose your widgets</div>\n      <p class="as-sub">Press and hold a widget to move it, and right-click it to change its size, look and settings.</p>\n      <p class="as-sub wc-note" id="widgetNote" role="status"></p>',
+  ],
 ]);
 edit('js/app.js', [
-  ["import { pictureColors,", "import { renderChooser } from './chooser.js';\nimport { sceneFor, modeFor, hoursRow, DEFAULT_HOURS, hasDate, dateIcon } from './routine.js';\nimport { pictureColors,"],
-  [cut("function renderWidgetCards\\(\\) \\{", "\\$\\('#addBtn'\\)")[0], `function renderWidgetCards() {
+  [
+    'import { pictureColors,',
+    "import { renderChooser } from './chooser.js';\nimport { sceneFor, modeFor, hoursRow, DEFAULT_HOURS, hasDate, dateIcon } from './routine.js';\nimport { pictureColors,",
+  ],
+  [
+    cut('function renderWidgetCards\\(\\) \\{', "\\$\\('#addBtn'\\)")[0],
+    `function renderWidgetCards() {
   renderChooser($('#widgetCards'), {
     types: WIDGET_TYPES, profile, layer: widgets, save,
     modeName: () => (modesOn() ? profile().name : ''),
@@ -153,13 +287,22 @@ edit('js/app.js', [
   });
 }
 
-`],
-  ["function iconSrc(app) {\n", "function iconSrc(app) {\n  if (hasDate(app)) return dateIcon();\n"],
-  ["async function fetchIconFor(app, { skipBrandfetch = false } = {}) {\n", "async function fetchIconFor(app, { skipBrandfetch = false } = {}) {\n  if (hasDate(app)) { app.icon = { kind: 'data', source: 'date', at: Date.now(), pv: ICON_PIPELINE }; save(); return; }\n"],
+`,
+  ],
+  ['function iconSrc(app) {\n', 'function iconSrc(app) {\n  if (hasDate(app)) return dateIcon();\n'],
+  [
+    'async function fetchIconFor(app, { skipBrandfetch = false } = {}) {\n',
+    "async function fetchIconFor(app, { skipBrandfetch = false } = {}) {\n  if (hasDate(app)) { app.icon = { kind: 'data', source: 'date', at: Date.now(), pv: ICON_PIPELINE }; save(); return; }\n",
+  ],
   // the old picture fades as one flat copy, over the new one: four fading layers were too slow without the graphics card
-  ["  const ghosts = first ? [] : [wallBg, wallFg].filter((el) => !el.classList.contains('none')).map((el) => {\n    const g = el.cloneNode();\n    g.removeAttribute('id');\n    el.after(g);\n    return g;\n  });\n  await Promise.all(ghosts.map((g) => g.decode().catch(() => {})));\n  wallFg.classList.remove('ready');", "  const ghosts = first ? [] : [flatWall()];\n  if (first) wallFg.classList.remove('ready');"],
-  ["  await wait(first ? 0 : 1100);\n  ghosts.forEach", "  await wait(first ? 0 : 600);\n  ghosts.forEach"],
-  ["// onShow runs as soon as the new picture", `function flatWall() {
+  [
+    "  const ghosts = first ? [] : [wallBg, wallFg].filter((el) => !el.classList.contains('none')).map((el) => {\n    const g = el.cloneNode();\n    g.removeAttribute('id');\n    el.after(g);\n    return g;\n  });\n  await Promise.all(ghosts.map((g) => g.decode().catch(() => {})));\n  wallFg.classList.remove('ready');",
+    "  const ghosts = first ? [] : [flatWall()];\n  if (first) wallFg.classList.remove('ready');",
+  ],
+  ['  await wait(first ? 0 : 1100);\n  ghosts.forEach', '  await wait(first ? 0 : 600);\n  ghosts.forEach'],
+  [
+    '// onShow runs as soon as the new picture',
+    `function flatWall() {
   const c = document.createElement('canvas'), W = (c.width = Math.round(innerWidth * devicePixelRatio)), H = (c.height = Math.round(innerHeight * devicePixelRatio));
   const g = c.getContext('2d', { alpha: false });
   for (const im of [wallBg, wallFg]) {
@@ -172,10 +315,16 @@ edit('js/app.js', [
   return c;
 }
 
-// onShow runs as soon as the new picture`],
+// onShow runs as soon as the new picture`,
+  ],
   // the wallpaper and mode that follow the clock
-  ["  state.activeProfile = id;\n  if (state.settings.splitModes) swapSettings(state, prev, id);", "  state.activeProfile = id;\n  syncScene(profile());\n  if (state.settings.splitModes) swapSettings(state, prev, id);"],
-  ["  if (state !== got.state || firstNotes) await store.set({ state });", `  if (!state.sceneDefault) { // Chill's picture follows the day from now on, unless you had picked your own
+  [
+    '  state.activeProfile = id;\n  if (state.settings.splitModes) swapSettings(state, prev, id);',
+    '  state.activeProfile = id;\n  syncScene(profile());\n  if (state.settings.splitModes) swapSettings(state, prev, id);',
+  ],
+  [
+    '  if (state !== got.state || firstNotes) await store.set({ state });',
+    `  if (!state.sceneDefault) { // Chill's picture follows the day from now on, unless you had picked your own
     const chill = state.profiles.find((p) => p.id === 'chill');
     if (chill?.wallpaper === 'dusk') chill.wallAuto = true;
     state.sceneDefault = true;
@@ -188,9 +337,15 @@ edit('js/app.js', [
   if (slot) state.autoSlot = slot;
   syncScene(profile());
   loadClock();
-  if (state !== got.state || firstNotes) await store.set({ state });`],
-  ["    if (typeof fitTopbar === 'function') requestAnimationFrame(fitTopbar);\n  }\n  clearTimeout", "    if (typeof fitTopbar === 'function') requestAnimationFrame(fitTopbar);\n    if (booted) followClock(now);\n  }\n  clearTimeout"],
-  ["/* ============================ top bar ============================ */", `// Your weather city, for the widgets and the wallpaper that need to know where the sun is.
+  if (state !== got.state || firstNotes) await store.set({ state });`,
+  ],
+  [
+    "    if (typeof fitTopbar === 'function') requestAnimationFrame(fitTopbar);\n  }\n  clearTimeout",
+    "    if (typeof fitTopbar === 'function') requestAnimationFrame(fitTopbar);\n    if (booted) followClock(now);\n  }\n  clearTimeout",
+  ],
+  [
+    '/* ============================ top bar ============================ */',
+    `// Your weather city, for the widgets and the wallpaper that need to know where the sun is.
 window.desk.place = () => {
   const own = state.settings.weatherLoc;
   if (own && !own.auto) return own;
@@ -214,45 +369,77 @@ function followClock(now) {
   if (profile().wallAuto) useWallpaper(sceneOf(profile(), now));
 }
 
-/* ============================ top bar ============================ */`],
-  ["    b.addEventListener('click', () => {\n      useWallpaper(it.id);", "    b.addEventListener('click', () => {\n      if (profile().wallAuto) { profile().wallAuto = false; save(); settingsUI.refresh(); }\n      useWallpaper(it.id);"],
-  ["      { type: 'slider', key: 'wallBlur'", `      {
+/* ============================ top bar ============================ */`,
+  ],
+  [
+    "    b.addEventListener('click', () => {\n      useWallpaper(it.id);",
+    "    b.addEventListener('click', () => {\n      if (profile().wallAuto) { profile().wallAuto = false; save(); settingsUI.refresh(); }\n      useWallpaper(it.id);",
+  ],
+  [
+    "      { type: 'slider', key: 'wallBlur'",
+    `      {
         type: 'toggle', label: 'Follow the time of day',
         hint: 'Mist in the morning, the glen by day, dusk around sunset, starlit mountains at night. Skips a picture your other mode is using',
         get: () => !!profile().wallAuto,
         set: (v) => { profile().wallAuto = v; save(); if (v) useWallpaper(sceneOf(profile())); settingsUI.refresh(); },
       },
-      { type: 'slider', key: 'wallBlur'`],
-  ["    icon: ICON.widgets,\n    advanced: true,\n    summary: () => (state.settings.widgetsFree ? 'Move freely' : 'Snap to grid'),\n    items: [\n      {\n        type: 'toggle', key: 'widgetsFree',", "    icon: ICON.widgets,\n    summary: () => { const n = (profile().widgets || []).length; return (n || 'None') + ' on'; },\n    items: [\n      { type: 'buttons', label: 'Choose widgets', hint: 'Turn each one on or off for this mode', buttons: [{ label: 'Choose widgets', onClick: () => openAddSheet('widgets') }] },\n      {\n        type: 'toggle', key: 'widgetsFree', advanced: true,"],
-  ["        type: 'toggle', label: 'Separate setups', advanced: true,", `        type: 'toggle', label: 'Switch modes by time', when: modesOn,
+      { type: 'slider', key: 'wallBlur'`,
+  ],
+  [
+    "    icon: ICON.widgets,\n    advanced: true,\n    summary: () => (state.settings.widgetsFree ? 'Move freely' : 'Snap to grid'),\n    items: [\n      {\n        type: 'toggle', key: 'widgetsFree',",
+    "    icon: ICON.widgets,\n    summary: () => { const n = (profile().widgets || []).length; return (n || 'None') + ' on'; },\n    items: [\n      { type: 'buttons', label: 'Choose widgets', hint: 'Turn each one on or off for this mode', buttons: [{ label: 'Choose widgets', onClick: () => openAddSheet('widgets') }] },\n      {\n        type: 'toggle', key: 'widgetsFree', advanced: true,",
+  ],
+  [
+    "        type: 'toggle', label: 'Separate setups', advanced: true,",
+    `        type: 'toggle', label: 'Switch modes by time', when: modesOn,
         hint: 'Work during the hours you set, Chill the rest of the time',
         get: () => !!state.workHours?.on,
         set: (v) => { state.workHours = { ...DEFAULT_HOURS, ...state.workHours, on: v }; state.autoSlot = null; save(); followClock(new Date()); settingsUI.refresh(); },
       },
       { type: 'custom', when: () => modesOn() && !!state.workHours?.on, render: (el) => hoursRow(el, () => (state.workHours = { ...DEFAULT_HOURS, ...state.workHours }), () => { state.autoSlot = null; save(); followClock(new Date()); }) },
       {
-        type: 'toggle', label: 'Separate setups', advanced: true,`],
+        type: 'toggle', label: 'Separate setups', advanced: true,`,
+  ],
 ]);
-
 
 // The calendar: repeating events, the panel behind the dock icon, and an easy way to the widgets.
 edit('js/widgets-more.js', [
   ['async function loadEvents(url) {', 'export async function loadEvents(url) {'],
   ['function onDay(ev, day) {', 'export function onDay(ev, day) {'],
-  ['  const events = parseIcs(await r.text());', '  const events = spreadRepeats(parseIcs(await r.text()), parseWhen);'],
-  ["end: e?.date || null, allDay: s.allDay };", `end: e?.date || null, allDay: s.allDay,
+  [
+    '  const events = parseIcs(await r.text());',
+    '  const events = spreadRepeats(parseIcs(await r.text()), parseWhen);',
+  ],
+  [
+    'end: e?.date || null, allDay: s.allDay };',
+    `end: e?.date || null, allDay: s.allDay,
       uid: read('UID')?.value || '', rule: read('RRULE')?.value || '', off: read('STATUS')?.value === 'CANCELLED',
       recur: read('RECURRENCE-ID') ? parseWhen(read('RECURRENCE-ID').meta, read('RECURRENCE-ID').value)?.date : null,
-      ex: rows.filter((x) => /^EXDATE[;:]/.test(x)).flatMap((x) => { const i = x.indexOf(':'); return x.slice(i + 1).split(',').map((v) => parseWhen(x.slice(0, i), v)?.date).filter(Boolean); }) };`],
-  ['/* ---------------- calendar feed ---------------- */', "/* ---------------- calendar feed ---------------- */\nimport { spreadRepeats } from './repeat.js';"],
+      ex: rows.filter((x) => /^EXDATE[;:]/.test(x)).flatMap((x) => { const i = x.indexOf(':'); return x.slice(i + 1).split(',').map((v) => parseWhen(x.slice(0, i), v)?.date).filter(Boolean); }) };`,
+  ],
+  [
+    '/* ---------------- calendar feed ---------------- */',
+    "/* ---------------- calendar feed ---------------- */\nimport { spreadRepeats } from './repeat.js';",
+  ],
 ]);
 edit('newtab.html', [
-  ['id="addBtn" title="Add an app" aria-label="Add an app"', 'id="addBtn" title="Add apps or widgets" aria-label="Add apps or widgets"'],
-  ['  <div class="menu" id="menu" role="menu" hidden>', '  <div class="menu" id="deskMenu" role="menu" aria-label="Desk" hidden>\n    <button type="button" role="menuitem" data-do="place" hidden>Change location</button>\n    <button type="button" role="menuitem" data-do="widgets">Add widgets</button>\n    <button type="button" role="menuitem" data-do="shown">Hide widgets</button>\n    <button type="button" role="menuitem" data-do="wallpaper">Change wallpaper</button>\n    <button type="button" role="menuitem" data-do="settings">Settings</button>\n  </div>\n  <div class="menu" id="menu" role="menu" hidden>'],
+  [
+    'id="addBtn" title="Add an app" aria-label="Add an app"',
+    'id="addBtn" title="Add apps or widgets" aria-label="Add apps or widgets"',
+  ],
+  [
+    '  <div class="menu" id="menu" role="menu" hidden>',
+    '  <div class="menu" id="deskMenu" role="menu" aria-label="Desk" hidden>\n    <button type="button" role="menuitem" data-do="place" hidden>Change location</button>\n    <button type="button" role="menuitem" data-do="widgets">Add widgets</button>\n    <button type="button" role="menuitem" data-do="shown">Hide widgets</button>\n    <button type="button" role="menuitem" data-do="wallpaper">Change wallpaper</button>\n    <button type="button" role="menuitem" data-do="settings">Settings</button>\n  </div>\n  <div class="menu" id="menu" role="menu" hidden>',
+  ],
 ]);
 edit('js/app.js', [
-  ["import { renderChooser } from './chooser.js';", "import { renderChooser } from './chooser.js';\nimport { openCalendar } from './calendar.js';"],
-  ["  b.setAttribute('aria-label', b.title);\n}", `  b.setAttribute('aria-label', b.title);
+  [
+    "import { renderChooser } from './chooser.js';",
+    "import { renderChooser } from './chooser.js';\nimport { openCalendar } from './calendar.js';",
+  ],
+  [
+    "  b.setAttribute('aria-label', b.title);\n}",
+    `  b.setAttribute('aria-label', b.title);
   b.removeAttribute('aria-pressed'); // the label already says what it does
   b.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="3"/>' + (on ? '' : '<path d="M4 4l16 16"/>') + '</g></svg>';
 }
@@ -293,8 +480,11 @@ window.desk.money = () => (state.money = state.money || {});
 window.desk.saveMoney = () => save();
 const everyWidget = () => state.profiles.flatMap((p) => [...(p.widgets || []), ...Object.values(p.putAway || {}).flat()]);
 window.desk.calendarUrl = () => window.desk.calendar().url ?? (everyWidget().find((w) => w.type === 'agenda' && w.data?.url)?.data.url || '');
-window.desk.countdowns = () => { const seen = new Set(); return everyWidget().filter((w) => w.type === 'countdown').flatMap((w) => w.data.items || []).filter((i) => !seen.has(i.id) && seen.add(i.id)); };`],
-  ["let dragId = null;\n", `// The Calendar icon opens your calendar here. Ctrl+click still goes to the website.
+window.desk.countdowns = () => { const seen = new Set(); return everyWidget().filter((w) => w.type === 'countdown').flatMap((w) => w.data.items || []).filter((i) => !seen.has(i.id) && seen.add(i.id)); };`,
+  ],
+  [
+    'let dragId = null;\n',
+    `// The Calendar icon opens your calendar here. Ctrl+click still goes to the website.
 dock.addEventListener('click', (e) => {
   const t = e.target.closest('.tile[data-id]'), app = t && findApp(t.dataset.id);
   if (!app || !hasDate(app) || e.ctrlKey || e.metaKey || e.shiftKey) return;
@@ -303,12 +493,15 @@ dock.addEventListener('click', (e) => {
 });
 
 let dragId = null;
-`],
+`,
+  ],
 ]);
 
 // More pictures to choose from
 edit('js/app.js', [
-  ["clockTop: 10, clockFade: 20 },\n};", `clockTop: 10, clockFade: 20 },
+  [
+    'clockTop: 10, clockFade: 20 },\n};',
+    `clockTop: 10, clockFade: 20 },
   alpenglow: { name: 'Alpenglow', by: 'Samuel Zeller', bg: 'assets/wallpaper-alpenglow.jpg', fg: 'assets/wallpaper-alpenglow-fg.webp', thumb: 'assets/wallpaper-alpenglow-thumb.jpg', clockTop: 12, clockFade: 20 },
   matterhorn: { name: 'Matterhorn', by: 'Andras Toth', bg: 'assets/wallpaper-matterhorn.jpg', fg: 'assets/wallpaper-matterhorn-fg.webp', thumb: 'assets/wallpaper-matterhorn-thumb.jpg', clockTop: 8, clockFade: 10 },
   ridges: { name: 'Blue ridges', by: 'Luca Zanon', bg: 'assets/wallpaper-ridges.jpg', thumb: 'assets/wallpaper-ridges-thumb.jpg', clockTop: 8, clockFade: 45 },
@@ -317,15 +510,27 @@ edit('js/app.js', [
   skyline: { name: 'Skyline', by: 'Hide Obara', bg: 'assets/wallpaper-skyline.jpg', fg: 'assets/wallpaper-skyline-fg.webp', thumb: 'assets/wallpaper-skyline-thumb.jpg', clockTop: 9, clockFade: 15 },
   aurora: { name: 'Northern Lights', by: 'Nelly Volkovich', bg: 'assets/wallpaper-aurora.jpg', fg: 'assets/wallpaper-aurora-fg.webp', thumb: 'assets/wallpaper-aurora-thumb.jpg', clockTop: 9, clockFade: 0 },
   milkyway: { name: 'Milky Way', by: 'Greg Rakozy', bg: 'assets/wallpaper-milkyway.jpg', fg: 'assets/wallpaper-milkyway-fg.webp', thumb: 'assets/wallpaper-milkyway-thumb.jpg', clockTop: 16, clockFade: 0 },
-};`],
-  ["...['dusk', 'glen', 'mist', 'builtin'].map((id) => ({ id, name: BUILTINS[id].name,", "...['dusk', 'glen', 'mist', 'builtin', ...Object.keys(BUILTINS).filter((k) => BUILTINS[k].by)].map((id) => ({ id, by: BUILTINS[id].by, name: BUILTINS[id].name,"],
-  ["    b.title = it.name;\n    const im", "    b.title = it.by ? `${it.name}, photo by ${it.by} on Unsplash` : it.name;\n    const im"],
+};`,
+  ],
+  [
+    "...['dusk', 'glen', 'mist', 'builtin'].map((id) => ({ id, name: BUILTINS[id].name,",
+    "...['dusk', 'glen', 'mist', 'builtin', ...Object.keys(BUILTINS).filter((k) => BUILTINS[k].by)].map((id) => ({ id, by: BUILTINS[id].by, name: BUILTINS[id].name,",
+  ],
+  [
+    '    b.title = it.name;\n    const im',
+    '    b.title = it.by ? `${it.name}, photo by ${it.by} on Unsplash` : it.name;\n    const im',
+  ],
 ]);
 
 // Reminders before events and classes
 edit('js/app.js', [
-  ["import { openCalendar } from './calendar.js';", "import { openCalendar, ownEvents } from './calendar.js';\nimport { loadEvents } from './widgets-more.js';\nimport { fmtTime } from './timefmt.js';\nimport { startReminders, DEFAULTS as REMIND } from './reminders.js';"],
-  ["  laptopSettings(ICON.widgets, () => settingsUI.refresh()),", `  {
+  [
+    "import { openCalendar } from './calendar.js';",
+    "import { openCalendar, ownEvents } from './calendar.js';\nimport { loadEvents } from './widgets-more.js';\nimport { fmtTime } from './timefmt.js';\nimport { startReminders, DEFAULTS as REMIND } from './reminders.js';",
+  ],
+  [
+    '  laptopSettings(ICON.widgets, () => settingsUI.refresh()),',
+    `  {
     id: 'reminders', title: 'Reminders', icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 10a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6M10 19.500a2.200 2.200 0 0 0 4 0"/></svg>',
     summary: () => window.desk.reminderText(),
     items: [
@@ -336,8 +541,11 @@ edit('js/app.js', [
       { type: 'buttons', label: 'See what one looks like', buttons: [{ label: 'Show an example', onClick: () => window.desk.send('tryreminder') }] },
     ],
   },
-  laptopSettings(ICON.widgets, () => settingsUI.refresh(), { get: () => state.settings.laptopFirst !== false, set: (v) => { state.settings.laptopFirst = v; save(); } }),`],
-  ["let dragId = null;\n", `const remind = () => ({ ...REMIND, ...state.settings.remind });
+  laptopSettings(ICON.widgets, () => settingsUI.refresh(), { get: () => state.settings.laptopFirst !== false, set: (v) => { state.settings.laptopFirst = v; save(); } }),`,
+  ],
+  [
+    'let dragId = null;\n',
+    `const remind = () => ({ ...REMIND, ...state.settings.remind });
 const setRemind = (k, v) => { state.settings.remind = { ...remind(), [k]: v }; save(); updateReminders(); settingsUI.refresh(); };
 window.desk.reminderText = () => { const r = remind(); return r.events || r.classes ? \`Reminds you \${r.early} min before\` : r.days ? 'Reminders at 9 am' : 'Reminders are off'; };
 window.desk.openCalendar = () => { closeSettings(); if (!document.querySelector('.cl-panel')) openCalendar(null); };
@@ -355,42 +563,75 @@ const beginReminders = () => { updateReminders = startReminders({
 }); };
 
 let dragId = null;
-`],
-  ["\nboot().catch(showRecovery);", "\nboot().then(() => { try { beginReminders(); } catch (e) { note('Reminders could not start', e); } }, showRecovery);"],
+`,
+  ],
+  [
+    '\nboot().catch(showRecovery);',
+    "\nboot().then(() => { try { beginReminders(); } catch (e) { note('Reminders could not start', e); } }, showRecovery);",
+  ],
 ]);
 
 // A new place shows straight away in the widgets that follow it
 edit('js/app.js', [
-  ["      save(); refreshWeather(true);\n    } catch {", "      save(); refreshWeather(true); widgets.reset();\n    } catch {"],
-  ["        save(); settingsUI.refresh(); refreshWeather(true);", "        save(); settingsUI.refresh(); refreshWeather(true); widgets.reset();"],
+  [
+    '      save(); refreshWeather(true);\n    } catch {',
+    '      save(); refreshWeather(true); widgets.reset();\n    } catch {',
+  ],
+  [
+    '        save(); settingsUI.refresh(); refreshWeather(true);',
+    '        save(); settingsUI.refresh(); refreshWeather(true); widgets.reset();',
+  ],
 ]);
 
 // Right-click a weather, air or sun widget to change its place
 edit('js/widgets.js', [
-  ["ctxMenu.innerHTML = swatches + (folderFull", "ctxMenu.innerHTML = swatches + (['forecast', 'air', 'sky'].includes(w.type) ? '<button type=\"button\" role=\"menuitem\" data-act=\"place\">Change location</button><hr>' : '') + (folderFull"],
-  ["    if (act === 'settings') openMenu(w, ctxAt);", "    if (act === 'settings') openMenu(w, ctxAt);\n    if (act === 'place') { openMenu(w, ctxAt, 'edit'); setTimeout(() => document.querySelector('.wxw-loc input')?.focus(), 60); }"],
+  [
+    'ctxMenu.innerHTML = swatches + (folderFull',
+    "ctxMenu.innerHTML = swatches + (['forecast', 'air', 'sky'].includes(w.type) ? '<button type=\"button\" role=\"menuitem\" data-act=\"place\">Change location</button><hr>' : '') + (folderFull",
+  ],
+  [
+    "    if (act === 'settings') openMenu(w, ctxAt);",
+    "    if (act === 'settings') openMenu(w, ctxAt);\n    if (act === 'place') { openMenu(w, ctxAt, 'edit'); setTimeout(() => document.querySelector('.wxw-loc input')?.focus(), 60); }",
+  ],
 ]);
 
 // Tiles for sites like WhatsApp open the installed app; right-click still offers the website
 edit('js/app.js', [
-  ["boot().then(() => { try {", "startSame(() => state?.settings.laptopFirst !== false);\nboot().then(() => { try {"],
-  ["  menuApp = findApp(t.dataset.id);\n", "  menuApp = findApp(t.dataset.id);\n  menu.querySelector('[data-act=\"open-new\"]').hidden = laptopFor(menuApp.url) === menuApp.url;\n"],
-  ["menu.querySelector('button:not(:disabled)').focus();", "menu.querySelector('button:not(:disabled):not([hidden])').focus();"],
+  ['boot().then(() => { try {', 'startSame(() => state?.settings.laptopFirst !== false);\nboot().then(() => { try {'],
+  [
+    '  menuApp = findApp(t.dataset.id);\n',
+    '  menuApp = findApp(t.dataset.id);\n  menu.querySelector(\'[data-act="open-new"]\').hidden = laptopFor(menuApp.url) === menuApp.url;\n',
+  ],
+  [
+    "menu.querySelector('button:not(:disabled)').focus();",
+    "menu.querySelector('button:not(:disabled):not([hidden])').focus();",
+  ],
 ]);
 edit('js/search.js', [
-  ["() => go(a.url)", "() => go(laptopFor(a.url))"],
-  ["go(app.url); else", "go(laptopFor(app.url)); else"],
+  ['() => go(a.url)', '() => go(laptopFor(a.url))'],
+  ['go(app.url); else', 'go(laptopFor(app.url)); else'],
 ]);
 
 // The morning card, and a way to open it again from the right-click menu
 edit('newtab.html', [
-  ['<button type="button" role="menuitem" data-do="widgets">Add widgets</button>', '<button type="button" role="menuitem" data-do="today">Show today</button>\n    <button type="button" role="menuitem" data-do="widgets">Add widgets</button>'],
+  [
+    '<button type="button" role="menuitem" data-do="widgets">Add widgets</button>',
+    '<button type="button" role="menuitem" data-do="today">Show today</button>\n    <button type="button" role="menuitem" data-do="widgets">Add widgets</button>',
+  ],
 ]);
 edit('js/app.js', [
-  ["import { startReminders,", "import { startMorning } from './morning.js';\nimport { startReminders,"],
-  ["    if (act === 'widgets') openAddSheet('widgets');", "    if (act === 'widgets') openAddSheet('widgets');\n    if (act === 'today') showToday();"],
-  ["      { type: 'buttons', label: 'See what one looks like',", "      { type: 'toggle', label: 'Morning card', hint: 'Your events, to-dos, weather and air, the first time you see Desk each day', get: () => state.settings.morning !== false, set: (v) => { state.settings.morning = v; save(); } },\n      { type: 'buttons', label: 'See what one looks like',"],
-  ["let updateReminders = () => {};", `let showToday = () => {};
+  ['import { startReminders,', "import { startMorning } from './morning.js';\nimport { startReminders,"],
+  [
+    "    if (act === 'widgets') openAddSheet('widgets');",
+    "    if (act === 'widgets') openAddSheet('widgets');\n    if (act === 'today') showToday();",
+  ],
+  [
+    "      { type: 'buttons', label: 'See what one looks like',",
+    "      { type: 'toggle', label: 'Morning card', hint: 'Your events, to-dos, weather and air, the first time you see Desk each day', get: () => state.settings.morning !== false, set: (v) => { state.settings.morning = v; save(); } },\n      { type: 'buttons', label: 'See what one looks like',",
+  ],
+  [
+    'let updateReminders = () => {};',
+    `let showToday = () => {};
 const inUse = (type) => state.profiles.flatMap((p) => p.widgets || []).filter((w) => w.type === type);
 const beginMorning = () => { showToday = startMorning({
   on: () => state.settings.morning !== false, seen: () => state.morningSeen, setSeen: (day) => { state.morningSeen = day; save(); },
@@ -399,18 +640,27 @@ const beginMorning = () => { showToday = startMorning({
   hasTodo: () => inUse('todo').length > 0, todos: () => inUse('todo').flatMap((w) => w.data.items || []).filter((t) => !t.done).map((t) => t.text),
   classes: () => inUse('timetable').flatMap((w) => w.data.items || []),
 }); };
-let updateReminders = () => {};`],
-  ["beginReminders(); } catch (e) { note('Reminders could not start', e); }", "beginReminders(); } catch (e) { note('Reminders could not start', e); } try { beginMorning(); } catch (e) { note('The morning card could not start', e); }"],
+let updateReminders = () => {};`,
+  ],
+  [
+    "beginReminders(); } catch (e) { note('Reminders could not start', e); }",
+    "beginReminders(); } catch (e) { note('Reminders could not start', e); } try { beginMorning(); } catch (e) { note('The morning card could not start', e); }",
+  ],
 ]);
 
 fs.cpSync(process.argv[4], out, { recursive: true });
 
 // The search bar also understands spending, reminders, timers and sums
 edit('js/search.js', [
-  ["import { openOutside, laptopFor } from './laptop.js';", "import { openOutside, laptopFor } from './laptop.js';\nimport { readCommand, stopLine, clockLeft, TIP } from './commands.js';"],
-  ["getOptions = () => ({}) }) {", "getOptions = () => ({}), desk }) {"],
+  [
+    "import { openOutside, laptopFor } from './laptop.js';",
+    "import { openOutside, laptopFor } from './laptop.js';\nimport { readCommand, stopLine, clockLeft, TIP } from './commands.js';",
+  ],
+  ['getOptions = () => ({}) }) {', 'getOptions = () => ({}), desk }) {'],
   ['aria-live="polite"><div class="sr-label">', 'aria-live="polite"><div class="sr-cmd"></div><div class="sr-label">'],
-  ["  let lastKey = '';\n", `  let lastKey = '';
+  [
+    "  let lastKey = '';\n",
+    `  let lastKey = '';
   const line = results.querySelector('.sr-cmd');
   let cmd = null, chosen = false, done = 0; // what the text means, whether Enter does it, and the timer that clears a finished one
   function paintLine(c) {
@@ -457,37 +707,67 @@ edit('js/search.js', [
   }
   setInterval(tickTimer, 1000);
   document.addEventListener('visibilitychange', tickTimer);
-`],
-  ["    if (!force && input.value.trim()) return;\n", "    if (!force && (input.value.trim() || cmd?.finished)) return;\n"],
-  ["    matches = [];\n    paintEngine();\n    renderHint();", "    matches = []; clearTimeout(done); paintLine(null);\n    paintEngine(); tickTimer();\n    renderHint();"],
-  ["    paintEngine();\n  }\n  function close", "    paintEngine(); update();\n  }\n  function close"],
-  ["    const key = q;\n    matches = q && ", `    const key = q;
+`,
+  ],
+  [
+    '    if (!force && input.value.trim()) return;\n',
+    '    if (!force && (input.value.trim() || cmd?.finished)) return;\n',
+  ],
+  [
+    '    matches = [];\n    paintEngine();\n    renderHint();',
+    '    matches = []; clearTimeout(done); paintLine(null);\n    paintEngine(); tickTimer();\n    renderHint();',
+  ],
+  ['    paintEngine();\n  }\n  function close', '    paintEngine(); update();\n  }\n  function close'],
+  [
+    '    const key = q;\n    matches = q && ',
+    `    const key = q;
     const said = getOptions().commands === false ? null : q ? readCommand(input.value, desk) : stopLine(desk);
     if (key !== lastKey) chosen = !!said?.sure && !!q;
     if (q || !cmd?.finished) paintLine(said);
-    matches = q && !(said && chosen) && `],
-  ["root.classList.toggle('has-results', matches.length > 0);", "root.classList.toggle('has-results', matches.length > 0 || !!cmd);"],
-  ["    if (!q || getOptions().hints === false) { hint.innerHTML = ''; root.classList.remove('has-hint'); return; }", `    const tip = !q && !cmd && root.classList.contains('open') && getOptions().hints !== false && getOptions().commands !== false && desk.fresh();
+    matches = q && !(said && chosen) && `,
+  ],
+  [
+    "root.classList.toggle('has-results', matches.length > 0);",
+    "root.classList.toggle('has-results', matches.length > 0 || !!cmd);",
+  ],
+  [
+    "    if (!q || getOptions().hints === false) { hint.innerHTML = ''; root.classList.remove('has-hint'); return; }",
+    `    const tip = !q && !cmd && root.classList.contains('open') && getOptions().hints !== false && getOptions().commands !== false && desk.fresh();
     root.classList.toggle('has-tip', tip);
-    if (!q || getOptions().hints === false) { hint.innerHTML = tip ? TIP : ''; root.classList.remove('has-hint'); return; }`],
-  ["    const app = matches[sel];\n    hint.innerHTML = app", `    if (cmd && chosen) {
+    if (!q || getOptions().hints === false) { hint.innerHTML = tip ? TIP : ''; root.classList.remove('has-hint'); return; }`,
+  ],
+  [
+    '    const app = matches[sel];\n    hint.innerHTML = app',
+    `    if (cmd && chosen) {
       hint.innerHTML = \`\${cmd.run ? \`Press <kbd>Enter</kbd> to \${cmd.verb}<span class="sr-sep">·</span>\` : ''}<kbd>Shift</kbd> <kbd>Enter</kbd> to search \${e.name}\`;
       return;
     }
     const app = matches[sel];
     if (cmd && !app) { hint.innerHTML = \`Press <kbd>Enter</kbd> to search \${e.name}<span class="sr-sep">·</span><kbd>Tab</kbd> to \${cmd.verb}\`; return; }
-    hint.innerHTML = app`],
-  ["      ev.preventDefault();\n      const app = matches[sel];", "      ev.preventDefault();\n      if (cmd && chosen && !ev.shiftKey && input.value.trim()) { doLine(); return; }\n      const app = matches[sel];"],
-  ["    } else if ((ev.key === 'ArrowRight'", `    } else if (ev.key === 'Tab' && !ev.shiftKey && cmd?.act) {
+    hint.innerHTML = app`,
+  ],
+  [
+    '      ev.preventDefault();\n      const app = matches[sel];',
+    '      ev.preventDefault();\n      if (cmd && chosen && !ev.shiftKey && input.value.trim()) { doLine(); return; }\n      const app = matches[sel];',
+  ],
+  [
+    "    } else if ((ev.key === 'ArrowRight'",
+    `    } else if (ev.key === 'Tab' && !ev.shiftKey && cmd?.act) {
       ev.preventDefault(); line.querySelector('button').focus();
     } else if (ev.key === 'Tab' && !ev.shiftKey && cmd?.run && !cmd.sure && !matches.length) {
       ev.preventDefault(); chosen = !chosen; update();
-    } else if ((ev.key === 'ArrowRight'`],
+    } else if ((ev.key === 'ArrowRight'`,
+  ],
 ]);
 edit('js/app.js', [
-  ["import { openCalendar, ownEvents }", "import { startPlaces, kmBetween } from './places.js';\nimport { useHolidays } from './classes.js';\nimport { changeDay } from './attendance.js';\nimport { openClasses } from './classes-panel.js';\nimport { openMoney } from './money.js';\nimport { openCalendar, ownEvents }"],
+  [
+    'import { openCalendar, ownEvents }',
+    "import { startPlaces, kmBetween } from './places.js';\nimport { useHolidays } from './classes.js';\nimport { changeDay } from './attendance.js';\nimport { openClasses } from './classes-panel.js';\nimport { openMoney } from './money.js';\nimport { openCalendar, ownEvents }",
+  ],
   ["'weatherLoc', 'builtinClockTop',", "'weatherLoc', 'places', 'searchCommands', 'commandsUsed', 'builtinClockTop',"],
-  ["const searchUI = createSearch({\n  root: searchEl,", `const classesChanged = () => { save(); document.dispatchEvent(new Event('desk-classes')); document.dispatchEvent(new Event('desk-calendar')); };
+  [
+    'const searchUI = createSearch({\n  root: searchEl,',
+    `const classesChanged = () => { save(); document.dispatchEvent(new Event('desk-classes')); document.dispatchEvent(new Event('desk-calendar')); };
 useHolidays(() => state?.holidays || []);
 const calendarChanged = () => { save(); document.dispatchEvent(new Event('desk-calendar')); };
 const searchUI = createSearch({
@@ -513,12 +793,27 @@ const searchUI = createSearch({
     control: (c) => window.desk.ask('control', 'control', { what: c.what, to: c.to ?? null }).catch(() => ({ error: 'Desk could not do it' })),
     used: () => { state.settings.commandsUsed = (state.settings.commandsUsed || 0) + 1; save(); },
     fresh: () => (state?.settings?.commandsUsed || 0) < 5, // the examples go away once you know them
-  },`],
-  ["    hints: state?.settings?.searchHints !== false,", "    hints: state?.settings?.searchHints !== false,\n    commands: state?.settings?.searchCommands !== false,"],
-  ["        type: 'toggle', label: 'Remember last service',", "        type: 'toggle', label: 'Understand what you type', when: () => searchShown(),\n        hint: 'Spending, reminders, timers, sums, class changes, laptop controls and questions, such as 120 lunch, cancel physics tomorrow, volume 30 or am I free friday',\n        get: () => state.settings.searchCommands !== false, set: (v) => { state.settings.searchCommands = v; save(); },\n      },\n      {\n        type: 'toggle', label: 'Remember last service',"],
-  ["      { type: 'custom', render: renderLocationRow, refresh: refreshLocationRow },", "      { type: 'custom', when: () => !places.both(), render: renderLocationRow, refresh: refreshLocationRow },\n      { type: 'custom', render: (el) => { el.classList.add('pl'); places.draw(el); }, refresh: () => { const box = document.querySelector('.pl'); if (box && !places.editing() && !box.querySelector('input')?.value) places.draw(box); } },"],
-  ["settings: remind, fmt: fmtTime,", "settings: remind, fmt: fmtTime,\n  timer: () => (state.timer ? { end: state.timer.end, said: sayLength(state.timer.ms) } : null),"],
-  ["/* ============================ keep watching ============================ */", `// Home and college: everything that showed one of the two follows to the other.
+  },`,
+  ],
+  [
+    '    hints: state?.settings?.searchHints !== false,',
+    '    hints: state?.settings?.searchHints !== false,\n    commands: state?.settings?.searchCommands !== false,',
+  ],
+  [
+    "        type: 'toggle', label: 'Remember last service',",
+    "        type: 'toggle', label: 'Understand what you type', when: () => searchShown(),\n        hint: 'Spending, reminders, timers, sums, class changes, laptop controls and questions, such as 120 lunch, cancel physics tomorrow, volume 30 or am I free friday',\n        get: () => state.settings.searchCommands !== false, set: (v) => { state.settings.searchCommands = v; save(); },\n      },\n      {\n        type: 'toggle', label: 'Remember last service',",
+  ],
+  [
+    "      { type: 'custom', render: renderLocationRow, refresh: refreshLocationRow },",
+    "      { type: 'custom', when: () => !places.both(), render: renderLocationRow, refresh: refreshLocationRow },\n      { type: 'custom', render: (el) => { el.classList.add('pl'); places.draw(el); }, refresh: () => { const box = document.querySelector('.pl'); if (box && !places.editing() && !box.querySelector('input')?.value) places.draw(box); } },",
+  ],
+  [
+    'settings: remind, fmt: fmtTime,',
+    'settings: remind, fmt: fmtTime,\n  timer: () => (state.timer ? { end: state.timer.end, said: sayLength(state.timer.ms) } : null),',
+  ],
+  [
+    '/* ============================ keep watching ============================ */',
+    `// Home and college: everything that showed one of the two follows to the other.
 const places = startPlaces({
   get: () => { const p = (state.settings.places = state.settings.places || { list: [null, null], mode: 'auto', now: null }); return p; },
   save: () => save(),
@@ -531,6 +826,10 @@ const places = startPlaces({
   },
 });
 
-/* ============================ keep watching ============================ */`],
-  ["import { startReminders, DEFAULTS as REMIND } from './reminders.js';", "import { startReminders, DEFAULTS as REMIND } from './reminders.js';\nimport { sayLength } from './commands.js';"],
+/* ============================ keep watching ============================ */`,
+  ],
+  [
+    "import { startReminders, DEFAULTS as REMIND } from './reminders.js';",
+    "import { startReminders, DEFAULTS as REMIND } from './reminders.js';\nimport { sayLength } from './commands.js';",
+  ],
 ]);
