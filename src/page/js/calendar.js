@@ -67,26 +67,22 @@ export function ownEvents() {
     end: e.end ? clockOn(e.date, e.end) : null,
     exact: e.exact,
   }));
-  const free = window.desk
-    .holidays()
-    .map((h) => ({
-      kind: 'free',
-      title: h.name,
-      allDay: true,
-      start: dateOf(h.from),
-      end: plus(dateOf(h.to), 1),
-      note: h.off ? 'No classes' : 'All day',
-    }));
-  const due = window.desk
-    .countdowns()
-    .map((i) => ({
-      kind: 'due',
-      title: i.name,
-      allDay: true,
-      start: dateOf(i.date),
-      end: null,
-      note: 'From Countdown',
-    }));
+  const free = window.desk.holidays().map((h) => ({
+    kind: 'free',
+    title: h.name,
+    allDay: true,
+    start: dateOf(h.from),
+    end: plus(dateOf(h.to), 1),
+    note: h.off ? 'No classes' : 'All day',
+  }));
+  const due = window.desk.countdowns().map((i) => ({
+    kind: 'due',
+    title: i.name,
+    allDay: true,
+    start: dateOf(i.date),
+    end: null,
+    note: 'From Countdown',
+  }));
   return [...free, ...due, ...mine];
 }
 

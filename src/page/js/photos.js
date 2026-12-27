@@ -31,7 +31,7 @@ export function readAlbum(html) {
   const seen = new Set(),
     photos = [];
   for (const m of html.matchAll(
-    /\["(AF1Qip[\w-]+)",\s*\["(https:\/\/lh3\.googleusercontent\.com\/[\w\/.-]+)",\s*\d+,\s*\d+/g,
+    /\["(AF1Qip[\w-]+)",\s*\["(https:\/\/lh3\.googleusercontent\.com\/[\w/.-]+)",\s*\d+,\s*\d+/g,
   )) {
     if (!seen.has(m[1])) {
       seen.add(m[1]);

@@ -65,6 +65,7 @@ export const looksOff = (name, list = false) => !EXAM.test(name) && (OFF.test(na
 
 const trim = (t) =>
   t
+    // eslint-disable-next-line no-control-regex -- \u0001 is the marker this file puts in the text
     .replace(/\u0001/g, ' ')
     .replace(/[([]\s*[)\]]/g, ' ')
     .replace(/\s+/g, ' ')
@@ -151,7 +152,9 @@ export function findDates(words, looks = [], now = new Date()) {
         .map((g) => g.rest)
         .filter(
           (t) =>
+            // eslint-disable-next-line no-control-regex -- \u0001 is the marker this file puts in the text
             t.replace(/\u0001/g, '').trim() &&
+            // eslint-disable-next-line no-control-regex -- \u0001 is the marker this file puts in the text
             !ONLYDAYS.test(t.replace(/\u0001/g, '')) &&
             !/^\s*\d{1,3}\s*[.)]?\s*$/.test(t),
         )
