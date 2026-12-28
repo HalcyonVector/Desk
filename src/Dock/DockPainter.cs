@@ -77,7 +77,7 @@ class DockPainter : IDisposable
         g.InterpolationMode = InterpolationMode.HighQualityBicubic;
         g.PixelOffsetMode = PixelOffsetMode.HighQuality;
         g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
-        DrawGlass(g, new RectangleF(middle - motion.BarWidth / 2, layout.Bar.Y, motion.BarWidth, layout.Bar.Height));
+        DrawGlass(g, new RectangleF(middle + motion.Left, layout.Bar.Y, motion.Right - motion.Left, layout.Bar.Height));
         DockSlot tipped = null, held = null;
         foreach (var slot in layout.Slots)
         {
@@ -112,8 +112,8 @@ class DockPainter : IDisposable
 
     void DrawSlot(Graphics g, DockLayout layout, DockSlot slot, SlotMotion motion, float middle, DockStatus status, bool twentyFour)
     {
-        var area = new RectangleF(middle + motion.X - slot.Area.Width / 2f, slot.Area.Y, slot.Area.Width, slot.Area.Height);
-        if (slot.Part != DockPart.App && motion.Hover > 0) DrawHover(g, area, motion.Hover);
+        var area = new RectangleF(middle + motion.Middle - slot.Area.Width / 2f, slot.Area.Y, slot.Area.Width, slot.Area.Height);
+        if (slot.Part != DockPart.App && motion.Hover.Value > 0) DrawHover(g, area, motion.Hover.Value);
         switch (slot.Part)
         {
             case DockPart.App: DrawApp(g, layout, slot.App, motion, area); break;
@@ -129,14 +129,15 @@ class DockPainter : IDisposable
         }
     }
 
-    // Under the pointer an icon rises and grows a little, and pressing it pushes it back in.
+    // Icons grow upwards from where they stand, like things leaning towards you. Pressing pushes them back in.
     void DrawApp(Graphics g, DockLayout layout, DockApp app, SlotMotion motion, RectangleF area)
     {
-        float size = layout.Icon * motion.Size * (1 + .1f * motion.Hover - .12f * motion.Press);
+        float swell = 1 + DockMotion.MostSwell * motion.Swell.Value;
+        float full = layout.Icon * motion.Size.Value * swell, size = full * (1 - .14f * motion.Press.Value);
         float centre = area.X + area.Width / 2;
-        float rise = (2 + 3 * motion.Hover + 16 * motion.Jump) * scale;
         if (size < 1) return;
-        var place = new RectangleF(centre - size / 2, area.Y + (area.Height - size) / 2 - rise, size, size);
+        float foot = area.Y + (area.Height + layout.Icon) / 2f - (2 + 22 * motion.Jump) * scale;
+        var place = new RectangleF(centre - size / 2, foot - (full + size) / 2, size, size);
         using (var shape = Rounded(place, size * .26f))
         {
             if (app.Icon != null)
@@ -157,9 +158,9 @@ class DockPainter : IDisposable
     // A dot for an open app, which stretches into a line for the one in use.
     void DrawMark(Graphics g, DockApp app, SlotMotion motion, float centre, float bottom)
     {
-        float width = (5 + 11 * motion.Mark) * scale, height = 3.5f * scale;
+        float width = (5 + 11 * motion.Mark.Value) * scale, height = 3.5f * scale;
         var mark = new RectangleF(centre - width / 2, bottom - 7 * scale, width, height);
-        var color = app.WantsYou ? Amber : Color.FromArgb((int)(Quiet.A + (255 - Quiet.A) * motion.Mark), 255, 255, 255);
+        var color = app.WantsYou ? Amber : Color.FromArgb((int)(Quiet.A + (255 - Quiet.A) * Math.Max(0, Math.Min(1, motion.Mark.Value))), 255, 255, 255);
         using (var shape = Rounded(mark, height / 2))
         using (var fill = new SolidBrush(color)) g.FillPath(fill, shape);
     }
@@ -224,11 +225,12 @@ class DockPainter : IDisposable
 
     void DrawTip(Graphics g, float middle, DockLayout layout, DockMotion motion, DockSlot slot)
     {
-        float shown = motion.TipShown;
+        float shown = Math.Max(0, Math.Min(1, motion.TipShown));
+        float over = slot.App == null ? 0 : layout.Icon * DockMotion.MostSwell - 6 * scale; // clear of the swollen icon
         var text = g.MeasureString(motion.TipText, tip, (int)(260 * scale), StringFormat.GenericDefault);
         float width = text.Width + 16 * scale, height = 28 * scale;
-        float left = Math.Max(1, Math.Min(middle * 2 - width - 1, middle + motion.Of(slot).X - width / 2));
-        var area = new RectangleF(left, layout.Bar.Y - height - (8 - 4 * (1 - shown)) * scale, width, height);
+        float left = Math.Max(1, Math.Min(middle * 2 - width - 1, middle + motion.Of(slot).Middle - width / 2));
+        var area = new RectangleF(left, layout.Bar.Y - over - height - (6 - 8 * (1 - motion.TipShown)) * scale, width, height);
         using (var shape = Rounded(area, 9 * scale))
         using (var fill = new SolidBrush(Color.FromArgb((int)(245 * shown), glass)))
         using (var rim = new Pen(Color.FromArgb((int)(36 * shown), 255, 255, 255)))

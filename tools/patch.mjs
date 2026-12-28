@@ -911,6 +911,36 @@ const deskDock = startDock({
   ["key: 'barScale', label: 'Bar size',", "key: 'barScale', label: 'Bar size', when: () => !deskDock.isOn(),"],
   ["key: 'barCount', label: 'Icons shown',", "key: 'barCount', label: 'Icons shown', when: () => !deskDock.isOn(),"],
 ]);
+// A photo covers its whole widget and is a button, so dragging it picks the widget up, and a click still changes it
+edit('js/widgets.js', [
+  [
+    '      if (e.target.closest(\'button, a, input, textarea, select, label, [contenteditable="true"]\')) return;\n      const r = el',
+    "      const onPicture = !!e.target.closest('.gp');\n      if (!onPicture && e.target.closest('button, a, input, textarea, select, label, [contenteditable=\"true\"]')) return;\n      const r = el",
+  ],
+  ['if (!onHead && !onEdge) { holdToLift', 'if (!onHead && !onEdge && !onPicture) { holdToLift'],
+  // Shifted as a finished picture, not laid out and drawn again for every step
+  [
+    "      el.style.left = p.x + 'px';\n      el.style.top = p.y + 'px';\n      if (!snapping) return;",
+    '      el.style.translate = `${p.x - r.left}px ${p.y - r.top}px`;\n      if (!snapping) return;',
+  ],
+  [
+    "      el.classList.remove('dragging');\n      el.style.width = '';",
+    "      el.classList.remove('dragging');\n      el.style.width = '';\n      el.style.translate = '';",
+  ],
+  [
+    '        off();\n        getSelection()?.removeAllRanges();',
+    '        off();\n        eatClick(pid);\n        getSelection()?.removeAllRanges();',
+  ],
+  [
+    "      // the click that ends this press shouldn't also press whatever is under the pointer\n      const eat = (ev) => { ev.preventDefault(); ev.stopPropagation(); };\n      addEventListener('click', eat, true);\n      const dropEat = (ev) => { if (ev.pointerId !== pid) return; removeEventListener('pointerup', dropEat, true); setTimeout(() => removeEventListener('click', eat, true), 0); };\n      addEventListener('pointerup', dropEat, true);\n",
+    '      eatClick(pid);\n',
+  ],
+  [
+    '  function settle(el, from) {',
+    "  // The click that ends a move shouldn't also press whatever is under the pointer.\n  function eatClick(pid) {\n    const eat = (ev) => { ev.preventDefault(); ev.stopPropagation(); };\n    const done = (ev) => {\n      if (ev.pointerId !== pid) return;\n      removeEventListener('pointerup', done, true);\n      removeEventListener('pointercancel', done, true);\n      setTimeout(() => removeEventListener('click', eat, true), 0);\n    };\n    addEventListener('click', eat, true);\n    addEventListener('pointerup', done, true);\n    addEventListener('pointercancel', done, true);\n  }\n\n  function settle(el, from) {",
+  ],
+]);
+
 // Things other programs leave for Desk: see src/page/js/inbox.js.
 edit('js/widgets.js', [
   [

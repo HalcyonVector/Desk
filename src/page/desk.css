@@ -3,6 +3,13 @@ html,
 body {
   background: transparent;
 }
+/* A widget being moved, and the grid shown around it, are kept as finished pictures, so moving is smooth. */
+.widget.dragging {
+  will-change: transform, translate;
+}
+.widget-layer.moving .w-grid {
+  will-change: opacity;
+}
 /* Desk.exe already shows the same picture, so the page's copy appears without a fade the first time. */
 body:has(.time.clock-hold) .wall {
   transition: none;

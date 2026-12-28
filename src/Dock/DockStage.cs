@@ -6,7 +6,8 @@ using System.Windows.Forms;
 
 class DockStage : IDisposable
 {
-    const float ComeIn = .3f, GoAway = .2f; // seconds
+    const float ComeIn = .42f, GoAway = .2f; // seconds
+    const float Past = 1.1f; // how far it swings past its place as it comes in
 
     readonly LayeredSurface surface;
     readonly FrameClock clock;
@@ -67,9 +68,10 @@ class DockStage : IDisposable
     public void Refresh()
     {
         layout.Slots.Find(slot => slot.Part == DockPart.Status).Label = Status.Tip;
+        motion.Calm = !AnimationsOn();
         motion.Aim(layout, Pointer, Status.Active);
         stale = true;
-        if (!AnimationsOn()) motion.Finish();
+        if (motion.Calm) motion.Finish();
         clock.Start();
     }
 
@@ -107,9 +109,9 @@ class DockStage : IDisposable
         float aim = shown ? 0 : layout.Height;
         if (cut == aim) return false;
         slideTime = Math.Min(1, slideTime + seconds / (shown ? ComeIn : GoAway));
-        // Comes in quickly and settles softly. Going away, it picks up speed.
+        // Comes in a little too far and drops back. Going away, it picks up speed.
         float left = 1 - slideTime;
-        float share = shown ? 1 - left * left * left * left : slideTime * slideTime * (2 - slideTime);
+        float share = shown ? 1 - left * left * (left * (Past + 1) - Past) : slideTime * slideTime * (2 - slideTime);
         cut = slideTime >= 1 ? aim : slideFrom + (aim - slideFrom) * share;
         return true;
     }
@@ -117,7 +119,9 @@ class DockStage : IDisposable
     void Draw()
     {
         // An even width keeps the middle on a whole pixel. The bar may still be shrinking to its new size.
-        int width = 2 * (int)Math.Ceiling(Math.Max(motion.BarWidth, layout.Bar.Width) / 2);
+        float reach = Math.Max(layout.Bar.Width / 2, Math.Max(-motion.Left, motion.Right));
+        int most = Screen.Width / 2, half = Math.Min(most, (int)Math.Ceiling(reach) + DockMotion.Spare(layout));
+        int width = 2 * half;
         painter.Draw(surface.Canvas(new Size(width, layout.Height)), width / 2, layout, motion, Status, TwentyFour);
     }
 

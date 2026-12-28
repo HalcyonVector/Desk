@@ -1584,7 +1584,8 @@ export function createWidgetLayer({ layer, getList, save, getBounds, getSettings
   function enableDrag(el, w) {
     el.addEventListener('pointerdown', (e) => {
       if (e.button !== 0) return;
-      if (e.target.closest('button, a, input, textarea, select, label, [contenteditable="true"]')) return;
+      const onPicture = !!e.target.closest('.gp');
+      if (!onPicture && e.target.closest('button, a, input, textarea, select, label, [contenteditable="true"]')) return;
       const r = el.getBoundingClientRect();
       const x = e.clientX - r.left, y = e.clientY - r.top;
       const onHead = y <= 44;
@@ -1592,12 +1593,13 @@ export function createWidgetLayer({ layer, getList, save, getBounds, getSettings
       // leave scrollbars alone
       const t = e.target;
       if (t !== el && t.scrollHeight > t.clientHeight && e.offsetX >= t.clientWidth) return;
-      if (!onHead && !onEdge) { holdToLift(el, w, e); return; }
+      if (!onHead && !onEdge && !onPicture) { holdToLift(el, w, e); return; }
       const pid = e.pointerId, x0 = e.clientX, y0 = e.clientY;
       const off = () => { removeEventListener('pointermove', wait); removeEventListener('pointerup', off); removeEventListener('pointercancel', off); };
       const wait = (ev) => {
         if (ev.pointerId !== pid || Math.hypot(ev.clientX - x0, ev.clientY - y0) < LIFT) return;
         off();
+        eatClick(pid);
         getSelection()?.removeAllRanges();
         startMove(el, w, e);
         // catch up to where the pointer already is
@@ -1626,16 +1628,26 @@ export function createWidgetLayer({ layer, getList, save, getBounds, getSettings
     const timer = setTimeout(() => {
       stop();
       getSelection()?.removeAllRanges();
-      // the click that ends this press shouldn't also press whatever is under the pointer
-      const eat = (ev) => { ev.preventDefault(); ev.stopPropagation(); };
-      addEventListener('click', eat, true);
-      const dropEat = (ev) => { if (ev.pointerId !== pid) return; removeEventListener('pointerup', dropEat, true); setTimeout(() => removeEventListener('click', eat, true), 0); };
-      addEventListener('pointerup', dropEat, true);
+      eatClick(pid);
       startMove(el, w, e, { picked: true });
     }, HOLD);
     addEventListener('pointermove', drift);
     addEventListener('pointerup', stop);
     addEventListener('pointercancel', stop);
+  }
+
+  // The click that ends a move shouldn't also press whatever is under the pointer.
+  function eatClick(pid) {
+    const eat = (ev) => { ev.preventDefault(); ev.stopPropagation(); };
+    const done = (ev) => {
+      if (ev.pointerId !== pid) return;
+      removeEventListener('pointerup', done, true);
+      removeEventListener('pointercancel', done, true);
+      setTimeout(() => removeEventListener('click', eat, true), 0);
+    };
+    addEventListener('click', eat, true);
+    addEventListener('pointerup', done, true);
+    addEventListener('pointercancel', done, true);
   }
 
   function settle(el, from) {
@@ -1699,8 +1711,7 @@ export function createWidgetLayer({ layer, getList, save, getBounds, getSettings
     const move = (ev) => {
       if (ev.pointerId !== pid) return;
       const p = clampTo(ev.clientX - dx, ev.clientY - dy, r.width, r.height); // stays inside the widget area
-      el.style.left = p.x + 'px';
-      el.style.top = p.y + 'px';
+      el.style.translate = `${p.x - r.left}px ${p.y - r.top}px`;
       if (!snapping) return;
       const x = Math.round((p.x - g.left) / g.pitch);
       const y = Math.round((p.y - g.top) / g.pitchY);
@@ -1723,6 +1734,7 @@ export function createWidgetLayer({ layer, getList, save, getBounds, getSettings
       slot.classList.remove('on');
       el.classList.remove('dragging');
       el.style.width = '';
+      el.style.translate = '';
     };
     const finish = () => {
       const from = el.getBoundingClientRect();

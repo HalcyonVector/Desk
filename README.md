@@ -49,7 +49,7 @@ Measured on one laptop (Windows 11, 1920x1080 at 125% scaling):
 - A dot marks an open app and a line marks the one in use. Click to open, switch or minimize, middle-click for another window, drag to reorder, and right-click to close a window or keep an app on the dock. Resting on an app shows live pictures of its windows, to choose or close one.
 - Start, hidden icons, quick settings, notifications and Show desktop each have a place on it.
 - Moves out of the way of windows that need the space and of Windows' own search. It comes back when the pointer rests at the bottom edge, and stays away from full-screen videos and games.
-- Icons rise under the pointer, hop while their app starts, and glide when the dock changes. Nothing moves when animations are turned off in Windows.
+- Icons swell in a wave under the pointer and push their neighbours aside, hop while their app starts, and spring into place when the dock changes. Nothing moves when animations are turned off in Windows.
 
 ### Notch at the top of the screen
 
@@ -69,7 +69,7 @@ Measured on one laptop (Windows 11, 1920x1080 at 125% scaling):
 
 ### Widgets
 
-- Add widgets with the plus button on the dock, or right-click the empty desktop. Each one can be turned on, moved and resized.
+- Add widgets with the plus button on the dock, or right-click the empty desktop. Each one can be turned on, moved and resized. A photo can be dragged by the picture itself.
 - Calendar, countdown, timetable, habits, air quality, sun and moon, year progress, now playing, laptop readings and recent files.
 
 ### Spending
@@ -199,6 +199,7 @@ Desk/
     Sound.cs       the volume, and switching between speakers and headphones
     Reminders.cs, ReminderCard.cs  when a reminder is due, and the card that shows it
     Inbox.cs       to-dos and spending left by another program on the laptop
+    Spring.cs      the springy movement the dock and the notch share
     Notch/         the notch: its movement, drawing, and what it knows
     Dock/          the dock: open windows, drawing, menus and hiding the Windows taskbar
     Panels/        Start, quick settings, hidden icons and notifications

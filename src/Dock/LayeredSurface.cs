@@ -48,7 +48,7 @@ class LayeredSurface : IDisposable
     public void Show(Rectangle screen, int cut)
     {
         var corner = new Point(screen.X + (screen.Width - size.Width) / 2, screen.Bottom - size.Height + cut);
-        Put(corner, Math.Max(1, size.Height - cut), cut < size.Height);
+        Put(corner, Math.Max(1, Math.Min(size.Height, size.Height - cut)), cut < size.Height);
     }
 
     public void ShowAt(Point corner) { Put(corner, size.Height, true); }

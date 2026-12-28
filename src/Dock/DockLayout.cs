@@ -17,7 +17,8 @@ class DockSlot
 class DockLayout
 {
     public const float BarHeight = 60, BottomGap = 10, TipRoom = 46;
-    const float LargestIcon = 44, SmallestIcon = 26, Gap = 7, Edge = 9;
+    public const float Gap = 7;
+    const float LargestIcon = 44, SmallestIcon = 26, Edge = 9;
 
     public readonly List<DockSlot> Slots = new List<DockSlot>();
     public readonly float Scale;

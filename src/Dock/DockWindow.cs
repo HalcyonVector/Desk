@@ -206,7 +206,9 @@ class DockWindow : Form
     protected override void OnMouseMove(MouseEventArgs e)
     {
         if (dragFrom != null && Drag(stage.ToLayout(Cursor.Position).X)) return;
+        Pointer.X = stage.ToLayout(Cursor.Position).X;
         Hover(SlotAt(Cursor.Position));
+        if (Pointer.Over != null && Pointer.Over.App != null) stage.Refresh(); // the icons follow the pointer
     }
 
     protected override void OnMouseLeave(EventArgs e) { Hover(null); }
@@ -244,7 +246,7 @@ class DockWindow : Form
         }
         var dragged = Pointer.Dragged;
         if (dragged == null) return false; // the app was taken off the dock meanwhile
-        Pointer.DragX = Math.Max(0, Math.Min(stage.Layout.Bar.Width, x));
+        Pointer.X = Math.Max(0, Math.Min(stage.Layout.Bar.Width, x));
         var target = stage.Layout.At(new Point(x, dragged.Area.Y + dragged.Area.Height / 2));
         if (target != null && target.App != null && target.App.Kept && target.App != dragged.App)
         {
