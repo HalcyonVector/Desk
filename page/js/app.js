@@ -27,6 +27,7 @@ import { startReminders, DEFAULTS as REMIND } from './reminders.js';
 import { startInbox } from './inbox.js';
 import { sayLength } from './commands.js';
 import { startDock } from './dock.js';
+import { agenda } from './agenda.js';
 import { sceneFor, modeFor, hoursRow, DEFAULT_HOURS, hasDate, dateIcon } from './routine.js';
 import { pictureColors, clockFillFor, swatchBg, BASE_SWATCHES } from './palette.js';
 
@@ -775,6 +776,7 @@ const deskDock = startDock({
     open: (id) => dock.querySelector(`.tile[data-id="${id}"]`)?.click(),
     remove: (id) => { const app = findApp(id); if (app) removeApp(app); },
     keep: (app) => laptop.keep(app),
+    agenda: (when) => window.desk.send('agenda', agenda(when, { events: updateReminders.events?.() || ownEvents(), classes: inUse('timetable').flatMap((w) => w.data.items || []), time: fmtTime })),
     order: (ids) => { profile().apps.sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id)); save(); renderDock(); },
   },
 });

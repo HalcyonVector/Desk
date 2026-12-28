@@ -6,7 +6,7 @@ export default [
   { ignores: ['page/**', 'app/**', 'test/**'] },
   js.configs.recommended,
   {
-    files: ['src/page/js/*.js'],
+    files: ['src/page/js/**/*.js'],
     languageOptions: { globals: globals.browser },
   },
   { files: ['tools/*.mjs'], languageOptions: { globals: globals.node } },

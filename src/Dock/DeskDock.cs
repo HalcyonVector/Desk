@@ -32,17 +32,22 @@ partial class DeskForm
         {
             Open = Open,
             TellPage = TellPage,
+            TogglePanel = TogglePanel,
+            PanelOpen = delegate { return panel != null && panel.IsOpen; },
+            ClosePanel = delegate { if (panel != null) panel.CloseUp(false); },
             UseWindowsTaskbar = delegate { BeginInvoke((Action)delegate { SwitchDock(false); }); },
             TurnOffDesk = delegate { TurnOff(); },
         });
         dock.Show();
         if (poster != null) dock.TakeColour(poster);
+        if (ready) StartPanels();
         ReminderCard.Clear = DockRoom;
     }
 
     void HideDock()
     {
         if (dock == null) return;
+        StopPanels();
         var old = dock;
         dock = null;
         old.TakeDown();
@@ -62,6 +67,7 @@ partial class DeskForm
     // Adding apps, settings and Desk's own tiles open on the page, so the desktop comes forward first.
     void TellPage(string what, object value)
     {
+        if (panel != null) panel.CloseUp(false);
         if (what == "add" || what == "settings" || what == "open") ShowDesktop();
         Send("dockasks", new Dictionary<string, object> { { "what", what }, { "value", value } });
     }

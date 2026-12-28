@@ -91,7 +91,8 @@ static class LaptopControls
         return Math.Max(0, Math.Min(100, to[0] == '+' || to[0] == '-' ? was + n : n));
     }
 
-    static Task<T> Wait<T>(IAsyncOperation<T> work)
+    // The built-in compiler can't await Windows' operations by itself.
+    public static Task<T> Wait<T>(IAsyncOperation<T> work)
     {
         var done = new TaskCompletionSource<T>();
         work.Completed = delegate(IAsyncOperation<T> w, AsyncStatus s) { if (s == AsyncStatus.Completed) done.TrySetResult(w.GetResults()); else done.TrySetException(w.ErrorCode ?? new OperationCanceledException()); };

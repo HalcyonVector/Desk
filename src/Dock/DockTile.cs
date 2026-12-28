@@ -29,6 +29,17 @@ static class DockTile
         return null;
     }
 
+    public static byte[] Png(Func<int, byte[]> read)
+    {
+        using (var tile = From(read))
+        using (var bytes = new MemoryStream())
+        {
+            if (tile == null) return null;
+            tile.Save(bytes, ImageFormat.Png);
+            return bytes.ToArray();
+        }
+    }
+
     static Bitmap Draw(Bitmap icon, Rectangle drawn, float light)
     {
         var tile = new Bitmap(Size, Size, PixelFormat.Format32bppPArgb);

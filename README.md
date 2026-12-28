@@ -47,9 +47,16 @@ Measured on one laptop (Windows 11, 1920x1080 at 125% scaling):
 
 - One bar for everything: your apps, the other windows that are open, the clock, and signs for Wi-Fi, volume and battery. Turn it on or off in Settings, from the dock's right-click menu or from the tray icon. Turned off, the Windows taskbar and Desk's own bar both come back.
 - A dot marks an open app and a line marks the one in use. Click to open, switch or minimize, middle-click for another window, drag to reorder, and right-click to close a window or keep an app on the dock. An app with several windows shows a list.
-- Start, quick settings, notifications and Show desktop each have a place on it, and an arrow shows the Windows taskbar for a moment to reach its small icons.
-- Moves out of the way of windows that need the space, and becomes slimmer to fit under Start, quick settings and notifications while they are open. It comes back when the pointer rests at the bottom edge, and stays away from full-screen videos and games.
+- Start, hidden icons, quick settings, notifications and Show desktop each have a place on it.
+- Moves out of the way of windows that need the space and of Windows' own search. It comes back when the pointer rests at the bottom edge, and stays away from full-screen videos and games.
 - Icons rise under the pointer, hop while their app starts, and glide when the dock changes. Nothing moves when animations are turned off in Windows.
+
+### Start, quick settings and notifications
+
+- **Start** opens from the dock or with the Windows key, as wide as the dock. One side is a piece of the current wallpaper with the clock behind its front layer and the next plan from the calendar. The other has a search for apps, Windows settings and recent files, the apps pinned in Windows' own Start, and three recent files. A strip of letters jumps through every app.
+- **Quick settings** (Windows+A) has the network and Bluetooth device in use, volume, brightness, what is playing and the battery.
+- **Hidden icons** are the small ones other programs keep running with. Clicking and right-clicking them works as on the Windows taskbar.
+- **Notifications** (Windows+N) are grouped by app, above a month with classes and events.
 - Takes its shade from the wallpaper, and changes its apps with Chill and Work.
 
 ### Widgets
@@ -180,6 +187,8 @@ Desk/
     Reminders.cs, ReminderCard.cs  when a reminder is due, and the card that shows it
     Inbox.cs       to-dos and spending left by another program on the laptop
     Dock/          the dock: open windows, drawing, menus and hiding the Windows taskbar
+    Panels/        Start, quick settings, hidden icons and notifications
+    Shell/         receiving other programs' small icons, and the Windows key
     page/          Desk's own widgets, calendar, styles and photos
   tools/patch.mjs  turns BetterTab into Desk's page
   page/            the generated page
@@ -190,6 +199,8 @@ Desk/
 ## Architecture
 
 `Desk.exe` places a window inside Progman, the window Windows brings forward for Show desktop. Its first step is a plain picture window on its own thread, which needs neither the window library nor the browser. WebView2 draws the page in it. The program serves the page's files itself, fetches outside data on the page's behalf, and passes messages for anything a page cannot do alone, such as starting a program. Web links open in your normal browser.
+
+Start and the other panels share one hidden window with its own small page, which reads the calendar from the desktop page. Programs send their small icons to whichever window Windows treats as its tray, so while the dock is on Desk receives them and passes each one on to Explorer. The Windows key is noticed with a keyboard hook that looks only for that key, A and N, and keeps nothing. Both run on a thread of their own, so a busy Desk never holds up another program.
 
 The dock is a separate window that the program draws itself, so it is there before the page has loaded. The page keeps the list of apps and hands it over with their icons. While the dock is on, the Windows taskbar is hidden, not removed, and its own setting is written down. A second, idle copy of the program waits for the first one to end, and brings the taskbar back if Desk ever crashes.
 
@@ -214,6 +225,7 @@ There is no automated test suite. Each change was checked in the running program
 - Moving between two towns with set coordinates, including a third city, a refused location and a choice made by hand
 - Nine reminder timing rules, and a reminder shown within three seconds of its due time with the page unloaded
 - Nine Indian air quality values and nine work-hours cases against expected results
+- The panels with the keyboard and real clicks: opening, closing and switching between them, searching and starting an app, using the dock while Start is open, unpinning, jumping to a letter and changing the volume
 - The dock with real clicks: opening, switching, minimizing, reordering, keeping and removing apps, with normal, maximized and full-screen windows. The program was also ended by force, once with an immediate restart, to see that the Windows taskbar came back or stayed hidden as it should
 - Scrolling, start time, memory and processor use, as reported in Findings
 - Each new wallpaper by eye, with the clock in place
@@ -228,6 +240,9 @@ There is no automated test suite. Each change was checked in the running program
 - Going to sleep from the search bar has not been tried yet.
 - Timings and memory come from one laptop and will differ on others.
 - It relies on how Windows arranges its desktop window, which an update could change.
+- Night light, aeroplane mode, the hotspot and choosing another Wi-Fi network open Windows' own settings, because Windows gives other programs no switch for them.
+- Clicking a notification opens its app, not the exact message. Reading notifications has not been tested with real ones, because they were turned off on the laptop it was built on.
+- Apps pinned in Windows' Start are copied once. After that Desk keeps its own list.
 - The dock has no window previews, cannot be reached with the keyboard, and shows no unread counts. An app that wants attention gets an amber mark.
 - One screen only; a second monitor keeps the normal desktop.
 - Wallpaper cut-outs are made by colour and brightness, so fine branches can look slightly rough.

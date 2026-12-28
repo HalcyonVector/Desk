@@ -843,7 +843,7 @@ const places = startPlaces({
   ],
   [
     "import { startReminders, DEFAULTS as REMIND } from './reminders.js';",
-    "import { startReminders, DEFAULTS as REMIND } from './reminders.js';\nimport { sayLength } from './commands.js';\nimport { startDock } from './dock.js';",
+    "import { startReminders, DEFAULTS as REMIND } from './reminders.js';\nimport { sayLength } from './commands.js';\nimport { startDock } from './dock.js';\nimport { agenda } from './agenda.js';",
   ],
   // The dock in place of the Windows taskbar: see src/page/js/dock.js.
   [
@@ -861,6 +861,7 @@ const places = startPlaces({
     open: (id) => dock.querySelector(\`.tile[data-id="\${id}"]\`)?.click(),
     remove: (id) => { const app = findApp(id); if (app) removeApp(app); },
     keep: (app) => laptop.keep(app),
+    agenda: (when) => window.desk.send('agenda', agenda(when, { events: updateReminders.events?.() || ownEvents(), classes: inUse('timetable').flatMap((w) => w.data.items || []), time: fmtTime })),
     order: (ids) => { profile().apps.sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id)); save(); renderDock(); },
   },
 });

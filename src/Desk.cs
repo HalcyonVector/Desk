@@ -274,11 +274,13 @@ partial class DeskForm : Form
 
     /* ---------- the picture shown while the page loads ---------- */
 
+    string WallpaperName() { return File.Exists(posterFile) ? File.ReadAllText(posterFile).Trim() : "assets/wallpaper-dusk.jpg"; }
+
     void LoadPoster()
     {
         try
         {
-            var name = File.Exists(posterFile) ? File.ReadAllText(posterFile).Trim() : "assets/wallpaper-dusk.jpg";
+            var name = WallpaperName();
             var file = LocalFile("/" + name);
             if (file == null) return;
             if (LoadReadyPoster()) return;
@@ -335,6 +337,21 @@ partial class DeskForm : Form
         await web.EnsureCoreWebView2Async(env);
         Program.Mark("browser");
         var c = web.CoreWebView2;
+        Protect(c, "/newtab.html");
+        // Desk's own page asks for the location only after you pick "my location" or set two places.
+        await c.Profile.SetPermissionStateAsync(CoreWebView2PermissionKind.Geolocation, Origin, CoreWebView2PermissionState.Allow);
+        c.WebMessageReceived += OnMessage;
+        c.ProcessFailed += delegate(object o, CoreWebView2ProcessFailedEventArgs e)
+        {
+            Program.Log("page process failed: " + e.ProcessFailedKind);
+            if (e.ProcessFailedKind == CoreWebView2ProcessFailedKind.RenderProcessExited) BeginInvoke((Action)c.Reload);
+        };
+        c.Navigate(PageUrl);
+    }
+
+    // Keeps a browser view on one of Desk's own pages, which reach files and the internet only through Desk.
+    void Protect(CoreWebView2 c, string page)
+    {
         var s = c.Settings;
         s.AreDefaultContextMenusEnabled = false;
         s.AreBrowserAcceleratorKeysEnabled = false;
@@ -350,7 +367,7 @@ partial class DeskForm : Form
         c.WebResourceRequested += OnRequest;
         c.NavigationStarting += delegate(object o, CoreWebView2NavigationStartingEventArgs e)
         {
-            if (IsPage(e.Uri)) return;
+            if (IsPage(e.Uri, page)) return;
             e.Cancel = true;
             if (e.IsUserInitiated) Open(e.Uri);
         };
@@ -360,22 +377,13 @@ partial class DeskForm : Form
             e.Handled = true;
             if (e.IsUserInitiated) Open(e.Uri);
         };
-        // Desk's own page asks for the location only after you pick "my location" or set two places.
-        await c.Profile.SetPermissionStateAsync(CoreWebView2PermissionKind.Geolocation, Origin, CoreWebView2PermissionState.Allow);
-        c.WebMessageReceived += OnMessage;
         c.DownloadStarting += delegate(object o, CoreWebView2DownloadStartingEventArgs e) { e.Cancel = true; };
-        c.ProcessFailed += delegate(object o, CoreWebView2ProcessFailedEventArgs e)
-        {
-            Program.Log("page process failed: " + e.ProcessFailedKind);
-            if (e.ProcessFailedKind == CoreWebView2ProcessFailedKind.RenderProcessExited) BeginInvoke((Action)c.Reload);
-        };
-        c.Navigate(PageUrl);
     }
 
-    static bool IsPage(string url)
+    static bool IsPage(string url, string page = "/newtab.html")
     {
         Uri u;
-        return Uri.TryCreate(url, UriKind.Absolute, out u) && u.Scheme == "https" && u.Host == "desk.example" && u.AbsolutePath == "/newtab.html";
+        return Uri.TryCreate(url, UriKind.Absolute, out u) && u.Scheme == "https" && u.Host == "desk.example" && u.AbsolutePath == page;
     }
 
     // Web links go to the default browser; /launch?id= starts an installed app.
@@ -441,7 +449,11 @@ partial class DeskForm : Form
             if (u.AbsolutePath == "/__icon")
             {
                 var id = Query(u, "id");
-                byte[] png = Apps.Valid(id) ? await Sta(delegate { return Apps.Icon(id, Query(u, "small") == "1" ? 48 : 256); }) : null;
+                byte[] png = Apps.Valid(id) ? await Sta(delegate
+                {
+                    if (Query(u, "tile") == "1") return DockTile.Png(size => Apps.Icon(id, size)); // as on the dock
+                    return Apps.Icon(id, Query(u, "small") == "1" ? 48 : 256);
+                }) : null;
                 e.Response = Reply(png, png == null ? 404 : 200, "Content-Type: image/png");
             }
             else if (u.AbsolutePath == "/__photos")
@@ -520,6 +532,7 @@ partial class DeskForm : Form
                 case "dock": SetDock((Dictionary<string, object>)value); break;
                 case "dock?": Send("dockstate", DockOn); break;
                 case "dockon": SwitchDock((bool)value); break;
+                case "agenda": if (panel != null) panel.Send("agenda", value); break;
                 case "reminders": reminders.Set(value); break;
                 case "inbox?": inbox.Open(); break;
                 case "inboxdone": inbox.Answer(value); break;
@@ -574,6 +587,7 @@ partial class DeskForm : Form
         catch (Exception) { }
         Program.Log("ready in " + (now - opened).TotalMilliseconds.ToString("0") + "ms" + since + " steps:" + Program.Marks);
         watch.Start();
+        if (DockOn) StartPanels();
         WindowsWallpaper.Match();
     }
 

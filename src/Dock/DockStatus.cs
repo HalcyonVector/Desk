@@ -9,16 +9,21 @@ class DockStatus
     public IntPtr Active; // the window in use
     public string NetworkGlyph = "", VolumeGlyph = "", BatteryGlyph = "";
     public bool BatteryLow;
+    public bool NewNotices, NoticesOff;
 
     // Gives true when one of the signs changed.
     public bool Read()
     {
-        string before = NetworkGlyph + VolumeGlyph + BatteryGlyph;
+        string before = Summary();
         NetworkGlyph = Network();
         VolumeGlyph = Volume();
         BatteryGlyph = Battery();
-        return before != NetworkGlyph + VolumeGlyph + BatteryGlyph;
+        NoticesOff = Notices.TurnedOff;
+        NewNotices = !NoticesOff && Notices.AnyNew().Result;
+        return before != Summary();
     }
+
+    string Summary() { return NetworkGlyph + VolumeGlyph + BatteryGlyph + NewNotices + NoticesOff; }
 
     static string Network()
     {

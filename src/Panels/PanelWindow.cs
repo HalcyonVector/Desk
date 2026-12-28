@@ -1,0 +1,193 @@
+// The window that Desk's Start, quick settings, tray icons and notifications open in, one at a time, above the dock.
+// It is made once and hidden in between, so opening it never waits for a page to load.
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.Runtime.InteropServices;
+using System.Threading.Tasks;
+using System.Web.Script.Serialization;
+using System.Windows.Forms;
+using Microsoft.Web.WebView2.Core;
+using Microsoft.Web.WebView2.WinForms;
+
+class PanelWindow : Form
+{
+    const float ComeIn = .2f, GoAway = .12f; // seconds
+    const float Unseen = .06f; // time for the page to be drawn before any of it shows
+    const float Rise = 26, Gap = 10; // at 100%
+
+    readonly WebView2 web = new WebView2();
+    readonly FrameClock clock;
+    readonly JavaScriptSerializer json = new JavaScriptSerializer { MaxJsonLength = 16 * 1024 * 1024 };
+    Rectangle place;
+    IntPtr before; // the window you were using
+    string pending;
+    bool loaded, leaving, closing;
+    float time;
+
+    public Func<string, Size, Rectangle> PlaceFor; // where a panel of this size goes
+    public Func<Dictionary<string, object>> Setup; // what every panel is told when it opens
+    public Action OpenChanged = delegate { };
+    public float DisplayScale = 1;
+
+    public PanelWindow()
+    {
+        Text = "Desk panel";
+        FormBorderStyle = FormBorderStyle.None;
+        StartPosition = FormStartPosition.Manual;
+        ShowInTaskbar = false;
+        AutoScaleMode = AutoScaleMode.None;
+        Opacity = 0;
+        Bounds = new Rectangle(0, 0, 400, 400);
+        web.Dock = DockStyle.Fill;
+        Controls.Add(web);
+        var handle = Handle; // exists from the start, so the page can load while it is hidden
+        clock = new FrameClock(this, Frame);
+    }
+
+    public string Kind { get; private set; }
+    public bool IsOpen { get { return Kind != null; } }
+
+    protected override CreateParams CreateParams
+    {
+        get
+        {
+            var setup = base.CreateParams;
+            setup.ExStyle |= Native.WS_EX_TOOLWINDOW | 0x8; // not in Alt+Tab, on top
+            return setup;
+        }
+    }
+
+    protected override void OnHandleCreated(EventArgs e)
+    {
+        base.OnHandleCreated(e);
+        int round = 2, rim = 0x4A4A4A;
+        DwmSetWindowAttribute(Handle, 33, ref round, 4);
+        DwmSetWindowAttribute(Handle, 34, ref rim, 4);
+    }
+
+    public async Task<CoreWebView2> LoadPage(CoreWebView2Environment environment)
+    {
+        await web.EnsureCoreWebView2Async(environment);
+        return web.CoreWebView2;
+    }
+
+    public void Tint(Color color) { BackColor = web.DefaultBackgroundColor = color; }
+
+    public void Send(string type, object value)
+    {
+        if (closing || web.CoreWebView2 == null) return;
+        var message = new Dictionary<string, object> { { "type", type }, { "value", value } };
+        web.CoreWebView2.PostWebMessageAsJson(json.Serialize(message));
+    }
+
+    public Dictionary<string, object> Read(string message) { return json.Deserialize<Dictionary<string, object>>(message); }
+
+    /* ---------- opening: the page builds the panel first and tells its size, then the window appears ---------- */
+
+    public void PageLoaded()
+    {
+        loaded = true;
+        if (pending != null) Ask(pending);
+    }
+
+    public void Toggle(string kind)
+    {
+        if (kind == Kind && !leaving) CloseUp(true);
+        else Ask(kind);
+    }
+
+    void Ask(string kind)
+    {
+        pending = kind;
+        if (!loaded) return;
+        var setup = Setup();
+        setup["kind"] = kind;
+        Send("panel", setup);
+    }
+
+    public void PageBuilt(string kind, Size size)
+    {
+        bool grown = kind == Kind && !leaving; // the open panel got taller or shorter
+        if (kind != pending && !grown) return;
+        place = PlaceFor(kind, size);
+        if (grown)
+        {
+            Bounds = place;
+            return;
+        }
+        pending = null;
+        if (Kind == null) before = AppWindows.InFront();
+        Kind = kind;
+        leaving = false;
+        time = DockStage.AnimationsOn() ? -Unseen : ComeIn - Unseen;
+        Opacity = 0;
+        Bounds = place;
+        if (!Visible) Show();
+        AppWindows.ComeForward(Handle);
+        web.Focus();
+        OpenChanged();
+        clock.Start();
+    }
+
+    // back: return to the window you were using, unless you have already gone to another one.
+    public void CloseUp(bool back)
+    {
+        pending = null;
+        if (Kind == null || leaving) return;
+        leaving = true;
+        time = DockStage.AnimationsOn() ? 0 : GoAway;
+        Send("panel", null);
+        if (back && before != IntPtr.Zero) AppWindows.SetForegroundWindow(before);
+        clock.Start();
+    }
+
+    protected override void OnDeactivate(EventArgs e)
+    {
+        base.OnDeactivate(e);
+        CloseUp(false);
+    }
+
+    void Frame(float seconds)
+    {
+        time += seconds;
+        float share = Math.Max(0, Math.Min(1, time / (leaving ? GoAway : ComeIn)));
+        if (leaving) Opacity = 1 - share;
+        else
+        {
+            float left = 1 - share;
+            Opacity = Math.Min(1, share * 2);
+            Location = new Point(place.X, place.Y + (int)Math.Round(left * left * left * Rise * DisplayScale));
+        }
+        if (share < 1) return;
+        clock.Stop();
+        if (!leaving) return;
+        leaving = false;
+        Kind = null;
+        Hide();
+        OpenChanged();
+    }
+
+    public static int GapAbove(float scale) { return (int)Math.Round(Gap * scale); }
+
+    protected override void OnFormClosing(FormClosingEventArgs e)
+    {
+        if (!closing && e.CloseReason == CloseReason.UserClosing) // Alt+F4
+        {
+            e.Cancel = true;
+            CloseUp(true);
+        }
+        base.OnFormClosing(e);
+    }
+
+    public void TakeDown()
+    {
+        closing = true;
+        clock.Dispose();
+        web.Dispose();
+        Close();
+        Dispose();
+    }
+
+    [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr window, int what, ref int value, int size);
+}

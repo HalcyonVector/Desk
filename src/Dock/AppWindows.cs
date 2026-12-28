@@ -117,6 +117,18 @@ static class AppWindows
         SetForegroundWindow(handle);
     }
 
+    // Windows lets only the program you are using change windows. Being joined to it for a moment counts as that.
+    public static void ComeForward(IntPtr handle)
+    {
+        SetForegroundWindow(handle);
+        var front = GetForegroundWindow();
+        if (front == handle) return;
+        uint unused, there = GetWindowThreadProcessId(front, out unused), here = GetCurrentThreadId();
+        AttachThreadInput(here, there, true);
+        SetForegroundWindow(handle);
+        AttachThreadInput(here, there, false);
+    }
+
     public static void Minimize(IntPtr handle) { ShowWindowAsync(handle, 6); }
     public static void Close(IntPtr handle) { PostMessage(handle, 0x10, IntPtr.Zero, IntPtr.Zero); }
     public static bool IsMaximized(IntPtr handle) { return IsZoomed(handle); }
@@ -150,6 +162,8 @@ static class AppWindows
     [DllImport("user32.dll")] static extern bool ShowWindowAsync(IntPtr handle, int how);
     [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr handle);
     [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")] static extern bool AttachThreadInput(uint one, uint other, bool join);
+    [DllImport("kernel32.dll")] static extern uint GetCurrentThreadId();
     [DllImport("user32.dll")] static extern bool IsZoomed(IntPtr handle);
     [DllImport("user32.dll")] static extern bool PostMessage(IntPtr handle, uint message, IntPtr a, IntPtr b);
     [DllImport("kernel32.dll")] static extern IntPtr OpenProcess(int access, bool inherit, uint process);

@@ -1,0 +1,161 @@
+/* Desk's Start, quick settings, hidden icons and notifications: the same smoked glass as the dock. */
+@font-face {
+  font-family: Oswald;
+  font-weight: 200 700;
+  src: url('assets/fonts/oswald-latin-wght-normal.woff2') format('woff2');
+}
+
+:root {
+  color-scheme: dark;
+  --glass: #14191c;
+  --ink: #fff;
+  --soft: rgb(255 255 255 / 0.72);
+  --face: rgb(255 255 255 / 0.07);
+  --face-over: rgb(255 255 255 / 0.12);
+  --line: rgb(255 255 255 / 0.09);
+  --amber: #ffbe5c;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+body {
+  overflow: hidden;
+  background: var(--glass);
+  color: var(--ink);
+  font:
+    13px/1.35 'Segoe UI Variable Text',
+    'Segoe UI',
+    sans-serif;
+  user-select: none;
+}
+
+* {
+  scrollbar-color: rgb(255 255 255 / 0.28) transparent;
+  scrollbar-width: thin;
+}
+
+button,
+input {
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+
+button {
+  cursor: default;
+  transition:
+    background-color 0.12s,
+    color 0.12s;
+}
+
+:focus-visible {
+  outline: 2px solid var(--amber);
+  outline-offset: -2px;
+}
+
+h2 {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+b {
+  font-weight: 500;
+}
+
+small,
+.quiet {
+  color: var(--soft);
+  font-size: 12px;
+}
+
+header {
+  display: flex;
+  align-items: center;
+  min-height: 32px;
+}
+
+header h2 {
+  flex: 1;
+}
+
+.glyph {
+  font:
+    16px/1 'Segoe Fluent Icons',
+    'Segoe MDL2 Assets';
+}
+
+.icon-button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+}
+
+.icon-button:hover,
+.battery:hover {
+  background: var(--face-over);
+}
+
+.icon-button:disabled {
+  opacity: 0.35;
+}
+
+.more {
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 8px;
+  background: var(--face);
+  font-size: 12px;
+}
+
+.more:hover {
+  background: var(--face-over);
+}
+
+.app-icon {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+}
+
+.letter {
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  background: var(--face-over);
+}
+
+.menu {
+  position: fixed;
+  z-index: 2;
+  display: grid;
+  min-width: 160px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--glass), white 8%);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.4);
+}
+
+.menu button {
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 6px;
+  text-align: left;
+}
+
+.menu button:hover,
+.menu button:focus {
+  outline: 0;
+  background: var(--face-over);
+}

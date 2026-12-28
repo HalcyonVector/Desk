@@ -27,15 +27,13 @@ class DockMotion
 
     readonly Dictionary<string, SlotMotion> slots = new Dictionary<string, SlotMotion>();
     public float BarWidth, TipShown;
-    public float Slim; // 0 for the usual dock, 1 for the slim one under Start
     public string TipText = "", TipSlot = "";
-    float aimWidth, aimTip, aimSlim;
+    float aimWidth, aimTip;
 
     public SlotMotion Of(DockSlot slot) { return slots[slot.Key]; }
 
-    public void Aim(DockLayout layout, DockPointer pointer, IntPtr active, bool slim)
+    public void Aim(DockLayout layout, DockPointer pointer, IntPtr active)
     {
-        aimSlim = slim ? 1 : 0;
         bool first = slots.Count == 0;
         var gone = new HashSet<string>(slots.Keys);
         foreach (var slot in layout.Slots)
@@ -53,8 +51,7 @@ class DockMotion
         }
         foreach (string key in gone) slots.Remove(key);
         aimWidth = layout.Bar.Width;
-        // Under Start there is no room for a label.
-        bool tip = !slim && pointer.Over != null && pointer.Dragged == null && pointer.Over.Label.Length > 0;
+        bool tip = pointer.Over != null && pointer.Dragged == null && pointer.Over.Label.Length > 0;
         aimTip = tip ? 1 : 0;
         if (tip)
         {
@@ -75,7 +72,6 @@ class DockMotion
     public bool Step(float seconds)
     {
         bool moving = Ease(ref BarWidth, aimWidth, seconds, .07f, .5f);
-        moving |= Ease(ref Slim, aimSlim, seconds, .06f, .01f);
         moving |= Ease(ref TipShown, aimTip, seconds, .045f, .02f);
         foreach (var slot in slots.Values)
         {
@@ -117,7 +113,6 @@ class DockMotion
     public void Finish()
     {
         BarWidth = aimWidth;
-        Slim = aimSlim;
         TipShown = aimTip;
         foreach (var slot in slots.Values)
         {

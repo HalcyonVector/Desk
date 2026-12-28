@@ -13,7 +13,7 @@ static class WindowsTaskbar
 
     // Holds the taskbar's own setting while it is hidden. If this file is there and Desk isn't, something went wrong.
     static string NoteFile { get { return Path.Combine(Program.Data, "taskbar-hidden.txt"); } }
-    static IntPtr Bar { get { return Native.FindWindow("Shell_TrayWnd", null); } }
+    static IntPtr Bar { get { return TrayIcons.Explorers(); } }
 
     public static bool IsShowing { get { return Bar != IntPtr.Zero && Native.IsWindowVisible(Bar); } }
 
@@ -133,7 +133,7 @@ static class WindowsTaskbar
 
 static class Keys
 {
-    public const byte Windows = 0x5B, Escape = 0x1B;
+    public const byte Windows = 0x5B;
 
     // Presses a shortcut such as Windows+A. A second key of 0 presses the first one alone.
     public static void Press(byte held, byte key)

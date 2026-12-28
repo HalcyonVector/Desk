@@ -14,6 +14,8 @@ class DockPainter : IDisposable
     readonly Font time, date, glyph, tip;
     Color glass = Color.FromArgb(20, 27, 31);
 
+    public Color Glass { get { return glass; } }
+
     public DockPainter(float scale)
     {
         this.scale = scale;
@@ -68,18 +70,15 @@ class DockPainter : IDisposable
         g.InterpolationMode = InterpolationMode.HighQualityBicubic;
         g.PixelOffsetMode = PixelOffsetMode.HighQuality;
         g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
-        var bar = layout.BarWhen(motion.Slim);
-        DrawGlass(g, new RectangleF(middle - motion.BarWidth / 2, bar.Y, motion.BarWidth, bar.Height));
-        float icon = layout.IconWhen(motion.Slim);
+        DrawGlass(g, new RectangleF(middle - motion.BarWidth / 2, layout.Bar.Y, motion.BarWidth, layout.Bar.Height));
         DockSlot tipped = null, held = null;
         foreach (var slot in layout.Slots)
         {
             if (slot.Key == motion.TipSlot) tipped = slot;
             if (motion.Of(slot).Held) held = slot;
-            else DrawSlot(g, icon, slot, motion.Of(slot), PlaceOf(slot, motion, middle, bar), status, twentyFour);
+            else DrawSlot(g, layout, slot, motion.Of(slot), middle, status, twentyFour);
         }
-        // Above its neighbours.
-        if (held != null) DrawSlot(g, icon, held, motion.Of(held), PlaceOf(held, motion, middle, bar), status, twentyFour);
+        if (held != null) DrawSlot(g, layout, held, motion.Of(held), middle, status, twentyFour); // above its neighbours
         if (tipped != null && motion.TipShown > 0) DrawTip(g, middle, layout, motion, tipped);
     }
 
@@ -104,22 +103,19 @@ class DockPainter : IDisposable
         using (var fill = new SolidBrush(Color.FromArgb((int)(28 * strength), 255, 255, 255))) g.FillPath(fill, shape);
     }
 
-    static RectangleF PlaceOf(DockSlot slot, DockMotion motion, float middle, RectangleF bar)
+    void DrawSlot(Graphics g, DockLayout layout, DockSlot slot, SlotMotion motion, float middle, DockStatus status, bool twentyFour)
     {
-        return new RectangleF(middle + motion.Of(slot).X - slot.Area.Width / 2f, bar.Y, slot.Area.Width, bar.Height);
-    }
-
-    void DrawSlot(Graphics g, float icon, DockSlot slot, SlotMotion motion, RectangleF area, DockStatus status, bool twentyFour)
-    {
+        var area = new RectangleF(middle + motion.X - slot.Area.Width / 2f, slot.Area.Y, slot.Area.Width, slot.Area.Height);
         if (slot.Part != DockPart.App && motion.Hover > 0) DrawHover(g, area, motion.Hover);
         switch (slot.Part)
         {
-            case DockPart.App: DrawApp(g, icon, slot.App, motion, area); break;
+            case DockPart.App: DrawApp(g, layout, slot.App, motion, area); break;
             case DockPart.Start: DrawStart(g, area); break;
             case DockPart.Add: DrawGlyph(g, "\uE710", area, Color.White); break;
             case DockPart.Settings: DrawGlyph(g, "\uE713", area, Color.White); break;
             case DockPart.HiddenIcons: DrawGlyph(g, "\uE70E", area, Quiet); break;
             case DockPart.Status: DrawStatus(g, area, status); break;
+            case DockPart.Notices: DrawBell(g, area, status); break;
             case DockPart.Clock: DrawClock(g, area, twentyFour); break;
             case DockPart.Divider: DrawLine(g, area, 18); break;
             case DockPart.Desktop: DrawLine(g, area, 14); break;
@@ -127,9 +123,9 @@ class DockPainter : IDisposable
     }
 
     // Under the pointer an icon rises and grows a little, and pressing it pushes it back in.
-    void DrawApp(Graphics g, float icon, DockApp app, SlotMotion motion, RectangleF area)
+    void DrawApp(Graphics g, DockLayout layout, DockApp app, SlotMotion motion, RectangleF area)
     {
-        float size = icon * motion.Size * (1 + .1f * motion.Hover - .12f * motion.Press);
+        float size = layout.Icon * motion.Size * (1 + .1f * motion.Hover - .12f * motion.Press);
         float centre = area.X + area.Width / 2;
         float rise = (2 + 3 * motion.Hover + 16 * motion.Jump) * scale;
         if (size < 1) return;
@@ -179,6 +175,15 @@ class DockPainter : IDisposable
         DrawGlyph(g, status.VolumeGlyph, new RectangleF(area.X + third, area.Y, third, area.Height), Color.White);
         var battery = new RectangleF(area.X + third * 2, area.Y, third, area.Height);
         DrawGlyph(g, status.BatteryGlyph, battery, status.BatteryLow ? Amber : Color.White);
+    }
+
+    void DrawBell(Graphics g, RectangleF area, DockStatus status)
+    {
+        DrawGlyph(g, status.NoticesOff ? "\uE7ED" : "\uEA8F", area, status.NoticesOff ? Quiet : Color.White);
+        if (!status.NewNotices) return;
+        float size = 7 * scale;
+        using (var fill = new SolidBrush(Amber))
+            g.FillEllipse(fill, area.X + area.Width / 2 + 3 * scale, area.Y + area.Height / 2 - 10 * scale, size, size);
     }
 
     void DrawClock(Graphics g, RectangleF area, bool twentyFour)

@@ -44,9 +44,17 @@ class DockWindow : Form
         beat.Tick += delegate { Beat(); };
     }
 
-    public bool TwentyFour { set { stage.TwentyFour = value; } }
+    public bool TwentyFour
+    {
+        get { return stage.TwentyFour; }
+        set { stage.TwentyFour = value; }
+    }
+
     DockPointer Pointer { get { return stage.Pointer; } }
     DockStatus Status { get { return stage.Status; } }
+    public Rectangle Bar { get { return stage.Bar; } }
+    public float DisplayScale { get { return stage.Scale; } }
+    public Color Glass { get { return stage.Glass; } }
     DockSlot SlotAt(Point screen) { return stage.Layout.At(stage.ToLayout(screen)); }
 
     protected override bool ShowWithoutActivation { get { return true; } }
@@ -169,19 +177,21 @@ class DockWindow : Form
         WindowsTaskbar.KeepHidden();
     }
 
-    void Peek()
+    // Where the middle of a part is on the screen.
+    public int MiddleOf(DockPart part) { return stage.Bar.X + Middle(stage.Layout.Slots.Find(slot => slot.Part == part)); }
+
+    public void Peek()
     {
         peekStarted = DateTime.Now;
         CheckShown();
         WindowsTaskbar.Peek();
     }
 
-    void CheckShown()
+    public void CheckShown()
     {
         if (stage.Layout == null) return;
-        bool inUse = menuOpen || Pointer.Dragged != null;
-        bool want = !Peeking && (inUse || presence.Wanted(Status.Active, stage.Bar, stage.Shown, DockLayout.SlimRoom * stage.Scale));
-        if (want) stage.MakeSlim(presence.Slim);
+        bool inUse = menuOpen || Pointer.Dragged != null || act.PanelOpen();
+        bool want = !Peeking && (inUse || presence.Wanted(Status.Active, stage.Bar, stage.Shown));
         beat.Interval = want && DockPresence.IsDesktop(Status.Active) ? Slow : Quick;
         if (want == stage.Shown) return;
         stage.Slide(want);
@@ -256,62 +266,38 @@ class DockWindow : Form
         var at = stage.ToLayout(Cursor.Position);
         var slot = stage.Layout.At(at);
         if (slot != stage.Layout.At(pressed)) return;
-        // These three open and close Windows' own panels themselves.
-        var part = slot == null ? DockPart.Divider : slot.Part;
-        bool opensPanel = part == DockPart.Start || part == DockPart.Status || part == DockPart.Clock;
-        if (presence.Slim && !(opensPanel && e.Button == MouseButtons.Left)) AfterPanel(delegate { Use(e.Button, slot, at, true); });
-        else Use(e.Button, slot, at, false);
-    }
-
-    // Windows keeps other windows behind Start while it is open, so it is closed first.
-    void AfterPanel(Action then)
-    {
-        Keys.Press(Keys.Escape, 0);
-        int looks = 0;
-        var wait = new Timer { Interval = 30 };
-        wait.Tick += delegate
-        {
-            if (!closing && ++looks < 12 && DockPresence.PanelInFront()) return;
-            wait.Dispose();
-            if (!closing) then();
-        };
-        wait.Start();
-    }
-
-    void Use(MouseButtons button, DockSlot slot, Point at, bool fromPanel)
-    {
         var app = slot == null ? null : slot.App;
-        if (button == MouseButtons.Right)
+        if (e.Button == MouseButtons.Right)
         {
             var menu = new DockMenu(act, stage.Scale);
             Open(app != null ? menu.ForApp(app) : menu.ForDock(), app != null ? Middle(slot) : at.X);
         }
-        else if (button == MouseButtons.Middle && app != null) Launch(slot);
-        else if (button == MouseButtons.Left && slot != null) Press(slot, fromPanel);
+        else if (e.Button == MouseButtons.Middle && app != null) Launch(slot);
+        else if (e.Button == MouseButtons.Left && slot != null) Press(slot);
     }
 
-    void Press(DockSlot slot, bool fromPanel)
+    void Press(DockSlot slot)
     {
         switch (slot.Part)
         {
-            case DockPart.Start: Keys.Press(Keys.Windows, 0); break;
+            case DockPart.Start: act.TogglePanel("start"); break;
             case DockPart.Add: act.TellPage("add", null); break;
             case DockPart.Settings: act.TellPage("settings", null); break;
-            case DockPart.HiddenIcons: Peek(); break;
-            case DockPart.Status: Keys.Press(Keys.Windows, (byte)'A'); break;
-            case DockPart.Clock: Keys.Press(Keys.Windows, (byte)'N'); break;
+            case DockPart.HiddenIcons: act.TogglePanel("tray"); break;
+            case DockPart.Status: act.TogglePanel("quick"); break;
+            case DockPart.Clock:
+            case DockPart.Notices: act.TogglePanel("notices"); break;
             case DockPart.Desktop: Keys.Press(Keys.Windows, (byte)'D'); break;
-            case DockPart.App: PressApp(slot, fromPanel); break;
+            case DockPart.App: PressApp(slot); break;
         }
     }
 
-    // Coming from Start you want to see the app, even if it was the one in use before.
-    void PressApp(DockSlot slot, bool fromPanel)
+    void PressApp(DockSlot slot)
     {
         var app = slot.App;
         if (app.Windows.Count == 0) Launch(slot);
         else if (app.Windows.Count > 1) Open(new DockMenu(act, stage.Scale).ForWindows(app), Middle(slot), presence.Dismiss);
-        else if (!fromPanel && app.Windows[0].Handle == AppWindows.InFront()) AppWindows.Minimize(app.Windows[0].Handle);
+        else if (app.Windows[0].Handle == AppWindows.InFront()) AppWindows.Minimize(app.Windows[0].Handle);
         else
         {
             AppWindows.Show(app.Windows[0].Handle);
@@ -330,6 +316,7 @@ class DockWindow : Form
         string address = app.Url.Length > 0 ? app.Url : app.AppId.Length > 0 ? DockApps.LaunchUrl(app.AppId) : "";
         if (address.Length == 0) return;
         stage.Jump(slot);
+        act.ClosePanel();
         act.Open(address);
         presence.Dismiss();
         CheckShown();

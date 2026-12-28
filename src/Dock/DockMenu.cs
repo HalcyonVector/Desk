@@ -10,6 +10,9 @@ class DockActions
 {
     public Action<string> Open; // an address or an installed app
     public Action<string, object> TellPage;
+    public Action<string> TogglePanel; // start, tray, quick or notices
+    public Func<bool> PanelOpen;
+    public Action ClosePanel;
     public Action UseWindowsTaskbar;
     public Action TurnOffDesk;
 }

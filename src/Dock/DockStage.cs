@@ -13,7 +13,7 @@ class DockStage : IDisposable
     readonly DockMotion motion = new DockMotion();
     DockPainter painter;
     DockLayout layout;
-    bool shown = true, stale, slim;
+    bool shown = true, stale;
     float cut, slideFrom, slideTime = 1; // cut: pixels of the dock below the screen's edge
 
     public readonly DockPointer Pointer = new DockPointer();
@@ -29,6 +29,7 @@ class DockStage : IDisposable
     public DockLayout Layout { get { return layout; } }
     public float Scale { get; private set; }
     public bool Shown { get { return shown; } }
+    public Color Glass { get { return painter.Glass; } }
 
     static Rectangle Screen { get { return System.Windows.Forms.Screen.PrimaryScreen.Bounds; } }
     int BarLeft { get { return Screen.X + (Screen.Width - layout.Bar.Width) / 2; } }
@@ -41,10 +42,7 @@ class DockStage : IDisposable
 
     public Point ToLayout(Point screen)
     {
-        float y = screen.Y - (Screen.Bottom - layout.Height) - cut;
-        var bar = layout.BarWhen(slim ? 1 : 0);
-        y = layout.Bar.Y + (y - bar.Y) * layout.Bar.Height / bar.Height; // the same spot on the usual dock
-        return new Point(screen.X - BarLeft, (int)Math.Floor(y));
+        return new Point(screen.X - BarLeft, screen.Y - (Screen.Bottom - layout.Height) - (int)cut);
     }
 
     public void ScreenChanged()
@@ -68,17 +66,10 @@ class DockStage : IDisposable
     // Something looks different: draw it, and keep drawing until everything has moved into place.
     public void Refresh()
     {
-        motion.Aim(layout, Pointer, Status.Active, slim);
+        motion.Aim(layout, Pointer, Status.Active);
         stale = true;
         if (!AnimationsOn()) motion.Finish();
         clock.Start();
-    }
-
-    public void MakeSlim(bool value)
-    {
-        if (slim == value) return;
-        slim = value;
-        Refresh();
     }
 
     public void Jump(DockSlot slot)
@@ -129,7 +120,7 @@ class DockStage : IDisposable
         painter.Draw(surface.Canvas(new Size(width, layout.Height)), width / 2, layout, motion, Status, TwentyFour);
     }
 
-    static bool AnimationsOn()
+    public static bool AnimationsOn()
     {
         bool on;
         return SystemInformation.UIEffectsEnabled && (!SystemParametersInfo(0x1042, 0, out on, 0) || on);
