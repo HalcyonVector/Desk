@@ -290,6 +290,11 @@ export const WIDGET_TYPES = {
       input.addEventListener('blur', () => { if (!input.value.trim()) setAdding(false); });
       input.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); input.value = ''; setAdding(false); input.blur(); } });
       draw();
+      const redraw = () => {
+        if (!body.isConnected) document.removeEventListener('desk-todos', redraw);
+        else if (!list.querySelector('.todo-edit')) draw(); // a task being edited draws the list when it is done
+      };
+      document.addEventListener('desk-todos', redraw);
     },
     chips: (w) => [
       { label: 'Tasks left', title: 'How many are left, next to the title', get: () => !!w.data.count, set: (v) => { w.data.count = v; } },

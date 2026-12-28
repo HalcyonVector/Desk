@@ -178,6 +178,7 @@ Desk/
     TimetableReader.cs  the words and cells in a picture of a timetable
     LaptopControls.cs  volume, brightness, Wi-Fi, Bluetooth, lock and sleep
     Reminders.cs, ReminderCard.cs  when a reminder is due, and the card that shows it
+    Inbox.cs       to-dos and spending left by another program on the laptop
     Dock/          the dock: open windows, drawing, menus and hiding the Windows taskbar
     page/          Desk's own widgets, calendar, styles and photos
   tools/patch.mjs  turns BetterTab into Desk's page
@@ -193,6 +194,14 @@ Desk/
 The dock is a separate window that the program draws itself, so it is there before the page has loaded. The page keeps the list of apps and hands it over with their icons. While the dock is on, the Windows taskbar is hidden, not removed, and its own setting is written down. A second, idle copy of the program waits for the first one to end, and brings the taskbar back if Desk ever crashes.
 
 Settings and events are stored in `%LOCALAPPDATA%\Desk`.
+
+Another program on the laptop can add a to-do or a purchase by leaving a small file in the `inbox` folder there, named `<id>.json`, where the id is 8 to 40 small letters, digits or dashes. Desk looks twice a second, adds it, and leaves `<id>.answer` beside it. A file left while Desk is closed waits for the next start, and the same id is never added twice.
+
+| `kind`  | Also needs                                        | What Desk does                              |
+| ------- | ------------------------------------------------- | ------------------------------------------- |
+| `todo`  | `text`                                            | Adds it to the first To-do widget           |
+| `spend` | `text`, such as `120 lunch`, and `made`, the time in milliseconds | Adds it to Spending, under that day |
+| `undo`  | `of`, the id of an earlier one                    | Takes that one out again                    |
 
 ---
 

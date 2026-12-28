@@ -141,6 +141,7 @@ partial class DeskForm : Form
 {
     public event Action TurnOff = delegate { }, Lost = delegate { };
     readonly Reminders reminders;
+    readonly Inbox inbox;
     readonly DateTime opened = DateTime.Now;
     const string Origin = "https://desk.example";
     const string PageUrl = Origin + "/newtab.html";
@@ -169,6 +170,7 @@ partial class DeskForm : Form
         Bounds = Screen.PrimaryScreen.WorkingArea;
         LoadPoster();
         reminders = new Reminders(Remind);
+        inbox = new Inbox(delegate(object list) { Send("inbox", list); });
 
         web.DefaultBackgroundColor = Color.Transparent;
         web.Dock = DockStyle.Fill;
@@ -252,6 +254,7 @@ partial class DeskForm : Form
         watch.Stop();
         HideDock();
         reminders.Dispose();
+        inbox.Dispose();
         ReminderCard.CloseAll();
         foreach (var h in hooks) Native.UnhookWinEvent(h);
         Microsoft.Win32.SystemEvents.DisplaySettingsChanged -= OnDisplay;
@@ -518,6 +521,8 @@ partial class DeskForm : Form
                 case "dock?": Send("dockstate", DockOn); break;
                 case "dockon": SwitchDock((bool)value); break;
                 case "reminders": reminders.Set(value); break;
+                case "inbox?": inbox.Open(); break;
+                case "inboxdone": inbox.Answer(value); break;
                 case "tryreminder": Remind("Lab in 10 min", "2:00 pm to 3:00 pm, Room 204. This is only an example."); break;
                 case "poster":
                     var name = value as string ?? "";

@@ -24,6 +24,7 @@ import { loadEvents } from './widgets-more.js';
 import { fmtTime } from './timefmt.js';
 import { startMorning } from './morning.js';
 import { startReminders, DEFAULTS as REMIND } from './reminders.js';
+import { startInbox } from './inbox.js';
 import { sayLength } from './commands.js';
 import { startDock } from './dock.js';
 import { sceneFor, modeFor, hoursRow, DEFAULT_HOURS, hasDate, dateIcon } from './routine.js';
@@ -2088,11 +2089,17 @@ addEventListener('resize', () => { clearTimeout(readWallBrightness.t); readWallB
 // Opening a new tab: the clock starts held (hidden, class="time clock-hold" in newtab.html) and
 // rises only once it's in its real place: the wallpaper has loaded (its size sets the clock's spot
 // and size, its brightness the colour) and the fonts are in. Showing it before then made it jump.
+const beginInbox = () => startInbox({
+  todos: () => [profile(), ...state.profiles.filter((p) => p !== profile())].flatMap((p) => p.widgets || []).filter((w) => w.type === 'todo').map((w) => w.data),
+  saveTodos: () => { save(); document.dispatchEvent(new Event('desk-todos')); },
+  spent: () => window.desk.money().entries || [],
+});
 let clockShown = false;
 function tellReady(tries) {
   const drawn = wallBg.naturalWidth && getComputedStyle(wallBg).opacity === '1' && widgetsShown;
   if (tries && !drawn) { setTimeout(tellReady, 100, tries - 1); return; }
   requestAnimationFrame(() => requestAnimationFrame(() => window.desk.send('ready')));
+  beginInbox();
 }
 function showClockFirst() {
   if (clockShown) return;

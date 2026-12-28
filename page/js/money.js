@@ -44,7 +44,7 @@ const changed = () => {
 export const showMoney = (n) => money(n);
 export function addSpend(got) {
   const entry = {
-    id: Math.random().toString(36).slice(2, 10),
+    id: got.id || Math.random().toString(36).slice(2, 10),
     amt: got.amt,
     what: got.what,
     type: typeFor(got.what),

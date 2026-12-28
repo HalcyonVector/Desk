@@ -891,3 +891,35 @@ const places = startPlaces({
   ["key: 'barScale', label: 'Bar size',", "key: 'barScale', label: 'Bar size', when: () => !deskDock.isOn(),"],
   ["key: 'barCount', label: 'Icons shown',", "key: 'barCount', label: 'Icons shown', when: () => !deskDock.isOn(),"],
 ]);
+// Things other programs leave for Desk: see src/page/js/inbox.js.
+edit('js/widgets.js', [
+  [
+    "      draw();\n    },\n    chips: (w) => [\n      { label: 'Tasks left',",
+    `      draw();
+      const redraw = () => {
+        if (!body.isConnected) document.removeEventListener('desk-todos', redraw);
+        else if (!list.querySelector('.todo-edit')) draw(); // a task being edited draws the list when it is done
+      };
+      document.addEventListener('desk-todos', redraw);
+    },
+    chips: (w) => [
+      { label: 'Tasks left',`,
+  ],
+]);
+edit('js/app.js', [
+  [
+    "import { startReminders, DEFAULTS as REMIND } from './reminders.js';",
+    "import { startReminders, DEFAULTS as REMIND } from './reminders.js';\nimport { startInbox } from './inbox.js';",
+  ],
+  [
+    'let clockShown = false;\n',
+    `const beginInbox = () => startInbox({
+  todos: () => [profile(), ...state.profiles.filter((p) => p !== profile())].flatMap((p) => p.widgets || []).filter((w) => w.type === 'todo').map((w) => w.data),
+  saveTodos: () => { save(); document.dispatchEvent(new Event('desk-todos')); },
+  spent: () => window.desk.money().entries || [],
+});
+let clockShown = false;
+`,
+  ],
+  ["window.desk.send('ready')));\n}", "window.desk.send('ready')));\n  beginInbox();\n}"],
+]);
