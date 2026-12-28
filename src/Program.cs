@@ -33,6 +33,12 @@ static class Program
         if (match >= 0) { WindowsWallpaper.Turn(args[match + 1] == "on"); return; }
         int guard = Array.IndexOf(args, "--taskbar-guard"); // started by Desk itself: see WindowsTaskbar
         if (guard >= 0) { WindowsTaskbar.Guard(int.Parse(args[guard + 1])); return; }
+        int record = Array.IndexOf(args, "--record"); // started by Desk itself: see RecorderLink
+        if (record >= 0)
+        {
+            Environment.ExitCode = ScreenRecorder.Run(args[record + 1], args[record + 2], int.Parse(args[record + 3]));
+            return;
+        }
         bool first;
         string key = "Desk." + (uint)Data.ToLowerInvariant().GetHashCode();
         using (var turnOn = new EventWaitHandle(false, EventResetMode.AutoReset, key + ".on"))

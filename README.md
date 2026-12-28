@@ -54,12 +54,15 @@ Measured on one laptop (Windows 11, 1920x1080 at 125% scaling):
 ### Notch at the top of the screen
 
 - A small tab in the middle of the top edge with the time, the cover and progress of what is playing, and the minutes left on a timer.
-- Click it and it swings open with five tabs, and opens on the last one used. Clicking anywhere else closes it.
-  - **Music**: the cover, the buttons, a line to jump through the track, and the volume.
+- Click it and it swings open with eight tabs, and opens on a call or recording that is going on, or else on the last one used. Clicking anywhere else closes it.
+  - **Music**: the cover, the buttons, a line to jump through the track, the volume, and, when turned on, the words of the song as they are sung.
   - **The day**: the next three events and classes, and a timer of 5, 15, 25 or 45 minutes.
   - **Sound**: where the sound plays, a slider and mute button for up to four apps, and a mute button for the microphone. The mouse wheel moves the slider under the pointer.
   - **Shelf**: drop up to ten files on the notch and drag them out somewhere else later, one by one or all together. Only their places are remembered, and dragging out always makes a copy, so the files stay in their own folder. The five newest downloads are one click away.
   - **Clipboard**: the last six texts and pictures copied. A click copies one again.
+  - **Discord**: how long a call has lasted, muting yourself, silencing the others, and how loud they are.
+  - **Record**: a video of the main screen with what the laptop is playing, saved in the Videos folder.
+  - **Claude**: whether each Claude Code session is working, done or waiting for an answer. A message slides out when one finishes or asks something while another window is in front.
 - Reminders slide into it, and a new song shows its name for a few seconds.
 - Steps aside for a maximized window and comes back when the pointer rests at the top edge. It stays away from full-screen videos and games.
 - Turn it off in Settings, under Dock, from its right-click menu or from the tray icon.
@@ -141,7 +144,9 @@ Measured on one laptop (Windows 11, 1920x1080 at 125% scaling):
 | [Open-Meteo Air Quality](https://open-meteo.com/en/docs/air-quality-api) | REST (JSON) | No | Modelled pollutant levels, shown on the Indian or US air quality scale |
 | [Open-Meteo Forecast](https://open-meteo.com/en/docs) | REST (JSON) | No | Weather for the place you choose |
 | Your calendar's iCal link | iCalendar feed | No | Your events, read only |
+| [LRCLIB](https://lrclib.net/docs) | REST (JSON) | No | Timed words of the song that is playing, only when turned on |
 | Windows | Local | No | Installed apps, recent files, battery, memory and the current track |
+| Claude Code | Local files | No | The state, name and folder of each session |
 | [Unsplash](https://unsplash.com/license) | Bundled photos | No | Eight wallpapers, credited in [PHOTO-CREDITS.txt](src/page/PHOTO-CREDITS.txt) |
 
 ---
@@ -203,6 +208,7 @@ Desk/
     LaptopControls.cs  volume, brightness, Wi-Fi, Bluetooth, lock and sleep
     Sound.cs       the volume, and switching between speakers and headphones
     AppSounds.cs   how loud each app is
+    Recording/     recording the screen and the laptop's sound, in a program of its own
     ProgramFinder.cs  the app behind a sound, with its name
     Reminders.cs, ReminderCard.cs  when a reminder is due, and the card that shows it
     Inbox.cs       to-dos and spending left by another program on the laptop
@@ -227,6 +233,8 @@ Start and the other panels share one hidden window with its own small page, whic
 The dock is a separate window that the program draws itself, so it is there before the page has loaded. The page keeps the list of apps and hands it over with their icons. While the dock is on, the Windows taskbar is hidden, not removed, and its own setting is written down. A second, idle copy of the program waits for the first one to end, and brings the taskbar back if Desk ever crashes.
 
 The notch is drawn the same way, with no page behind it, so it is there before the browser has started. It keeps the last plan the page sent, and asks Windows for the current track a few seconds later. Its size follows a spring, worked out in steps of 1/240 of a second, so it moves the same at any refresh rate. Sound levels are read only while a tab that shows them is open. What was copied is kept in memory, is gone when Desk closes, and never includes what a password manager marks as private.
+
+A recording runs as a second copy of the program. The pictures stay on the graphics chip until they are coded, sound that is missing while the laptop is quiet is filled with silence so the two stay together, and the recorder ends by itself if Desk does. Claude's state comes from the files Claude Code writes for each session: Desk reads only what was added since the last look, and keeps the kind of the last line, the session's name and its folder. A Discord call is noticed because Windows notes which apps are using the microphone. None of the three needs an account, a key or a change in the other program.
 
 Settings and events are stored in `%LOCALAPPDATA%\Desk`.
 
@@ -275,6 +283,10 @@ There is no automated test suite. Each change was checked in the running program
 - Apps pinned in Windows' Start are copied once. After that Desk keeps its own list.
 - The dock cannot be reached with the keyboard, and shows no unread counts. An app that wants attention gets an amber mark.
 - The notch cannot be reached with the keyboard. Its shelf takes files and folders, but not pictures dragged straight from a web page.
+- A recording has the laptop's sound but not the microphone, and covers the main screen only.
+- The Discord tab can't tell which channel a call is in or who is talking: Discord gives that only to apps it has approved. Muting yourself there turns off the microphone for every app, and Discord's own mute button doesn't show it.
+- Claude waiting for permission to run something looks the same as Claude working, so only its questions and plans count as waiting. The files it is read from have no promised format, so an update could break it.
+- Words of songs come from LRCLIB, which is told the song and artist while they are turned on. Not every song has them.
 - One screen only; a second monitor keeps the normal desktop.
 - Wallpaper cut-outs are made by colour and brightness, so fine branches can look slightly rough.
 - Google has no official way to read a shared album, so that part reads the public album page and could stop working if Google changes it. Long albums may show only their first few hundred pictures.

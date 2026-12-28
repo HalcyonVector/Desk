@@ -22,7 +22,7 @@ class DayPage : NotchPage
         this.act = act;
     }
 
-    public override string Title { get { return DateTime.Now.ToString("dddd d MMMM", English); } }
+    public override string Title { get { return DateTime.Now.ToString("ddd d MMMM", English); } }
     public override string Glyph { get { return "\uE787"; } }
     public override float Height { get { return 214; } }
 

@@ -4,11 +4,12 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.Globalization;
 
-class NotchPages : IDisposable
+partial class NotchPages : IDisposable
 {
-    public const int Count = 5;
+    public const int Count = 8;
     public const float Tallest = 352; // sound, with every row it can have
-    const float FirstTab = 192, TabStep = 36, Slide = 14; // how far a page slides in from the side
+    const float FirstTab = 178, TabStep = 31, TabSize = 29, Slide = 14; // how far a page slides in from the side
+    const int DiscordTab = 5, RecordTab = 6;
     static readonly RectangleF Settings = new RectangleF(508, 10, 30, 28);
 
     public readonly MusicPage Music;
@@ -17,19 +18,25 @@ class NotchPages : IDisposable
     public Action Changed = delegate { }, StepAside = delegate { };
     readonly NotchSound sound = new NotchSound();
     readonly NotchClipboard clipboard;
+    readonly RecorderLink recorder;
+    readonly DiscordCall call = new DiscordCall();
+    readonly ClaudeWatch claude = new ClaudeWatch();
     readonly NotchPage[] pages;
     readonly NotchNews news;
     readonly NotchActions act;
     int current = -1, before;
 
-    public NotchPages(IntPtr window, NotchActions act, NotchNews news)
+    public NotchPages(System.Windows.Forms.Form window, NotchActions act, NotchNews news)
     {
         this.act = act;
         this.news = news;
-        clipboard = new NotchClipboard(window);
+        clipboard = new NotchClipboard(window.Handle);
+        recorder = new RecorderLink(window) { Saved = VideoSaved };
+        claude.Wants = ClaudeWants;
         Action aside = delegate { StepAside(); };
         Action changed = delegate { Changed(); };
-        Music = new MusicPage(news, sound);
+        var lyrics = new Lyrics();
+        Music = new MusicPage(news, sound, lyrics);
         Shelf = new ShelfPage(Files, aside);
         var day = new DayPage(news, new NotchActions
         {
@@ -40,9 +47,13 @@ class NotchPages : IDisposable
                 act.OpenCalendar();
             },
         });
-        pages = new NotchPage[] { Music, day, new MixerPage(sound), Shelf, new ClipboardPage(clipboard, aside) };
+        pages = new NotchPage[]
+        {
+            Music, day, new MixerPage(sound), Shelf, new ClipboardPage(clipboard, aside),
+            new DiscordPage(call, sound, OpenDiscord), new RecordPage(recorder, aside), new ClaudePage(claude, OpenClaude),
+        };
         foreach (var page in pages) page.Changed = changed;
-        sound.Changed = Files.Changed = clipboard.Changed = changed;
+        sound.Changed = Files.Changed = clipboard.Changed = lyrics.Changed = recorder.Changed = claude.Changed = changed;
         Files.Remember();
     }
 
@@ -51,9 +62,11 @@ class NotchPages : IDisposable
     public int IndexOf(NotchPage page) { return Array.IndexOf(pages, page); }
     public void SomethingCopied() { clipboard.Look(); }
 
-    // The first time it opens on what is likely wanted, and later on the tab used last.
+    // It opens on what is going on, or else on the tab used last.
     public void Open()
     {
+        if (recorder.Busy) current = RecordTab;
+        else if (call.On) current = DiscordTab;
         if (current < 0) current = news.Track != null ? 0 : 1;
         before = current;
         Page.Opened();
@@ -68,7 +81,7 @@ class NotchPages : IDisposable
         Changed();
     }
 
-    static RectangleF TabArea(int index) { return new RectangleF(FirstTab + index * TabStep, 8, 32, 32); }
+    static RectangleF TabArea(int index) { return new RectangleF(FirstTab + index * TabStep, 9, TabSize, TabSize); }
 
     // What lies on top comes last.
     public NotchButton ButtonAt(PointF place)
@@ -109,9 +122,9 @@ class NotchPages : IDisposable
 
     void DrawTabs(NotchPen pen, NotchMotion motion)
     {
-        pen.Write(Page.Title, pen.Strong, NotchPen.White, 24, 8, 164, 32);
-        var mark = new RectangleF(FirstTab + motion.Tab * TabStep, 8, 32, 32);
-        pen.Fill(mark, 10, NotchPen.Mint);
+        pen.Write(Page.Title, pen.Strong, NotchPen.White, 24, 8, 150, 32);
+        var mark = new RectangleF(FirstTab + motion.Tab * TabStep, 9, TabSize, TabSize);
+        pen.Fill(mark, 9, NotchPen.Mint);
         for (int i = 0; i < Count; i++)
         {
             var area = TabArea(i);
@@ -120,12 +133,13 @@ class NotchPages : IDisposable
             pen.Write(pages[i].Glyph, pen.Glyph, chosen ? NotchPen.Dark : NotchPen.Quiet, area, NotchPen.Middle);
         }
         string time = DateTime.Now.ToString(news.TwentyFour ? "HH:mm" : "h:mm tt", CultureInfo.InvariantCulture);
-        pen.Write(time.ToLowerInvariant(), pen.Strong, NotchPen.White, new RectangleF(400, 8, 100, 32), NotchPen.Right);
+        pen.Write(time.ToLowerInvariant(), pen.Strong, NotchPen.White, new RectangleF(426, 8, 76, 32), NotchPen.Right);
         pen.IconButton(Settings, "\uE713", pen.Glyph, NotchPen.Quiet);
     }
 
     public void Dispose()
     {
+        recorder.Dispose();
         sound.Dispose();
         Files.Dispose();
         clipboard.Dispose();

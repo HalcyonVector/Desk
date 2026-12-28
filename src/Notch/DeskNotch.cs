@@ -54,7 +54,7 @@ partial class DeskForm
 
     void Remind(string title, string note)
     {
-        if (notch != null) notch.Say(title, note, OpenCalendar);
+        if (notch != null) notch.Say(new NotchNotice { Title = title, Note = note, Clicked = OpenCalendar });
         else ReminderCard.Pop(title, note, OpenCalendar);
     }
 }

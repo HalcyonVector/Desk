@@ -40,7 +40,7 @@ class NotchPainter : IDisposable
             using (var rim = new Pen(Color.FromArgb(34, 255, 255, 255))) g.DrawPath(rim, shape);
             g.SetClip(shape); // what it holds appears as it opens
         }
-        if (Begin(motion, NotchFace.Pill, middle)) DrawPill(motion.Width, news);
+        if (Begin(motion, NotchFace.Pill, middle)) DrawPill(motion.Width, news, pages.Badge());
         if (Begin(motion, NotchFace.Track, middle)) DrawTrack(news.Track);
         if (Begin(motion, NotchFace.Notice, middle)) DrawNotice(news, true);
         if (Begin(motion, NotchFace.Waiting, middle)) DrawNotice(news, false);
@@ -70,7 +70,7 @@ class NotchPainter : IDisposable
         return path;
     }
 
-    void DrawPill(float width, NotchNews news)
+    void DrawPill(float width, NotchNews news, NotchBadge badge)
     {
         string time = DateTime.Now.ToString(news.TwentyFour ? "HH:mm" : "h:mm tt", CultureInfo.InvariantCulture);
         pen.Write(time.ToLowerInvariant(), pen.Time, NotchPen.White, new RectangleF(0, 0, width, 32), NotchPen.Middle);
@@ -81,9 +81,10 @@ class NotchPainter : IDisposable
             float share = (float)(news.Track.Position / Math.Max(1, news.Track.Length));
             if (news.Track.Length > 0) pen.Ring(new RectangleF(width - 28, 8, 16, 16), share, 2.5f);
         }
-        if (!news.TimerRunning) return;
-        var place = new RectangleF(playing ? width - 84 : width - 62, 0, 52, 32);
-        pen.Write(NotchPage.Length(news.TimerEnd - DateTime.Now), pen.Text, NotchPen.Mint, place, NotchPen.Middle);
+        if (badge == null) return;
+        var place = new RectangleF(playing ? width - 94 : width - 68, 0, 58, 32);
+        pen.Write(badge.Words, pen.Text, badge.Color, place, NotchPen.Middle);
+        if (badge.Dot) pen.Fill(new RectangleF(place.X - 6, 12.5f, 8, 8), 4, badge.Color);
     }
 
     void DrawTrack(NotchTrack track)
@@ -101,13 +102,13 @@ class NotchPainter : IDisposable
         var notice = news.Notices[news.Notices.Count - 1];
         if (!full)
         {
-            pen.Write("\uEA8F", pen.Glyph, NotchPen.Mint, new RectangleF(12, 0, 24, 34), NotchPen.Middle);
+            pen.Write(notice.Glyph, pen.Glyph, NotchPen.Mint, new RectangleF(12, 0, 24, 34), NotchPen.Middle);
             pen.Write(notice.Title, pen.Strong, NotchPen.White, 40, 0, 246, 34);
             return;
         }
         var bell = new RectangleF(20, 20, 44, 44);
         pen.Fill(bell, 14, Color.FromArgb(40, NotchPen.Mint));
-        pen.Write("\uEA8F", pen.BigGlyph, NotchPen.Mint, bell, NotchPen.Middle);
+        pen.Write(notice.Glyph, pen.BigGlyph, NotchPen.Mint, bell, NotchPen.Middle);
         pen.IconButton(Dismiss.Area, "\uE8BB", pen.SmallGlyph, NotchPen.Quiet);
         string note = notice.Note.Replace("\n", ", ");
         bool two = note.Length > 0;

@@ -10,28 +10,39 @@ class MusicPage : NotchPage
     static readonly RectangleF Line = new RectangleF(160, 113, 376, 4);
     static readonly RectangleF Back = new RectangleF(156, 138, 36, 36), Toggle = new RectangleF(198, 136, 40, 40);
     static readonly RectangleF Forward = new RectangleF(244, 138, 36, 36);
+    static readonly RectangleF Words = new RectangleF(290, 138, 36, 36);
     static readonly RectangleF Speaker = new RectangleF(348, 141, 30, 30), Loud = new RectangleF(388, 154, 148, 4);
 
     readonly NotchNews news;
     readonly NotchSound sound;
+    readonly Lyrics lyrics;
     public DateTime Touched = DateTime.MinValue; // a player gets a moment before it is asked again
 
-    public MusicPage(NotchNews news, NotchSound sound)
+    public MusicPage(NotchNews news, NotchSound sound, Lyrics lyrics)
     {
+        this.lyrics = lyrics;
         this.news = news;
         this.sound = sound;
     }
 
     public override string Title { get { return "Music"; } }
     public override string Glyph { get { return "\uE8D6"; } }
-    public override float Height { get { return 194; } }
+    public override float Height { get { return Singing ? 288 : 194; } }
+    bool Singing { get { return lyrics.On && Lyrics.IsSong(news.Track); } }
 
-    public override void Opened() { sound.Read(); }
-    public override void EachSecond() { sound.Read(); }
+    public override void Opened()
+    {
+        sound.Read();
+        lyrics.Find(news.Track);
+    }
+
+    public override void EachSecond() { Opened(); }
 
     public override string Moving()
     {
-        return news.Track != null && news.Track.Playing ? Math.Floor(news.Track.Position).ToString() : "";
+        var track = news.Track;
+        if (track == null || !track.Playing) return "";
+        return Math.Floor(track.Position) + (Singing ? " " + lyrics.LineAt(track.Position) : "");
     }
 
     public override void AddButtons(List<NotchButton> all)
@@ -43,6 +54,7 @@ class MusicPage : NotchPage
             Add(all, Toggle, delegate { Press("toggle"); });
             if (track.HasNext) Add(all, Forward, delegate { Press("next"); });
             if (track.CanSeek && track.Length > 0) AddSlider(all, Line, Done(track), Seek);
+            if (Lyrics.IsSong(track)) Add(all, Words, lyrics.Switch);
         }
         var volume = sound.Everything;
         if (volume == null) return;
@@ -77,6 +89,25 @@ class MusicPage : NotchPage
         pen.Fill(Toggle, 20, pen.IsOver(Toggle) ? NotchPen.Mint : NotchPen.White);
         pen.Write(track.Playing ? "\uF8AE" : "\uF5B0", pen.Glyph, NotchPen.Dark, Toggle, NotchPen.Middle);
         if (track.HasNext) pen.IconButton(Forward, "\uF8AD", pen.Glyph, NotchPen.White);
+        if (!Lyrics.IsSong(track)) return;
+        pen.IconButton(Words, "\uE8BD", pen.Glyph, lyrics.On ? NotchPen.Mint : NotchPen.Quiet);
+        if (lyrics.On) DrawWords(pen, track);
+    }
+
+    void DrawWords(NotchPen pen, NotchTrack track)
+    {
+        pen.Fill(new RectangleF(Side, 188, Width - 2 * Side, 1), 0, NotchPen.Soft);
+        var middle = new RectangleF(Side, 218, Width - 2 * Side, 28);
+        if (!lyrics.Any)
+        {
+            string why = lyrics.Looking ? "Looking for the words" : "No timed words for this song";
+            pen.Write(why, pen.Text, NotchPen.Quiet, middle, NotchPen.Middle);
+            return;
+        }
+        int now = lyrics.LineAt(track.Position);
+        pen.Write(lyrics[now - 1], pen.Text, NotchPen.Quiet, new RectangleF(Side, 196, 512, 22), NotchPen.Middle);
+        pen.Write(lyrics[now], pen.Large, NotchPen.Mint, middle, NotchPen.Middle);
+        pen.Write(lyrics[now + 1], pen.Text, NotchPen.Quiet, new RectangleF(Side, 246, 512, 22), NotchPen.Middle);
     }
 
     void DrawVolume(NotchPen pen)

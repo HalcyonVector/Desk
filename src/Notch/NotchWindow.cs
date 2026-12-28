@@ -61,10 +61,11 @@ partial class NotchWindow : Form
         base.OnHandleCreated(e);
         surface = new LayeredSurface(Handle);
         clock = new FrameClock(this, Frame);
-        pages = new NotchPages(Handle, act, news)
+        pages = new NotchPages(this, act, news)
         {
             Changed = delegate { Refresh(true); },
             StepAside = delegate { Close(true); },
+            Say = Say,
         };
         ScreenChanged();
         beat.Start();
@@ -116,7 +117,7 @@ partial class NotchWindow : Form
     float PillExtra()
     {
         bool playing = news.Track != null && news.Track.Playing;
-        return (playing ? 54 : 0) + (news.TimerRunning ? playing ? 72 : 100 : 0);
+        return (playing ? 54 : 0) + (pages.Badge() != null ? playing ? 112 : 132 : 0);
     }
 
     // must: something it shows has changed, so it is drawn again even when nothing moves.
@@ -153,7 +154,8 @@ partial class NotchWindow : Form
         if (closing) return;
         if (open && !menuOpen && ClickedElsewhere()) Close(false);
         if (DateTime.Now > closeAt && !hover) Close(false);
-        news.Notices.RemoveAll(notice => DateTime.Now - notice.Since > NoticeWaits);
+        news.Notices.RemoveAll(notice => DateTime.Now - notice.Since > NoticeWaits || notice.Seen());
+        pages.LookAround();
         var face = Face();
         bool wanted = presence.Wanted(Place, visible, menuOpen || face != NotchFace.Pill && face != NotchFace.Track);
         bool changed = wanted != visible || face != motion.Face;
@@ -180,8 +182,8 @@ partial class NotchWindow : Form
         if (open) return minute + "|" + pages.Page.Moving();
         bool playing = news.Track != null && news.Track.Playing;
         string track = playing ? Math.Floor(news.Track.Position / 5).ToString() : "";
-        string timer = news.TimerRunning ? Math.Ceiling((news.TimerEnd - DateTime.Now).TotalSeconds).ToString() : "";
-        return minute + "|" + timer + "|" + track;
+        var badge = pages.Badge();
+        return minute + "|" + (badge == null ? "" : badge.Words) + "|" + track;
     }
 
     async void ReadTrack()
@@ -209,13 +211,13 @@ partial class NotchWindow : Form
 
     /* ---------- reminders ---------- */
 
-    public void Say(string title, string note, Action clicked)
+    public void Say(NotchNotice notice)
     {
         if (news.Notices.Count >= 4) news.Notices.RemoveAt(0);
-        news.Notices.Add(new NotchNotice { Title = title, Note = note, Clicked = clicked });
-        AccessibleName = title + ". " + note;
+        news.Notices.Add(notice);
+        AccessibleName = notice.Title + ". " + notice.Note;
         AccessibilityNotifyClients(AccessibleEvents.SystemAlert, -1);
-        Program.Log("reminder shown in the notch");
+        Program.Log("message shown in the notch");
         Beat();
         Refresh(true);
     }
