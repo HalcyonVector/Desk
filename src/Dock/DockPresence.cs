@@ -21,12 +21,21 @@ class DockPresence
         return window == IntPtr.Zero || name == "Progman" || name == "WorkerW";
     }
 
-    // Start, search, quick settings and notifications open where the dock is, so it steps aside for them.
-    static bool PanelOpen(Rectangle dock)
+    // Start, quick settings or notifications is open and leaves room for a slim dock below it.
+    public bool Slim { get; private set; }
+
+    public static bool PanelInFront()
     {
         var window = AppWindows.InFront();
-        if (Array.IndexOf(Panels, Native.ClassOf(window)) < 0 || AppWindows.IsCloaked(window)) return false;
-        return AppWindows.Bounds(window).IntersectsWith(dock);
+        return Array.IndexOf(Panels, Native.ClassOf(window)) >= 0 && !AppWindows.IsCloaked(window);
+    }
+
+    // Where one of Windows' own panels is, when it would touch the dock.
+    static Rectangle PanelOver(Rectangle dock)
+    {
+        if (!PanelInFront()) return Rectangle.Empty;
+        var panel = AppWindows.Bounds(AppWindows.InFront());
+        return panel.IntersectsWith(dock) ? panel : Rectangle.Empty;
     }
 
     // An app was chosen: make way for it at once.
@@ -36,10 +45,17 @@ class DockPresence
         called = false;
     }
 
-    public bool Wanted(IntPtr active, Rectangle dock, bool shown)
+    public bool Wanted(IntPtr active, Rectangle dock, bool shown, float slimRoom)
     {
         var screen = Screen.PrimaryScreen.Bounds;
-        if (FillsScreen(active, screen) || PanelOpen(dock)) return called = false;
+        Slim = false;
+        if (FillsScreen(active, screen)) return called = false;
+        var panel = PanelOver(dock);
+        if (!panel.IsEmpty)
+        {
+            called = false;
+            return Slim = panel.Bottom <= screen.Bottom - (int)slimRoom; // full-screen search leaves none
+        }
         bool room = IsDesktop(active) || Native.IsIconic(active) || !AppWindows.Bounds(active).IntersectsWith(dock);
         var pointer = Cursor.Position;
         bool over = dock.Contains(pointer) || pointer.X >= dock.Left && pointer.X < dock.Right && pointer.Y >= dock.Top;

@@ -133,7 +133,7 @@ static class WindowsTaskbar
 
 static class Keys
 {
-    public const byte Windows = 0x5B;
+    public const byte Windows = 0x5B, Escape = 0x1B;
 
     // Presses a shortcut such as Windows+A. A second key of 0 presses the first one alone.
     public static void Press(byte held, byte key)

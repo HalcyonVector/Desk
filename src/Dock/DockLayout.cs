@@ -17,6 +17,9 @@ class DockSlot
 class DockLayout
 {
     public const float BarHeight = 60, BottomGap = 10, TipRoom = 46;
+    // Windows keeps 48 free under Start, so the slim dock fits there with a little air around it.
+    public const float SlimRoom = 48;
+    const float SlimBar = 42, SlimGap = 2, SlimIcon = 31;
     const float LargestIcon = 44, SmallestIcon = 26, Gap = 7, Edge = 9;
 
     public readonly List<DockSlot> Slots = new List<DockSlot>();
@@ -70,6 +73,16 @@ class DockLayout
         float room = (screenWidth - clockWidth) / scale - others;
         return Math.Max(SmallestIcon, Math.Min(LargestIcon, room / Math.Max(1, count) - Gap));
     }
+
+    // slim: 0 for the usual dock, 1 for the one under Start, and anything between while it changes.
+    public RectangleF BarWhen(float slim)
+    {
+        float bottom = Bar.Bottom + (Height - SlimGap * Scale - Bar.Bottom) * slim;
+        float tall = Bar.Height + (SlimBar * Scale - Bar.Height) * slim;
+        return new RectangleF(Bar.X, bottom - tall, Bar.Width, tall);
+    }
+
+    public float IconWhen(float slim) { return Icon + (Math.Min(Icon, SlimIcon * Scale) - Icon) * slim; }
 
     public int Px(float size) { return (int)Math.Round(size * Scale); }
 
