@@ -91,7 +91,7 @@ edit('js/app.js', [
   [/import .*updater\.js';\n/, ''],
   [
     'import { pictureColors,',
-    "import { startSame, laptopFor, startLaptop, laptopIcon, isLaptop, aboutRow, laptopSettings, firstApps } from './laptop.js';\nimport { pictureColors,",
+    "import { startSame, laptopFor, startLaptop, laptopIcon, isLightTile, isLaptop, aboutRow, laptopSettings, firstApps } from './laptop.js';\nimport { pictureColors,",
   ],
   ["    document.title = 'New Tab';\n", ''],
   [" || !$('#engineOverlay').hidden) return;\n  if (e.target", ') return;\n  if (e.target'],
@@ -870,7 +870,7 @@ const places = startPlaces({
   ],
   [
     '  for (const app of apps) if (needsIcon(app)) queueIcon(app);\n}',
-    '  for (const app of apps) if (needsIcon(app)) queueIcon(app);\n  deskDock.update();\n}',
+    "  for (const app of apps) if (needsIcon(app)) queueIcon(app);\n  for (const app of apps) darken(app);\n  deskDock.update();\n}\n\n// Once for each laptop app: draws the light tile it was saved with again, as a dark one.\nasync function darken(app) {\n  const tile = iconCache.get(app.id);\n  if (!tile || !isLaptop(app) || app.icon?.source !== 'custom' || app.icon.pv >= ICON_PIPELINE) return;\n  app.icon.pv = ICON_PIPELINE;\n  if (await isLightTile(tile)) queueIcon(app);\n  else save();\n}",
   ],
   [
     '.forEach((old) => old.replaceWith(tileFor(app)));',
@@ -928,4 +928,12 @@ let clockShown = false;
 `,
   ],
   ["window.desk.send('ready')));\n}", "window.desk.send('ready')));\n  beginInbox();\n}"],
+]);
+// Dark tiles behind website icons too. A black logo keeps its white one, or it would disappear.
+edit('js/icons.js', [
+  ['export const ICON_PIPELINE = 4;', 'export const ICON_PIPELINE = 5;'],
+  [
+    / {6}const tint = [\s\S]*?colourful logo → soft tinted white\n/,
+    "      top = '#2d353a'; bottom = '#252b30';             // colourful logo → dark tile\n",
+  ],
 ]);

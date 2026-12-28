@@ -22,7 +22,7 @@ const SIZE = 256;
 const hasChrome = typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.getURL;
 
 // Bump when the lookup order changes so older cached icons get re-checked.
-export const ICON_PIPELINE = 4;
+export const ICON_PIPELINE = 5;
 
 export const SOURCE_LABEL = {
   brandfetch: 'Brandfetch',
@@ -303,9 +303,7 @@ export function renderTile(img, kind = 'site', { keep = false } = {}) {
     if (info.lum > 0.72) {
       top = '#2b2f36'; bottom = '#16181c';             // light logo → dark tile
     } else if (info.sat > 0.35) {
-      const tint = (v, k) => Math.round(v + (255 - v) * k);
-      top = `rgb(${tint(r, 0.93)},${tint(gg, 0.93)},${tint(b, 0.93)})`;
-      bottom = `rgb(${tint(r, 0.86)},${tint(gg, 0.86)},${tint(b, 0.86)})`; // colourful logo → soft tinted white
+      top = '#2d353a'; bottom = '#252b30';             // colourful logo → dark tile
     } else {
       top = '#ffffff'; bottom = '#eceef1';             // dark/mono logo → white tile
     }

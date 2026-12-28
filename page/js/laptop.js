@@ -164,7 +164,7 @@ function draw(bmp, last = false) {
   const g = c.getContext('2d', { willReadFrequently: true });
   g.drawImage(bmp, 0, 0, size, size);
   const d = g.getImageData(0, 0, size, size).data;
-  let light = 0,
+  let seen = 0,
     n = 0,
     x0 = size,
     y0 = size,
@@ -178,13 +178,13 @@ function draw(bmp, last = false) {
     x1 = Math.max(x1, x);
     y0 = Math.min(y0, y);
     y1 = Math.max(y1, y);
-    light += (d[i - 3] * 0.21 + d[i - 2] * 0.72 + d[i - 1] * 0.07) / 255;
+    if (Math.max(d[i - 3], d[i - 2], d[i - 1]) > 0.3 * 255) seen++;
     n++;
   }
   if (!n) throw new Error('blank icon');
   // Windows pads old, small icons into a mostly empty square: use the small version instead.
   if (!last && n / (size * size) < 0.12) return null;
-  g.fillStyle = light / n > 0.8 ? '#23292d' : '#f3f1ec';
+  g.fillStyle = seen > n * 0.08 ? '#293035' : '#f3f1ec'; // a black logo wouldn't show on the dark tile
   g.fillRect(0, 0, size, size);
   const w = x1 - x0 + 1,
     h = y1 - y0 + 1,
@@ -202,6 +202,14 @@ function draw(bmp, last = false) {
     h * s,
   );
   return c.toDataURL('image/png');
+}
+// Tiles drawn before they were dark are light in the corner. A picture you chose yourself isn't exactly that shade.
+export async function isLightTile(dataUrl) {
+  const c = document.createElement('canvas');
+  c.width = c.height = 1;
+  const g = c.getContext('2d');
+  g.drawImage(await createImageBitmap(await (await fetch(dataUrl)).blob()), 0, 0);
+  return [...g.getImageData(0, 0, 1, 1).data.slice(0, 3)].join() === '243,241,236';
 }
 export async function laptopIcon(app) {
   return { kind: 'data', source: 'custom', dataUrl: await iconFor(idOf(app.url)).catch(() => letterTile(app.name)) };

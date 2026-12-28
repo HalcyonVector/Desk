@@ -12,7 +12,7 @@ import { createSearch, ENGINES } from './search.js';
 import { flip, exit, measure, play, reducedMotion } from './motion.js';
 import { openNotes, NOTES_ICON } from './notes.js';
 import { setClock24 } from './timefmt.js';
-import { startSame, laptopFor, startLaptop, laptopIcon, isLaptop, aboutRow, laptopSettings, firstApps } from './laptop.js';
+import { startSame, laptopFor, startLaptop, laptopIcon, isLightTile, isLaptop, aboutRow, laptopSettings, firstApps } from './laptop.js';
 import { renderChooser } from './chooser.js';
 import { startPlaces, kmBetween } from './places.js';
 import { useHolidays } from './classes.js';
@@ -755,7 +755,17 @@ async function renderDock() {
     play(before, tiles(), { key: tileKey });
   }
   for (const app of apps) if (needsIcon(app)) queueIcon(app);
+  for (const app of apps) darken(app);
   deskDock.update();
+}
+
+// Once for each laptop app: draws the light tile it was saved with again, as a dark one.
+async function darken(app) {
+  const tile = iconCache.get(app.id);
+  if (!tile || !isLaptop(app) || app.icon?.source !== 'custom' || app.icon.pv >= ICON_PIPELINE) return;
+  app.icon.pv = ICON_PIPELINE;
+  if (await isLightTile(tile)) queueIcon(app);
+  else save();
 }
 
 function refreshTile(app) {
