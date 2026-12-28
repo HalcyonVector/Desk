@@ -6,8 +6,8 @@ using System.IO;
 
 class DiscordPage : NotchPage
 {
-    static readonly RectangleF Me = new RectangleF(24, 116, 164, 40), Them = new RectangleF(198, 116, 164, 40);
-    static readonly RectangleF AppInCall = new RectangleF(372, 116, 164, 40), Loud = new RectangleF(112, 178, 356, 4);
+    static readonly RectangleF Me = new RectangleF(290, 66, 56, 56), Them = new RectangleF(376, 66, 56, 56);
+    static readonly RectangleF App = new RectangleF(462, 66, 56, 56), Loud = new RectangleF(92, 183, 380, 5);
 
     readonly DiscordCall call;
     readonly NotchSound sound;
@@ -22,13 +22,12 @@ class DiscordPage : NotchPage
 
     public override string Title { get { return "Discord"; } }
     public override string Glyph { get { return "\uE95B"; } }
-    public override float Height { get { return call.On && Others != null ? 204 : 174; } }
+    public override float Height { get { return call.On && Others != null ? 212 : 172; } }
+    public override Color Accent { get { return Color.FromArgb(150, 160, 255); } }
 
     public override void Opened() { sound.Read(); }
     public override void EachSecond() { sound.Read(); }
     public override string Moving() { return call.On ? ((int)(DateTime.Now - call.Since).TotalSeconds).ToString() : ""; }
-
-    RectangleF App { get { return call.On ? AppInCall : Me; } }
 
     // Discord's own sound, which is what the others say.
     SoundLevel Others
@@ -53,28 +52,29 @@ class DiscordPage : NotchPage
 
     public override void Draw(NotchPen pen)
     {
-        string first = call.On ? "In a call" : "Not in a call";
-        string second = call.On ? Length(DateTime.Now - call.Since) : "Its time and controls show here once you join one";
-        pen.Write(first, pen.Large, NotchPen.White, 24, 56, 512, 28);
-        pen.Write(second, pen.Text, call.On ? NotchPen.Mint : NotchPen.Quiet, 24, 84, 512, 20);
-        if (call.Program.Length > 0) DrawSwitch(pen, App, "\uE8A7", "Open Discord", false);
-        if (!call.On) return;
+        if (call.Program.Length > 0) pen.RoundButton(App, "\uE8A7", "Open", NotchPen.Soft, NotchPen.White);
+        if (!call.On)
+        {
+            string later = "Join one, and its time and buttons show here";
+            pen.Write("Not in a call", pen.Large, NotchPen.White, 24, 70, 420, 28);
+            pen.Write(later, pen.Text, NotchPen.Quiet, 24, 98, 420, 20);
+            return;
+        }
+        pen.Write("In a call", pen.Strong, pen.Accent, 24, 60, 240, 22);
+        pen.Write(Length(DateTime.Now - call.Since), pen.Huge, NotchPen.White, 18, 78, 262, 72);
         SoundLevel me = sound.Microphone, them = Others;
-        string mine = me != null && me.Muted ? "You are muted" : "Mute me";
+        string mine = me != null && me.Muted ? "You're muted" : "Mute me";
         if (me != null) DrawSwitch(pen, Me, me.Muted ? "\uF781" : "\uE720", mine, me.Muted);
         if (them == null) return;
-        DrawSwitch(pen, Them, MixerPage.SpeakerGlyph(them), them.Muted ? "Others are silent" : "Silence others", them.Muted);
-        pen.Write("Others", pen.Text, NotchPen.Quiet, 24, 168, 80, 24);
-        pen.Slider(Loud, them.Level, them.Muted ? NotchPen.Quiet : NotchPen.Mint, OverSlider(pen, Loud));
+        DrawSwitch(pen, Them, MixerPage.SpeakerGlyph(them), them.Muted ? "Silenced" : "Silence them", them.Muted);
+        pen.Write("Others", pen.Text, NotchPen.Quiet, 24, 173, 64, 24);
+        pen.Slider(Loud, them.Level, them.Muted ? NotchPen.Quiet : pen.Accent, OverSlider(pen, Loud));
         string level = Math.Round(them.Level * 100) + "%";
-        pen.Write(level, pen.Small, NotchPen.Quiet, new RectangleF(476, 168, 60, 24), NotchPen.Right);
+        pen.Write(level, pen.Small, NotchPen.Quiet, new RectangleF(476, 173, 60, 24), NotchPen.Right);
     }
 
-    static void DrawSwitch(NotchPen pen, RectangleF area, string glyph, string words, bool on)
+    static void DrawSwitch(NotchPen pen, RectangleF area, string glyph, string words, bool off)
     {
-        var color = on ? NotchPen.Red : NotchPen.White;
-        pen.Fill(area, 11, pen.IsOver(area) ? NotchPen.Soft : NotchPen.Faint);
-        pen.Write(glyph, pen.Glyph, color, new RectangleF(area.X + 8, area.Y, 30, area.Height), NotchPen.Middle);
-        pen.Write(words, pen.Text, color, area.X + 40, area.Y, area.Width - 46, area.Height);
+        pen.RoundButton(area, glyph, words, off ? NotchPen.Red : pen.Accent, NotchPen.Dark);
     }
 }

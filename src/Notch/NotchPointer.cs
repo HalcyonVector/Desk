@@ -83,8 +83,7 @@ partial class NotchWindow
 
     void Slide(NotchButton slider)
     {
-        float share = (OnNotch().X - slider.Rail.X) / slider.Rail.Width;
-        slider.Slide(Math.Max(0, Math.Min(1, share)));
+        slider.Slide(slider.ShareAt(OnNotch()));
     }
 
     protected override void OnMouseWheel(MouseEventArgs e)

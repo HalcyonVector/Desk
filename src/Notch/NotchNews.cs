@@ -31,6 +31,18 @@ class NotchTrack
     public double Length, At;
     public DateTime ReadAt;
     public Bitmap Cover;
+    public bool IsIcon; // the player shares no cover, so it is the app's icon
+    Color colour;
+
+    public Color Colour
+    {
+        get
+        {
+            if (Cover == null) return NotchPen.Mint;
+            if (colour.IsEmpty) colour = NotchLight.ColourOf(Cover);
+            return colour;
+        }
+    }
 
     public double Position
     {
@@ -105,7 +117,11 @@ class NotchNews : IDisposable
             Length = Convert.ToDouble(now["length"]), At = Convert.ToDouble(now["at"]), ReadAt = DateTime.Now,
         };
         bool same = Track != null && Track.Key == next.Key;
-        if (same) next.Cover = Track.Cover;
+        if (same)
+        {
+            next.Cover = Track.Cover;
+            next.IsIcon = Track.IsIcon;
+        }
         else
         {
             Forget();
@@ -120,9 +136,10 @@ class NotchNews : IDisposable
     {
         var track = Track;
         if (track == null || track.Cover != null || !Apps.Valid(track.App)) return false;
-        var png = await DeskForm.Sta(delegate { return Apps.Icon(track.App, 96); });
+        var png = await DeskForm.Sta(delegate { return Apps.Icon(track.App, 256); });
         if (png == null || track != Track && (Track == null || Track.Key != track.Key)) return false;
         Track.Cover = Picture(png);
+        Track.IsIcon = true;
         return true;
     }
 
@@ -134,7 +151,7 @@ class NotchNews : IDisposable
     static Bitmap Picture(byte[] bytes)
     {
         using (var stream = new MemoryStream(bytes))
-        using (var whole = Image.FromStream(stream)) return new Bitmap(whole, 192, 192);
+        using (var whole = Image.FromStream(stream)) return new Bitmap(whole, 320, 320);
     }
 
     void Forget()

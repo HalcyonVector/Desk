@@ -7,8 +7,8 @@ using System.IO;
 
 class RecordPage : NotchPage
 {
-    static readonly RectangleF Round = new RectangleF(24, 64, 72, 72);
-    static readonly RectangleF Last = new RectangleF(24, 156, 400, 40), Folder = new RectangleF(434, 156, 102, 40);
+    static readonly RectangleF Finder = new RectangleF(24, 60, 208, 117), Round = new RectangleF(100, 90, 56, 56);
+    static readonly RectangleF Last = new RectangleF(256, 141, 232, 36), Folder = new RectangleF(496, 141, 40, 36);
 
     readonly RecorderLink recorder;
     readonly Action stepAside;
@@ -21,7 +21,8 @@ class RecordPage : NotchPage
 
     public override string Title { get { return "Record"; } }
     public override string Glyph { get { return "\uE7C8"; } }
-    public override float Height { get { return HasLast ? 214 : 156; } }
+    public override float Height { get { return 200; } }
+    public override Color Accent { get { return NotchPen.Red; } }
 
     public override string Moving()
     {
@@ -66,22 +67,43 @@ class RecordPage : NotchPage
 
     public override void Draw(NotchPen pen)
     {
-        pen.Fill(Round, 36, pen.IsOver(Round) ? NotchPen.Soft : NotchPen.Faint);
-        var mark = recorder.Busy ? RectangleF.Inflate(Round, -24, -24) : RectangleF.Inflate(Round, -18, -18);
-        pen.Fill(mark, recorder.Busy ? 6 : 18, NotchPen.Red);
-        string first = "Record the screen", second = "The whole main screen, with what the laptop is playing";
+        DrawFinder(pen);
         if (recorder.Running)
         {
-            first = Length(DateTime.Now - recorder.Since);
-            second = "Recording. Click to stop";
+            pen.Write("Recording", pen.Strong, pen.Accent, 256, 60, 280, 22);
+            pen.Write(Length(DateTime.Now - recorder.Since), pen.Huge, NotchPen.White, 250, 78, 286, 72);
+            return;
         }
-        else if (recorder.Busy) first = "One moment";
-        pen.Write(first, pen.Large, NotchPen.White, 116, 70, 420, 28);
-        pen.Write(second, pen.Text, NotchPen.Quiet, 116, 98, 420, 20);
+        string first = recorder.Busy ? "One moment" : "Record the screen";
+        pen.Write(first, pen.Large, NotchPen.White, 256, 58, 280, 28);
+        var second = new RectangleF(256, 88, 280, 42);
+        string what = "The whole main screen, with what the laptop is playing";
+        pen.Write(what, pen.Text, NotchPen.Quiet, second, NotchPen.Paragraph);
         if (!HasLast) return;
-        pen.Fill(Last, 11, pen.IsOver(Last) ? NotchPen.Soft : NotchPen.Faint);
-        pen.Write("\uE714", pen.Glyph, NotchPen.White, new RectangleF(32, 156, 32, 40), NotchPen.Middle);
-        pen.Write(Path.GetFileName(recorder.LastFile), pen.Text, NotchPen.White, 70, 156, 344, 40);
-        pen.Chip(Folder, "Show folder", false);
+        pen.Fill(Last, 9, pen.IsOver(Last) ? NotchPen.Soft : NotchPen.Faint);
+        pen.Write("\uE714", pen.Glyph, pen.Accent, new RectangleF(262, 141, 30, 36), NotchPen.Middle);
+        pen.Write(Path.GetFileNameWithoutExtension(recorder.LastFile), pen.Small, NotchPen.White, 296, 141, 186, 36);
+        pen.Fill(Folder, 9, pen.IsOver(Folder) ? NotchPen.Soft : NotchPen.Faint);
+        pen.Write("\uE838", pen.Glyph, NotchPen.White, Folder, NotchPen.Middle);
+    }
+
+    // The screen as a camera sees it, with the button in the middle.
+    void DrawFinder(NotchPen pen)
+    {
+        if (pen.Desktop != null) pen.Picture(pen.Desktop, Finder, 8);
+        else pen.Fill(Finder, 8, NotchPen.Soft);
+        var frame = RectangleF.Inflate(Finder, -10, -10);
+        foreach (float x in new[] { frame.X, frame.Right })
+            foreach (float y in new[] { frame.Y, frame.Bottom }) DrawCorner(pen, x, y, x == frame.X, y == frame.Y);
+        pen.Fill(Round, 28, pen.IsOver(Round) ? NotchPen.White : Color.FromArgb(225, 255, 255, 255));
+        var mark = RectangleF.Inflate(Round, recorder.Busy ? -18 : -7, recorder.Busy ? -18 : -7);
+        pen.Fill(mark, recorder.Busy ? 5 : 21, Color.FromArgb(232, 66, 58));
+    }
+
+    static void DrawCorner(NotchPen pen, float x, float y, bool left, bool top)
+    {
+        const float Long = 16, Thick = 2;
+        pen.Fill(new RectangleF(left ? x : x - Long, top ? y : y - Thick, Long, Thick), 0, NotchPen.White);
+        pen.Fill(new RectangleF(left ? x : x - Thick, top ? y : y - Long, Thick, Long), 0, NotchPen.White);
     }
 }

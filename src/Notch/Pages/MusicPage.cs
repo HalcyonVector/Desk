@@ -1,4 +1,4 @@
-// What is playing, with its cover, its buttons and the volume.
+// What is playing, lit by its cover, with its buttons, the volume and the words.
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -6,12 +6,9 @@ using System.Globalization;
 
 class MusicPage : NotchPage
 {
-    static readonly RectangleF Picture = new RectangleF(24, 58, 116, 116);
-    static readonly RectangleF Line = new RectangleF(160, 113, 376, 4);
-    static readonly RectangleF Back = new RectangleF(156, 138, 36, 36), Toggle = new RectangleF(198, 136, 40, 40);
-    static readonly RectangleF Forward = new RectangleF(244, 138, 36, 36);
-    static readonly RectangleF Words = new RectangleF(290, 138, 36, 36);
-    static readonly RectangleF Speaker = new RectangleF(348, 141, 30, 30), Loud = new RectangleF(388, 154, 148, 4);
+    const float Column = 222, ColumnWidth = 314, Bottom = 216;
+    static readonly RectangleF Line = new RectangleF(Column, 132, ColumnWidth, 5);
+    static readonly RectangleF Speaker = new RectangleF(400, 163, 30, 30), Loud = new RectangleF(438, 176, 98, 5);
 
     readonly NotchNews news;
     readonly NotchSound sound;
@@ -27,7 +24,8 @@ class MusicPage : NotchPage
 
     public override string Title { get { return "Music"; } }
     public override string Glyph { get { return "\uE8D6"; } }
-    public override float Height { get { return Singing ? 288 : 194; } }
+    public override float Height { get { return Singing ? 306 : Bottom; } }
+    public override Color Accent { get { return news.Track == null ? NotchPen.Mint : news.Track.Colour; } }
     bool Singing { get { return lyrics.On && Lyrics.IsSong(news.Track); } }
 
     public override void Opened()
@@ -45,16 +43,27 @@ class MusicPage : NotchPage
         return Math.Floor(track.Position) + (Singing ? " " + lyrics.LineAt(track.Position) : "");
     }
 
+    // Players without a next or previous track leave no gap for it.
+    float ToggleLeft(NotchTrack track) { return Column + (track.HasPrevious ? 42 : 0); }
+    RectangleF Back { get { return new RectangleF(Column - 4, 160, 36, 36); } }
+    RectangleF Toggle(NotchTrack track) { return new RectangleF(ToggleLeft(track), 156, 44, 44); }
+    RectangleF Forward(NotchTrack track) { return new RectangleF(ToggleLeft(track) + 50, 160, 36, 36); }
+
+    RectangleF Words(NotchTrack track)
+    {
+        return new RectangleF(ToggleLeft(track) + (track.HasNext ? 90 : 52), 160, 36, 36);
+    }
+
     public override void AddButtons(List<NotchButton> all)
     {
         var track = news.Track;
         if (track != null)
         {
             if (track.HasPrevious) Add(all, Back, delegate { Press("prev"); });
-            Add(all, Toggle, delegate { Press("toggle"); });
-            if (track.HasNext) Add(all, Forward, delegate { Press("next"); });
+            Add(all, Toggle(track), delegate { Press("toggle"); });
+            if (track.HasNext) Add(all, Forward(track), delegate { Press("next"); });
             if (track.CanSeek && track.Length > 0) AddSlider(all, Line, Done(track), Seek);
-            if (Lyrics.IsSong(track)) Add(all, Words, lyrics.Switch);
+            if (Lyrics.IsSong(track)) Add(all, Words(track), lyrics.Switch);
         }
         var volume = sound.Everything;
         if (volume == null) return;
@@ -67,37 +76,47 @@ class MusicPage : NotchPage
     public override void Draw(NotchPen pen)
     {
         var track = news.Track;
-        pen.Cover(track, Picture, 16);
         DrawVolume(pen);
+        if (track == null || track.Cover == null)
+            pen.Write("\uE8D6", pen.HugeGlyph, NotchPen.Faded, new RectangleF(24, 60, 168, 132), NotchPen.Middle);
         if (track == null)
         {
-            pen.Write("Nothing is playing", pen.Large, NotchPen.White, 160, 62, 376, 28);
-            pen.Write("Music and videos from any app show here", pen.Text, NotchPen.Quiet, 160, 90, 376, 20);
+            pen.Write("Nothing is playing", pen.Large, NotchPen.White, Column, 72, ColumnWidth, 28);
+            pen.Write("Music and videos from any app show here", pen.Text, NotchPen.Quiet, Column, 100, ColumnWidth, 20);
             return;
         }
-        pen.Write(track.Title, pen.Large, NotchPen.White, 160, 56, 376, 28);
-        pen.Write(track.Artist, pen.Text, NotchPen.Quiet, 160, 82, 376, 20);
-        if (track.Length > 0)
-        {
-            pen.Slider(Line, Done(track), NotchPen.White, OverSlider(pen, Line));
-            string at = Length(TimeSpan.FromSeconds(track.Position));
-            string whole = Length(TimeSpan.FromSeconds(track.Length));
-            pen.Write(at, pen.Small, NotchPen.Quiet, 160, 119, 80, 18);
-            pen.Write(whole, pen.Small, NotchPen.Quiet, new RectangleF(456, 119, 80, 18), NotchPen.Right);
-        }
+        bool artist = track.Artist.Length > 0;
+        var title = new RectangleF(Column, 50, ColumnWidth, artist ? 52 : 74);
+        pen.Write(track.Title, pen.Large, NotchPen.White, title, artist ? NotchPen.LastLines : NotchPen.Paragraph);
+        pen.Write(track.Artist, pen.Text, NotchPen.Quiet, Column, 102, ColumnWidth, 20);
+        if (track.Length > 0) DrawLine(pen, track);
+        DrawButtons(pen, track);
+        if (Singing) DrawWords(pen, track);
+    }
+
+    static void DrawLine(NotchPen pen, NotchTrack track)
+    {
+        pen.Slider(Line, Done(track), pen.Accent, OverSlider(pen, Line));
+        string at = Length(TimeSpan.FromSeconds(track.Position));
+        string whole = Length(TimeSpan.FromSeconds(track.Length));
+        pen.Write(at, pen.Small, NotchPen.Quiet, Column, 138, 80, 18);
+        pen.Write(whole, pen.Small, NotchPen.Quiet, new RectangleF(456, 138, 80, 18), NotchPen.Right);
+    }
+
+    void DrawButtons(NotchPen pen, NotchTrack track)
+    {
+        var toggle = Toggle(track);
         if (track.HasPrevious) pen.IconButton(Back, "\uF8AC", pen.Glyph, NotchPen.White);
-        pen.Fill(Toggle, 20, pen.IsOver(Toggle) ? NotchPen.Mint : NotchPen.White);
-        pen.Write(track.Playing ? "\uF8AE" : "\uF5B0", pen.Glyph, NotchPen.Dark, Toggle, NotchPen.Middle);
-        if (track.HasNext) pen.IconButton(Forward, "\uF8AD", pen.Glyph, NotchPen.White);
+        pen.Fill(toggle, 22, pen.IsOver(toggle) ? NotchPen.White : pen.Accent);
+        pen.Write(track.Playing ? "\uF8AE" : "\uF5B0", pen.Glyph, NotchPen.Dark, toggle, NotchPen.Middle);
+        if (track.HasNext) pen.IconButton(Forward(track), "\uF8AD", pen.Glyph, NotchPen.White);
         if (!Lyrics.IsSong(track)) return;
-        pen.IconButton(Words, "\uE8BD", pen.Glyph, lyrics.On ? NotchPen.Mint : NotchPen.Quiet);
-        if (lyrics.On) DrawWords(pen, track);
+        pen.IconButton(Words(track), "\uE8BD", pen.Glyph, lyrics.On ? pen.Accent : NotchPen.Quiet);
     }
 
     void DrawWords(NotchPen pen, NotchTrack track)
     {
-        pen.Fill(new RectangleF(Side, 188, Width - 2 * Side, 1), 0, NotchPen.Soft);
-        var middle = new RectangleF(Side, 218, Width - 2 * Side, 28);
+        var middle = new RectangleF(Side, 234, Width - 2 * Side, 32);
         if (!lyrics.Any)
         {
             string why = lyrics.Looking ? "Looking for the words" : "No timed words for this song";
@@ -105,9 +124,9 @@ class MusicPage : NotchPage
             return;
         }
         int now = lyrics.LineAt(track.Position);
-        pen.Write(lyrics[now - 1], pen.Text, NotchPen.Quiet, new RectangleF(Side, 196, 512, 22), NotchPen.Middle);
-        pen.Write(lyrics[now], pen.Large, NotchPen.Mint, middle, NotchPen.Middle);
-        pen.Write(lyrics[now + 1], pen.Text, NotchPen.Quiet, new RectangleF(Side, 246, 512, 22), NotchPen.Middle);
+        pen.Write(lyrics[now - 1], pen.Text, NotchPen.Faded, new RectangleF(Side, 212, 512, 22), NotchPen.Middle);
+        pen.Write(lyrics[now], pen.Large, NotchPen.White, middle, NotchPen.Middle);
+        pen.Write(lyrics[now + 1], pen.Text, NotchPen.Quiet, new RectangleF(Side, 266, 512, 22), NotchPen.Middle);
     }
 
     void DrawVolume(NotchPen pen)
@@ -116,8 +135,7 @@ class MusicPage : NotchPage
         if (volume == null) return;
         var ink = volume.Muted ? NotchPen.Red : NotchPen.White;
         pen.IconButton(Speaker, MixerPage.SpeakerGlyph(volume), pen.Glyph, ink);
-        var color = volume.Muted ? NotchPen.Quiet : NotchPen.Mint;
-        pen.Slider(Loud, volume.Level, color, OverSlider(pen, Loud));
+        pen.Slider(Loud, volume.Level, volume.Muted ? NotchPen.Quiet : NotchPen.White, OverSlider(pen, Loud));
     }
 
     void Seek(float share)

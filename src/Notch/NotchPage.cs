@@ -11,6 +11,14 @@ class NotchButton
     public RectangleF Rail;
     public float Now; // where the slider stands, for the mouse wheel
     public Func<string[]> Files; // what can be dragged out of the notch from here
+
+    // How far along the rail a place is. A rail that stands up fills from the bottom.
+    public float ShareAt(PointF place)
+    {
+        bool standing = Rail.Height > Rail.Width;
+        float share = standing ? (Rail.Bottom - place.Y) / Rail.Height : (place.X - Rail.X) / Rail.Width;
+        return Math.Max(0, Math.Min(1, share));
+    }
 }
 
 abstract class NotchPage
@@ -22,6 +30,7 @@ abstract class NotchPage
     public abstract string Title { get; }
     public abstract string Glyph { get; }
     public abstract float Height { get; }
+    public abstract Color Accent { get; } // the light this tab gives
     public abstract void Draw(NotchPen pen);
     public abstract void AddButtons(List<NotchButton> all);
 

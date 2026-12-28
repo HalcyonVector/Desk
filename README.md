@@ -54,7 +54,7 @@ Measured on one laptop (Windows 11, 1920x1080 at 125% scaling):
 ### Notch at the top of the screen
 
 - A small tab in the middle of the top edge with the time, the cover and progress of what is playing, and the minutes left on a timer.
-- Click it and it swings open with eight tabs, and opens on a call or recording that is going on, or else on the last one used. Clicking anywhere else closes it.
+- Click it and it swings open with eight tabs, and opens on a call or recording that is going on, or else on the last one used. Behind each tab lies a dimmed view of the wallpaper, or the cover of what is playing, which also gives the tab its colour. Clicking anywhere else closes it.
   - **Music**: the cover, the buttons, a line to jump through the track, the volume, and, when turned on, the words of the song as they are sung.
   - **The day**: the next three events and classes, and a timer of 5, 15, 25 or 45 minutes.
   - **Sound**: where the sound plays, a slider and mute button for up to four apps, and a mute button for the microphone. The mouse wheel moves the slider under the pointer.
@@ -232,7 +232,7 @@ Start and the other panels share one hidden window with its own small page, whic
 
 The dock is a separate window that the program draws itself, so it is there before the page has loaded. The page keeps the list of apps and hands it over with their icons. While the dock is on, the Windows taskbar is hidden, not removed, and its own setting is written down. A second, idle copy of the program waits for the first one to end, and brings the taskbar back if Desk ever crashes.
 
-The notch is drawn the same way, with no page behind it, so it is there before the browser has started. It keeps the last plan the page sent, and asks Windows for the current track a few seconds later. Its size follows a spring, worked out in steps of 1/240 of a second, so it moves the same at any refresh rate. Sound levels are read only while a tab that shows them is open. What was copied is kept in memory, is gone when Desk closes, and never includes what a password manager marks as private.
+The notch is drawn the same way, with no page behind it, so it is there before the browser has started. It keeps the last plan the page sent, and asks Windows for the current track a few seconds later. Its size follows a spring, worked out in steps of 1/240 of a second, so it moves the same at any refresh rate. The picture behind the tabs is prepared once for each wallpaper and cover, darkened enough for white words to stay readable on it. Sound levels are read only while a tab that shows them is open. What was copied is kept in memory, is gone when Desk closes, and never includes what a password manager marks as private.
 
 A recording runs as a second copy of the program. The pictures stay on the graphics chip until they are coded, sound that is missing while the laptop is quiet is filled with silence so the two stay together, and the recorder ends by itself if Desk does. Claude's state comes from the files Claude Code writes for each session: Desk reads only what was added since the last look, and keeps the kind of the last line, the session's name and its folder. A Discord call is noticed because Windows notes which apps are using the microphone. None of the three needs an account, a key or a change in the other program.
 

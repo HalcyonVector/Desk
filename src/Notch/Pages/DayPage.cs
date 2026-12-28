@@ -7,8 +7,8 @@ using System.Globalization;
 class DayPage : NotchPage
 {
     static readonly CultureInfo English = CultureInfo.InvariantCulture;
-    static readonly RectangleF PlanArea = new RectangleF(14, 52, 332, 152), Stop = new RectangleF(422, 170, 64, 28);
-    static readonly RectangleF Dial = new RectangleF(402, 58, 104, 104);
+    static readonly RectangleF PlanArea = new RectangleF(140, 54, 226, 140), Stop = new RectangleF(430, 162, 64, 28);
+    static readonly RectangleF Dial = new RectangleF(414, 58, 96, 96), Ribbon = new RectangleF(24, 214, 512, 14);
     static readonly int[] Lengths = { 5, 15, 25, 45 };
 
     readonly NotchNews news;
@@ -22,16 +22,17 @@ class DayPage : NotchPage
         this.act = act;
     }
 
-    public override string Title { get { return DateTime.Now.ToString("ddd d MMMM", English); } }
+    public override string Title { get { return "Today"; } }
     public override string Glyph { get { return "\uE787"; } }
-    public override float Height { get { return 214; } }
+    public override float Height { get { return 262; } }
+    public override Color Accent { get { return Color.FromArgb(246, 190, 126); } }
 
     public override string Moving()
     {
         return news.TimerRunning ? Math.Ceiling((news.TimerEnd - DateTime.Now).TotalSeconds).ToString() : "";
     }
 
-    static RectangleF ChipArea(int index) { return new RectangleF(372 + index % 2 * 84, 88 + index / 2 * 48, 78, 40); }
+    static RectangleF ChipArea(int index) { return new RectangleF(388 + index % 2 * 76, 90 + index / 2 * 48, 70, 40); }
 
     public override void AddButtons(List<NotchButton> all)
     {
@@ -52,13 +53,22 @@ class DayPage : NotchPage
     {
         if (pen.IsOver(PlanArea)) pen.Fill(PlanArea, 14, NotchPen.Faint);
         DrawPlan(pen);
-        pen.Fill(new RectangleF(356, 62, 1, 132), 0, NotchPen.Soft);
+        DrawDate(pen);
+        DayRibbon.Draw(pen, Ribbon, news.Plan);
         if (news.TimerRunning) DrawTimer(pen);
         else
         {
-            pen.Write("Start a timer", pen.Text, NotchPen.Quiet, new RectangleF(372, 56, 164, 26), NotchPen.Middle);
+            pen.Write("Start a timer", pen.Text, NotchPen.Quiet, new RectangleF(388, 58, 146, 26), NotchPen.Middle);
             for (int i = 0; i < Lengths.Length; i++) pen.Chip(ChipArea(i), Lengths[i] + " min", false);
         }
+    }
+
+    static void DrawDate(NotchPen pen)
+    {
+        var today = DateTime.Now;
+        pen.Write(today.ToString("dddd", English), pen.Strong, pen.Accent, 24, 58, 112, 22);
+        pen.Write(today.Day.ToString(), pen.Huge, NotchPen.White, 17, 76, 120, 72);
+        pen.Write(today.ToString("MMMM", English), pen.Text, NotchPen.White, 24, 150, 112, 20);
     }
 
     void DrawTimer(NotchPen pen)
@@ -86,21 +96,21 @@ class DayPage : NotchPage
         var plan = news.Plan.FindAll(one => one.Until > DateTime.Now);
         if (plan.Count == 0)
         {
-            pen.Write("Nothing planned", pen.Strong, NotchPen.White, new RectangleF(24, 104, 312, 22), NotchPen.Middle);
-            var second = new RectangleF(24, 126, 312, 20);
-            pen.Write("Events and classes show here", pen.Small, NotchPen.Quiet, second, NotchPen.Middle);
+            pen.Write("Nothing planned", pen.Strong, NotchPen.White, new RectangleF(154, 98, 206, 22), NotchPen.Left);
+            var second = new RectangleF(154, 120, 206, 20);
+            pen.Write("Events and classes show here", pen.Small, NotchPen.Quiet, second, NotchPen.Left);
             return;
         }
         for (int i = 0; i < Math.Min(3, plan.Count); i++)
         {
-            float top = 56 + i * 48;
+            float top = 60 + i * 44;
             string soon = SoonOf(plan[i]);
-            float room = soon.Length > 0 ? 80 : 0;
-            var mark = i == 0 ? NotchPen.Mint : Color.FromArgb(90, 255, 255, 255);
-            pen.Fill(new RectangleF(24, top + 6, 3, 32), 1.5f, mark);
-            pen.Write(plan[i].Title, pen.Strong, NotchPen.White, 36, top + 1, 300 - room, 22);
-            pen.Write(soon, pen.Small, NotchPen.Mint, new RectangleF(256, top + 1, 80, 22), NotchPen.Right);
-            pen.Write(DayOf(plan[i]) + plan[i].Note, pen.Small, NotchPen.Quiet, 36, top + 22, 300, 20);
+            float room = soon.Length > 0 ? 62 : 0;
+            var mark = i == 0 ? pen.Accent : Color.FromArgb(90, 255, 255, 255);
+            pen.Fill(new RectangleF(150, top + 4, 3, 32), 1.5f, mark);
+            pen.Write(plan[i].Title, pen.Strong, NotchPen.White, 162, top, 198 - room, 22);
+            pen.Write(soon, pen.Small, pen.Accent, new RectangleF(296, top, 64, 22), NotchPen.Right);
+            pen.Write(DayOf(plan[i]) + plan[i].Note, pen.Small, NotchPen.Quiet, 162, top + 20, 198, 18);
         }
     }
 

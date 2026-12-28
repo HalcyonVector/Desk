@@ -7,7 +7,7 @@ using System.Linq;
 class ClaudePage : NotchPage
 {
     const int Most = 5;
-    const float Row = 48;
+    const float Row = 54;
     static readonly Color Amber = Color.FromArgb(255, 196, 112);
 
     readonly ClaudeWatch watch;
@@ -21,11 +21,12 @@ class ClaudePage : NotchPage
 
     public override string Title { get { return "Claude"; } }
     public override string Glyph { get { return "\uE99A"; } }
+    public override Color Accent { get { return Color.FromArgb(236, 152, 120); } }
     public override float Height { get { return Top + Math.Max(2, Shown().Count) * Row + 12; } }
     public override string Moving() { return DateTime.Now.ToString("HHmm"); }
 
     List<ClaudeSession> Shown() { return watch.Sessions.Take(Most).ToList(); }
-    static RectangleF RowArea(int index) { return new RectangleF(14, Top + index * Row, Width - 28, Row - 4); }
+    static RectangleF RowArea(int index) { return new RectangleF(Side, Top + index * Row, Width - 2 * Side, Row - 8); }
 
     public override void AddButtons(List<NotchButton> all)
     {
@@ -47,23 +48,39 @@ class ClaudePage : NotchPage
 
     static void DrawRow(NotchPen pen, ClaudeSession session, RectangleF area)
     {
-        if (pen.IsOver(area)) pen.Fill(area, 12, NotchPen.Faint);
         var state = ClaudeWatch.StateOf(session);
-        var color = ColorOf(state);
-        pen.Fill(new RectangleF(area.X + 12, area.Y + 17, 10, 10), 5, color);
+        var color = ColorOf(pen, state);
+        bool asks = state == ClaudeState.Asking; // the one that waits for you is the one that stands out
+        pen.Fill(area, 12, asks ? Color.FromArgb(54, Amber) : pen.IsOver(area) ? NotchPen.Soft : NotchPen.Faint);
+        var badge = new RectangleF(area.X + 10, area.Y + 8, 30, 30);
+        pen.Fill(badge, 15, Color.FromArgb(asks ? 255 : 46, color));
+        pen.Write(GlyphFor(state), pen.Glyph, asks ? NotchPen.Dark : color, badge, NotchPen.Middle);
         string title = session.Title.Length > 0 ? session.Title : session.Folder;
-        pen.Write(title, pen.Strong, NotchPen.White, area.X + 34, area.Y + 2, 330, 22);
-        pen.Write(session.Folder, pen.Small, NotchPen.Quiet, area.X + 34, area.Y + 22, 330, 18);
-        var side = new RectangleF(area.Right - 152, area.Y + 2, 140, 22);
+        pen.Write(title, pen.Strong, NotchPen.White, area.X + 52, area.Y + 3, 300, 22);
+        pen.Write(session.Folder, pen.Small, NotchPen.Quiet, area.X + 52, area.Y + 23, 300, 18);
+        var side = new RectangleF(area.Right - 152, area.Y + 3, 140, 22);
         pen.Write(WordsFor(state), pen.Text, color, side, NotchPen.Right);
         side.Offset(0, 20);
+        side.Height = 18;
         pen.Write(Ago(session.Since), pen.Small, NotchPen.Quiet, side, NotchPen.Right);
     }
 
-    static Color ColorOf(ClaudeState state)
+    static Color ColorOf(NotchPen pen, ClaudeState state)
     {
-        if (state == ClaudeState.Working) return NotchPen.Mint;
-        return state == ClaudeState.Asking ? Amber : NotchPen.Quiet;
+        if (state == ClaudeState.Working) return pen.Accent;
+        if (state == ClaudeState.Asking) return Amber;
+        return state == ClaudeState.Done ? NotchPen.Mint : NotchPen.Quiet;
+    }
+
+    static string GlyphFor(ClaudeState state)
+    {
+        switch (state)
+        {
+            case ClaudeState.Working: return "\uE895";
+            case ClaudeState.Asking: return "\uE897";
+            case ClaudeState.Done: return "\uE73E";
+            default: return "\uE71A";
+        }
     }
 
     static string WordsFor(ClaudeState state)

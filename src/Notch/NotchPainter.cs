@@ -11,32 +11,42 @@ class NotchPainter : IDisposable
 
     readonly float scale;
     readonly NotchPen pen;
+    readonly NotchLight light;
     Color glass = Color.FromArgb(10, 14, 16);
 
     public NotchPainter(float scale)
     {
         this.scale = scale;
         pen = new NotchPen(scale);
+        light = new NotchLight(scale);
     }
 
-    public void Dispose() { pen.Dispose(); }
+    public void Dispose()
+    {
+        pen.Dispose();
+        light.Dispose();
+    }
 
     // Darker than the dock, so it reads as part of the screen's own frame.
     public void TakeColour(Image wallpaper)
     {
         var shade = DockPainter.ShadeOf(wallpaper);
         glass = Color.FromArgb(shade.R * 4 / 10, shade.G * 4 / 10, shade.B * 4 / 10);
+        light.TakeWallpaper(wallpaper);
+        pen.Desktop = light.Desktop;
     }
 
     public void Draw(Graphics g, float middle, NotchMotion motion, NotchNews news, NotchPages pages, NotchButton over)
     {
         pen.Begin(g);
         pen.Over = over;
+        pen.Accent = NotchPen.Mint;
         float width = motion.Width * scale, height = motion.Height * scale;
         g.TranslateTransform(0, -(1 - Math.Min(1, motion.Drop)) * (height + 4 * scale));
         using (var shape = Shape(middle - width / 2, width, height))
         {
             using (var fill = new SolidBrush(glass)) g.FillPath(fill, shape);
+            DrawLight(g, shape, middle, motion, news, pages);
             using (var rim = new Pen(Color.FromArgb(34, 255, 255, 255))) g.DrawPath(rim, shape);
             g.SetClip(shape); // what it holds appears as it opens
         }
@@ -48,6 +58,30 @@ class NotchPainter : IDisposable
         g.ResetClip();
         g.ResetTransform();
     }
+
+    // Dark at the top, where it grows out of the screen's frame, with the picture coming up below.
+    void DrawLight(Graphics g, GraphicsPath shape, float middle, NotchMotion motion, NotchNews news, NotchPages pages)
+    {
+        float open = motion.Shown(NotchFace.Open), left = middle - NotchPage.Width * scale / 2;
+        if (open <= 0) return;
+        light.PaintWallpaper(g, shape, left, motion.Height * scale, open);
+        light.PaintCover(g, shape, left, news.Track, open * motion.PageShown(NotchPages.MusicTab));
+        pen.Accent = pages.AccentAt(motion.Tab);
+        float shade = 78 * scale;
+        using (var dark = new LinearGradientBrush(new RectangleF(0, -2, 1, shade), Color.Black, Color.Black, 90f))
+        {
+            dark.InterpolationColors = new ColorBlend
+            {
+                Colors = new[] { Shade(open, 250), Shade(open, 170), Shade(open, 0) },
+                Positions = new[] { 0, .5f, 1 },
+            };
+            g.SetClip(shape);
+            g.FillRectangle(dark, left - 20 * scale, 0, (NotchPage.Width + 40) * scale, shade - 3);
+            g.ResetClip();
+        }
+    }
+
+    Color Shade(float open, int strength) { return Color.FromArgb((int)(strength * open), glass); }
 
     // What a face holds stays where it belongs at its full size, so nothing slides about while it grows.
     bool Begin(NotchMotion motion, NotchFace face, float middle)

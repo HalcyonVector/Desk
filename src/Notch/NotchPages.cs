@@ -8,7 +8,9 @@ partial class NotchPages : IDisposable
 {
     public const int Count = 8;
     public const float Tallest = 352; // sound, with every row it can have
-    const float FirstTab = 178, TabStep = 31, TabSize = 29, Slide = 14; // how far a page slides in from the side
+    const float TabStep = 31, TabSize = 29, Slide = 14; // how far a page slides in from the side
+    const float FirstTab = (NotchPage.Width - (Count - 1) * TabStep - TabSize) / 2; // the row is centered
+    public const int MusicTab = 0;
     const int DiscordTab = 5, RecordTab = 6;
     static readonly RectangleF Settings = new RectangleF(508, 10, 30, 28);
 
@@ -50,7 +52,8 @@ partial class NotchPages : IDisposable
         pages = new NotchPage[]
         {
             Music, day, new MixerPage(sound), Shelf, new ClipboardPage(clipboard, aside),
-            new DiscordPage(call, sound, OpenDiscord), new RecordPage(recorder, aside), new ClaudePage(claude, OpenClaude),
+            new DiscordPage(call, sound, OpenDiscord), new RecordPage(recorder, aside),
+            new ClaudePage(claude, OpenClaude),
         };
         foreach (var page in pages) page.Changed = changed;
         sound.Changed = Files.Changed = clipboard.Changed = lyrics.Changed = recorder.Changed = claude.Changed = changed;
@@ -120,11 +123,20 @@ partial class NotchPages : IDisposable
         pen.X = left;
     }
 
+    // While the mark slides to another tab, its colour goes along.
+    public Color AccentAt(float tab)
+    {
+        tab = Math.Max(0, Math.Min(Count - 1, tab));
+        int before = (int)tab, after = Math.Min(Count - 1, before + 1);
+        return NotchLight.Mix(pages[before].Accent, pages[after].Accent, tab - before);
+    }
+
     void DrawTabs(NotchPen pen, NotchMotion motion)
     {
-        pen.Write(Page.Title, pen.Strong, NotchPen.White, 24, 8, 150, 32);
+        pen.Write(Page.Title, pen.Strong, NotchPen.White, 24, 8, 128, 32);
+        pen.Fill(new RectangleF(FirstTab - 4, 5, Count * TabStep + 6, TabSize + 8), 13, NotchPen.Faint);
         var mark = new RectangleF(FirstTab + motion.Tab * TabStep, 9, TabSize, TabSize);
-        pen.Fill(mark, 9, NotchPen.Mint);
+        pen.Fill(mark, 9, pen.Accent);
         for (int i = 0; i < Count; i++)
         {
             var area = TabArea(i);
@@ -133,7 +145,7 @@ partial class NotchPages : IDisposable
             pen.Write(pages[i].Glyph, pen.Glyph, chosen ? NotchPen.Dark : NotchPen.Quiet, area, NotchPen.Middle);
         }
         string time = DateTime.Now.ToString(news.TwentyFour ? "HH:mm" : "h:mm tt", CultureInfo.InvariantCulture);
-        pen.Write(time.ToLowerInvariant(), pen.Strong, NotchPen.White, new RectangleF(426, 8, 76, 32), NotchPen.Right);
+        pen.Write(time.ToLowerInvariant(), pen.Strong, NotchPen.White, new RectangleF(420, 8, 82, 32), NotchPen.Right);
         pen.IconButton(Settings, "\uE713", pen.Glyph, NotchPen.Quiet);
     }
 

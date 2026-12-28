@@ -27,6 +27,7 @@ class ShelfPage : NotchPage
 
     public override string Title { get { return "Shelf"; } }
     public override string Glyph { get { return "\uE8B7"; } }
+    public override Color Accent { get { return Color.FromArgb(150, 196, 244); } }
     float Rows { get { return Shown.Count > PerRow ? 2 * TileHeight + Gap : TileHeight; } }
     public override float Height { get { return FirstRow + Rows + 18; } }
 
@@ -105,8 +106,8 @@ class ShelfPage : NotchPage
 
     void DrawEmpty(NotchPen pen)
     {
-        if (Dropping) pen.Fill(Empty, 14, Color.FromArgb(36, NotchPen.Mint));
-        pen.Outline(Empty, 14, Dropping ? NotchPen.Mint : Color.FromArgb(70, 255, 255, 255), true);
+        if (Dropping) pen.Fill(Empty, 14, Color.FromArgb(36, pen.Accent));
+        pen.Outline(Empty, 14, Dropping ? pen.Accent : Color.FromArgb(70, 255, 255, 255), true);
         string first = Dropping ? "Let go to keep them here" : downloads ? "No downloads yet" : "Drop files here";
         string second = "They stay in their own folder. Drag them out when you need them";
         if (downloads && !Dropping) second = "The five newest show here";
@@ -123,7 +124,7 @@ class ShelfPage : NotchPage
         bool overCross = !downloads && pen.IsOver(CrossArea(index)), over = pen.IsOver(area) || overCross;
         pen.Fill(area, 12, over ? NotchPen.Soft : NotchPen.Faint);
         var preview = shelf.PreviewOf(file);
-        var place = new RectangleF(area.X + 22, area.Y + 12, 48, 48);
+        var place = new RectangleF(area.X + 18, area.Y + 8, 56, 56);
         if (preview != null) pen.Picture(preview, place, 6);
         else pen.Write("\uE8A5", pen.BigGlyph, NotchPen.Quiet, place, NotchPen.Middle);
         var name = new RectangleF(area.X + 6, area.Y + 68, area.Width - 12, 20);

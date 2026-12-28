@@ -10,14 +10,17 @@ class NotchPen : IDisposable
     public static readonly Color Mint = Color.FromArgb(142, 224, 203), White = Color.White;
     public static readonly Color Quiet = Color.FromArgb(178, 255, 255, 255), Dark = Color.FromArgb(12, 30, 26);
     public static readonly Color Faint = Color.FromArgb(18, 255, 255, 255), Soft = Color.FromArgb(34, 255, 255, 255);
-    public static readonly Color Red = Color.FromArgb(255, 122, 110);
+    public static readonly Color Red = Color.FromArgb(255, 122, 110), Faded = Color.FromArgb(120, 255, 255, 255);
     public static readonly StringFormat Left = Format(StringAlignment.Near), Middle = Format(StringAlignment.Center);
-    public static readonly StringFormat Right = Format(StringAlignment.Far), Paragraph = LinesFormat();
+    public static readonly StringFormat Right = Format(StringAlignment.Far), Paragraph = LinesFormat(StringAlignment.Center);
+    public static readonly StringFormat LastLines = LinesFormat(StringAlignment.Far);
 
-    public readonly Font Time, Strong, Text, Small, Large, Glyph, BigGlyph, SmallGlyph;
+    public readonly Font Time, Strong, Text, Small, Large, Tiny, Huge, Glyph, BigGlyph, SmallGlyph, HugeGlyph;
     public Graphics Canvas;
     public float X, Strength = 1; // the left edge of what is being drawn, and how visible it is
     public NotchButton Over;
+    public Color Accent = Mint; // the light of the tab that is shown
+    public Bitmap Desktop; // the wallpaper, small
     readonly float scale;
 
     public NotchPen(float scale)
@@ -28,6 +31,9 @@ class NotchPen : IDisposable
         Text = Type("Segoe UI", 13);
         Small = Type("Segoe UI", 12);
         Large = Type("Segoe UI Semibold", 19);
+        Tiny = Type("Segoe UI", 11);
+        Huge = Type("Segoe UI Light", 58);
+        HugeGlyph = DockPainter.GlyphFont(64 * scale);
         Glyph = DockPainter.GlyphFont(15 * scale);
         BigGlyph = DockPainter.GlyphFont(20 * scale);
         SmallGlyph = DockPainter.GlyphFont(10 * scale);
@@ -45,18 +51,19 @@ class NotchPen : IDisposable
         };
     }
 
-    static StringFormat LinesFormat()
+    static StringFormat LinesFormat(StringAlignment side)
     {
         return new StringFormat(StringFormatFlags.LineLimit)
         {
-            LineAlignment = StringAlignment.Center,
+            LineAlignment = side,
             Trimming = StringTrimming.EllipsisCharacter,
         };
     }
 
     public void Dispose()
     {
-        foreach (var font in new[] { Time, Strong, Text, Small, Large, Glyph, BigGlyph, SmallGlyph }) font.Dispose();
+        var all = new[] { Time, Strong, Text, Small, Large, Tiny, Huge, Glyph, BigGlyph, SmallGlyph, HugeGlyph };
+        foreach (var font in all) font.Dispose();
     }
 
     public void Begin(Graphics canvas)
@@ -111,7 +118,7 @@ class NotchPen : IDisposable
     // A button with words on it. It lights up under the pointer.
     public void Chip(RectangleF area, string words, bool chosen)
     {
-        Fill(area, 9, chosen ? Mint : IsOver(area) ? Soft : Faint);
+        Fill(area, 9, chosen ? Accent : IsOver(area) ? Soft : Faint);
         var inside = new RectangleF(area.X + 8, area.Y, area.Width - 16, area.Height);
         Write(words, Text, chosen ? Dark : White, inside, Middle);
     }
@@ -120,6 +127,39 @@ class NotchPen : IDisposable
     {
         if (IsOver(area)) Fill(area, 9, Soft);
         Write(glyph, font, color, area, Middle);
+    }
+
+    // A round button with its name below.
+    public void RoundButton(RectangleF area, string glyph, string words, Color back, Color ink)
+    {
+        Fill(area, area.Width / 2, back);
+        if (IsOver(area)) Fill(area, area.Width / 2, Soft);
+        Write(glyph, BigGlyph, ink, area, Middle);
+        Write(words, Small, White, new RectangleF(area.X - 20, area.Bottom + 6, area.Width + 40, 18), Middle);
+    }
+
+    // stops: where each colour is, from 0 to 1.
+    public void Gradient(RectangleF area, float round, Color[] colors, float[] stops)
+    {
+        var place = At(area);
+        using (var shape = DockPainter.Rounded(place, round * scale))
+        using (var paint = new LinearGradientBrush(place, Color.Black, Color.Black, LinearGradientMode.Horizontal))
+        {
+            var inks = Array.ConvertAll(colors, color => Ink(color));
+            paint.InterpolationColors = new ColorBlend { Colors = inks, Positions = stops };
+            Canvas.FillPath(paint, shape);
+        }
+    }
+
+    // A strip that is full up to its level, as on a mixing desk.
+    public void Level(RectangleF area, float round, float share, Color color)
+    {
+        Fill(area, round, Soft);
+        var full = At(new RectangleF(area.X, area.Bottom - area.Height * share, area.Width, area.Height * share));
+        var before = Canvas.Save();
+        Canvas.IntersectClip(full);
+        Fill(area, round, color);
+        Canvas.Restore(before);
     }
 
     // done: from 0 to 1. The knob shows only under the pointer.
@@ -136,7 +176,7 @@ class NotchPen : IDisposable
     {
         var place = At(area);
         using (var rest = new Pen(Ink(Color.FromArgb(60, 255, 255, 255)), thick * scale)) Canvas.DrawEllipse(rest, place);
-        using (var done = new Pen(Ink(Mint), thick * scale) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+        using (var done = new Pen(Ink(Accent), thick * scale) { StartCap = LineCap.Round, EndCap = LineCap.Round })
             Canvas.DrawArc(done, place, -90, Math.Max(1, 360 * share));
     }
 

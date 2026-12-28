@@ -7,6 +7,7 @@ using System.Text.RegularExpressions;
 class ClipboardPage : NotchPage
 {
     const float CardWidth = 250, CardHeight = 54, Gap = 12;
+    static readonly Color Paper = Color.FromArgb(238, 230, 214), OnPaper = Color.FromArgb(36, 32, 28);
     static readonly RectangleF ClearArea = new RectangleF(472, 54, 64, 28);
 
     readonly NotchClipboard clipboard;
@@ -20,6 +21,7 @@ class ClipboardPage : NotchPage
 
     public override string Title { get { return "Clipboard"; } }
     public override string Glyph { get { return "\uE77F"; } }
+    public override Color Accent { get { return Paper; } }
 
     public override float Height
     {
@@ -64,18 +66,18 @@ class ClipboardPage : NotchPage
 
     static void DrawCard(NotchPen pen, NotchCopy copy, RectangleF area)
     {
-        pen.Fill(area, 12, pen.IsOver(area) ? NotchPen.Soft : NotchPen.Faint);
+        pen.Fill(area, 8, pen.IsOver(area) ? NotchPen.White : Paper); // slips of paper
         if (copy.Text == null)
         {
-            pen.Picture(copy.Small, new RectangleF(area.X + 8, area.Y + 7, 40, 40), 8);
-            pen.Write("Picture", pen.Text, NotchPen.White, area.X + 60, area.Y + 8, 178, 20);
+            pen.Picture(copy.Small, new RectangleF(area.X + 7, area.Y + 7, 40, 40), 4);
+            pen.Write("Picture", pen.Text, OnPaper, area.X + 60, area.Y + 8, 178, 20);
             int minutes = (int)(DateTime.Now - copy.When).TotalMinutes;
             string when = minutes < 1 ? "just now" : minutes < 60 ? minutes + " min ago" : minutes / 60 + " h ago";
-            pen.Write("Copied " + when, pen.Small, NotchPen.Quiet, area.X + 60, area.Y + 27, 178, 18);
+            pen.Write("Copied " + when, pen.Small, Color.FromArgb(190, OnPaper), area.X + 60, area.Y + 27, 178, 18);
             return;
         }
         string start = copy.Text.Substring(0, Math.Min(300, copy.Text.Length)).Trim();
         var inside = new RectangleF(area.X + 14, area.Y + 6, area.Width - 26, area.Height - 12);
-        pen.Write(Regex.Replace(start, @"\s+", " "), pen.Text, NotchPen.White, inside, NotchPen.Paragraph);
+        pen.Write(Regex.Replace(start, @"\s+", " "), pen.Text, OnPaper, inside, NotchPen.Paragraph);
     }
 }
