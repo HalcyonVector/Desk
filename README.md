@@ -254,7 +254,7 @@ There is no automated test suite. Each change was checked in the running program
 - Nine Indian air quality values and nine work-hours cases against expected results
 - The panels with the keyboard and real clicks: opening, closing and switching between them, searching and starting an app, using the dock while Start is open, unpinning, jumping to a letter and changing the volume
 - The dock with real clicks: opening, switching, choosing and closing windows from their pictures, minimizing, reordering, keeping and removing apps, with normal, maximized and full-screen windows. The program was also ended by force, once with an immediate restart, to see that the Windows taskbar came back or stayed hidden as it should
-- The notch with real clicks: opening and closing, pausing, skipping and moving within a track, starting and stopping a timer, a reminder, and a full-screen window. Five rules for what counts as coming up
+- The notch with real clicks: opening and closing, pausing, skipping and moving within a track, starting and stopping a timer, a reminder, and a full-screen window. Moving between its tabs, changing one app's volume with the wheel, dropping a file on it over a maximized window and dragging it out again, and copying an older text again. Rules for a full shelf, deleted files and private clipboard contents. Five rules for what counts as coming up
 - Scrolling, start time, memory and processor use, as reported in Findings
 - Each new wallpaper by eye, with the clock in place
 
