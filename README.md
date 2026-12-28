@@ -51,6 +51,14 @@ Measured on one laptop (Windows 11, 1920x1080 at 125% scaling):
 - Moves out of the way of windows that need the space and of Windows' own search. It comes back when the pointer rests at the bottom edge, and stays away from full-screen videos and games.
 - Icons rise under the pointer, hop while their app starts, and glide when the dock changes. Nothing moves when animations are turned off in Windows.
 
+### Notch at the top of the screen
+
+- A small tab in the middle of the top edge with the time, the cover and progress of what is playing, and the minutes left on a timer.
+- Click it and it swings open: music with its buttons and a line to jump through the track, timers of 5, 15, 25 or 45 minutes, and the next three events and classes. Clicking anywhere else closes it.
+- Reminders slide into it, and a new song shows its name for a few seconds.
+- Steps aside for a maximized window and comes back when the pointer rests at the top edge. It stays away from full-screen videos and games.
+- Turn it off in Settings, under Dock, from its right-click menu or from the tray icon.
+
 ### Start, quick settings and notifications
 
 - **Start** opens from the dock or with the Windows key, as wide as the dock. One side is a piece of the current wallpaper with the clock behind its front layer and the next plan from the calendar. The other has a search for apps, Windows settings and recent files, the apps pinned in Windows' own Start, and three recent files. A strip of letters jumps through every app.
@@ -111,7 +119,7 @@ Measured on one laptop (Windows 11, 1920x1080 at 125% scaling):
 
 ### Reminders
 
-- A small card in the corner before each calendar event and class, 5 to 60 minutes ahead, and at 9 am for all-day events and countdown dates.
+- Shown in the notch, or on a small card in the corner when the notch is off, before each calendar event and class, 5 to 60 minutes ahead, and at 9 am for all-day events and countdown dates.
 - Appears over other windows without taking the keyboard, even when Windows notifications are off. Clicking it opens the calendar.
 
 ### Wallpapers
@@ -191,6 +199,7 @@ Desk/
     Sound.cs       the volume, and switching between speakers and headphones
     Reminders.cs, ReminderCard.cs  when a reminder is due, and the card that shows it
     Inbox.cs       to-dos and spending left by another program on the laptop
+    Notch/         the notch: its movement, drawing, and what it knows
     Dock/          the dock: open windows, drawing, menus and hiding the Windows taskbar
     Panels/        Start, quick settings, hidden icons and notifications
     Shell/         receiving other programs' small icons, and the Windows key
@@ -208,6 +217,8 @@ Desk/
 Start and the other panels share one hidden window with its own small page, which reads the calendar from the desktop page. Programs send their small icons to whichever window Windows treats as its tray, so while the dock is on Desk receives them and passes each one on to Explorer. The Windows key is noticed with a keyboard hook that looks only for that key, A and N, and keeps nothing. Both run on a thread of their own, so a busy Desk never holds up another program.
 
 The dock is a separate window that the program draws itself, so it is there before the page has loaded. The page keeps the list of apps and hands it over with their icons. While the dock is on, the Windows taskbar is hidden, not removed, and its own setting is written down. A second, idle copy of the program waits for the first one to end, and brings the taskbar back if Desk ever crashes.
+
+The notch is drawn the same way, with no page behind it, so it is there before the browser has started. It keeps the last plan the page sent, and asks Windows for the current track a few seconds later. Its size follows a spring, worked out in steps of 1/240 of a second, so it moves the same at any refresh rate.
 
 Settings and events are stored in `%LOCALAPPDATA%\Desk`.
 
@@ -235,6 +246,7 @@ There is no automated test suite. Each change was checked in the running program
 - Nine Indian air quality values and nine work-hours cases against expected results
 - The panels with the keyboard and real clicks: opening, closing and switching between them, searching and starting an app, using the dock while Start is open, unpinning, jumping to a letter and changing the volume
 - The dock with real clicks: opening, switching, choosing and closing windows from their pictures, minimizing, reordering, keeping and removing apps, with normal, maximized and full-screen windows. The program was also ended by force, once with an immediate restart, to see that the Windows taskbar came back or stayed hidden as it should
+- The notch with real clicks: opening and closing, pausing, skipping and moving within a track, starting and stopping a timer, a reminder, and a full-screen window. Five rules for what counts as coming up
 - Scrolling, start time, memory and processor use, as reported in Findings
 - Each new wallpaper by eye, with the clock in place
 
@@ -254,6 +266,7 @@ There is no automated test suite. Each change was checked in the running program
 - Clicking a notification opens its app, not the exact message. Reading notifications has not been tested with real ones, because they were turned off on the laptop it was built on.
 - Apps pinned in Windows' Start are copied once. After that Desk keeps its own list.
 - The dock cannot be reached with the keyboard, and shows no unread counts. An app that wants attention gets an amber mark.
+- The notch cannot be reached with the keyboard. It added about 1 MB to the program's memory.
 - One screen only; a second monitor keeps the normal desktop.
 - Wallpaper cut-outs are made by colour and brightness, so fine branches can look slightly rough.
 - Google has no official way to read a shared album, so that part reads the public album page and could stop working if Google changes it. Long albums may show only their first few hundred pictures.

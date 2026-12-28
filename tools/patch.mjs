@@ -831,7 +831,7 @@ const searchUI = createSearch({
   ],
   [
     'settings: remind, fmt: fmtTime,',
-    'settings: remind, fmt: fmtTime,\n  timer: () => (state.timer ? { end: state.timer.end, said: sayLength(state.timer.ms) } : null),',
+    'settings: remind, fmt: fmtTime,\n  timer: () => (state.timer ? { end: state.timer.end, said: sayLength(state.timer.ms) } : null),\n  tell: (news) => deskNotch.tell(news),',
   ],
   [
     '/* ============================ keep watching ============================ */',
@@ -852,12 +852,17 @@ const places = startPlaces({
   ],
   [
     "import { startReminders, DEFAULTS as REMIND } from './reminders.js';",
-    "import { startReminders, DEFAULTS as REMIND } from './reminders.js';\nimport { sayLength } from './commands.js';\nimport { startDock } from './dock.js';\nimport { bottomEdge } from './room.js';\nimport { agenda } from './agenda.js';",
+    "import { startReminders, DEFAULTS as REMIND } from './reminders.js';\nimport { sayLength } from './commands.js';\nimport { startDock } from './dock.js';\nimport { startNotch } from './notch.js';\nimport { bottomEdge } from './room.js';\nimport { agenda } from './agenda.js';",
   ],
   // The dock in place of the Windows taskbar: see src/page/js/dock.js.
   [
     '/* ---------- icon queue (3 at a time) ---------- */',
-    `const deskDock = startDock({
+    `const deskNotch = startNotch({
+  twentyFour: () => !!state?.settings.clock24,
+  fmt: fmtTime,
+  changed: () => { if (state) settingsUI.refresh(); },
+});
+const deskDock = startDock({
   apps: () => (state ? profile().apps : []),
   iconOf: iconSrc,
   addressOf: (app) => laptopFor(app.url),
@@ -875,6 +880,7 @@ const places = startPlaces({
     remove: (id) => { const app = findApp(id); if (app) removeApp(app); },
     keep: (app) => laptop.keep(app),
     agenda: (when) => window.desk.send('agenda', agenda(when, { events: updateReminders.events?.() || ownEvents(), classes: inUse('timetable').flatMap((w) => w.data.items || []), time: fmtTime })),
+    timer: (minutes) => { state.timer = minutes ? { end: Date.now() + minutes * 60000, ms: minutes * 60000 } : null; save(); updateReminders(); },
     order: (ids) => { profile().apps.sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id)); save(); renderDock(); },
   },
 });
@@ -891,7 +897,7 @@ const places = startPlaces({
   ],
   [
     "onChange: (v) => { setClock24(v); lastMinute = ''; widgets.reset(); },",
-    "onChange: (v) => { setClock24(v); lastMinute = ''; widgets.reset(); deskDock.update(); },",
+    "onChange: (v) => { setClock24(v); lastMinute = ''; widgets.reset(); deskDock.update(); updateReminders(); },",
   ],
   ["    title: 'App bar',", "    title: 'Dock',"],
   [
@@ -900,7 +906,7 @@ const places = startPlaces({
   ],
   [
     "      {\n        type: 'segment', key: 'barStyle', label: 'Style',",
-    "      deskDock.setting,\n      {\n        type: 'segment', key: 'barStyle', label: 'Style', when: () => !deskDock.isOn(),",
+    "      deskDock.setting,\n      deskNotch.setting,\n      {\n        type: 'segment', key: 'barStyle', label: 'Style', when: () => !deskDock.isOn(),",
   ],
   ["key: 'barScale', label: 'Bar size',", "key: 'barScale', label: 'Bar size', when: () => !deskDock.isOn(),"],
   ["key: 'barCount', label: 'Icons shown',", "key: 'barCount', label: 'Icons shown', when: () => !deskDock.isOn(),"],

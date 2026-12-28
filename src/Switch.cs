@@ -22,9 +22,10 @@ class Switch : ApplicationContext
         var auto = new ToolStripMenuItem("Start when I sign in", null, delegate { Autostart.Change(!Autostart.Enabled()); if (desk != null) desk.SendAutostart(); });
         var reload = new ToolStripMenuItem("Reload", null, delegate { Set(false); Set(true); });
         var dock = new ToolStripMenuItem("Replace the Windows taskbar", null, delegate { if (desk != null) desk.SwitchDock(!desk.DockOn); });
+        var notch = new ToolStripMenuItem("Notch at the top of the screen", null, delegate { if (desk != null) desk.SwitchNotch(!desk.NotchOn); });
         var menu = new ContextMenuStrip();
-        menu.Items.AddRange(new ToolStripItem[] { on, dock, auto, match, reload, new ToolStripSeparator(), new ToolStripMenuItem("Exit", null, delegate { Exit(); }) });
-        menu.Opening += delegate { on.Checked = desk != null; auto.Checked = Autostart.Enabled(); match.Checked = WindowsWallpaper.On; dock.Enabled = desk != null; dock.Checked = desk != null && desk.DockOn; reload.Enabled = desk != null; };
+        menu.Items.AddRange(new ToolStripItem[] { on, dock, notch, auto, match, reload, new ToolStripSeparator(), new ToolStripMenuItem("Exit", null, delegate { Exit(); }) });
+        menu.Opening += delegate { on.Checked = desk != null; auto.Checked = Autostart.Enabled(); match.Checked = WindowsWallpaper.On; dock.Enabled = desk != null; dock.Checked = desk != null && desk.DockOn; notch.Enabled = desk != null; notch.Checked = desk != null && desk.NotchOn; reload.Enabled = desk != null; };
         tray.ContextMenuStrip = menu;
         tray.MouseClick += delegate(object s, MouseEventArgs e) { if (e.Button == MouseButtons.Left) Flip(); };
         ThreadPool.RegisterWaitForSingleObject(turnOn, delegate { ui.BeginInvoke((Action)delegate { Set(true); }); }, null, -1, false);

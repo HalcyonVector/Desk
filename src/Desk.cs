@@ -63,7 +63,7 @@ partial class DeskForm : Form
 
     void OnDisplay(object s, EventArgs e)
     {
-        if (IsHandleCreated && !quitting) BeginInvoke((Action)delegate { Place(); LoadPoster(); Invalidate(); if (dock != null) dock.ScreenChanged(); });
+        if (IsHandleCreated && !quitting) BeginInvoke((Action)delegate { Place(); LoadPoster(); Invalidate(); if (dock != null) dock.ScreenChanged(); if (notch != null) notch.ScreenChanged(); });
     }
 
     protected override bool ShowWithoutActivation { get { return true; } }
@@ -98,6 +98,7 @@ partial class DeskForm : Form
         JoinDesktop();
         Program.Mark("window");
         StartDock();
+        StartNotch();
         foreach (uint ev in new uint[] { 0x0003, 0x0016, 0x0017 }) // foreground, minimize start / end
             hooks.Add(Native.SetWinEventHook(ev, ev, IntPtr.Zero, winEvent, 0, 0, 0));
         try { await StartWeb(); }
@@ -132,6 +133,8 @@ partial class DeskForm : Form
         FirstPicture.Hide();
         watch.Stop();
         HideDock();
+        HideNotch();
+        notchNews.Dispose();
         reminders.Dispose();
         inbox.Dispose();
         ReminderCard.CloseAll();
@@ -241,6 +244,9 @@ partial class DeskForm : Form
                 case "dock": SetDock((Dictionary<string, object>)value); break;
                 case "dock?": Send("dockstate", DockOn); break;
                 case "dockon": SwitchDock((bool)value); break;
+                case "notch": SetNotch(value); break;
+                case "notch?": Send("notchstate", NotchOn); break;
+                case "notchon": SwitchNotch((bool)value); break;
                 case "agenda": if (panel != null) panel.Send("agenda", value); break;
                 case "reminders": reminders.Set(value); break;
                 case "inbox?": inbox.Open(); break;
@@ -255,6 +261,7 @@ partial class DeskForm : Form
                         LoadPoster();
                         Invalidate();
                         if (dock != null && poster != null) dock.TakeColour(poster);
+                        if (notch != null && poster != null) notch.TakeColour(poster);
                         WindowsWallpaper.Match();
                     }
                     break;
@@ -267,8 +274,6 @@ partial class DeskForm : Form
     {
         if (web.CoreWebView2 != null) web.CoreWebView2.PostWebMessageAsJson(Json.Serialize(new Dictionary<string, object> { { "type", type }, { "value", value } }));
     }
-
-    void Remind(string title, string note) { ReminderCard.Pop(title, note, OpenCalendar); }
 
     // A clicked reminder: shows the desktop, then the calendar on it.
     void OpenCalendar()

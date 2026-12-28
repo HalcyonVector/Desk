@@ -22,8 +22,13 @@ class DockPainter : IDisposable
         time = new Font("Segoe UI Semibold", 14 * scale, GraphicsUnit.Pixel);
         date = new Font("Segoe UI", 12 * scale, GraphicsUnit.Pixel);
         tip = new Font("Segoe UI Semibold", 13 * scale, GraphicsUnit.Pixel);
-        glyph = new Font("Segoe Fluent Icons", 16 * scale, GraphicsUnit.Pixel);
-        if (glyph.Name != "Segoe Fluent Icons") glyph = new Font("Segoe MDL2 Assets", 16 * scale, GraphicsUnit.Pixel); // Windows 10
+        glyph = GlyphFont(16 * scale);
+    }
+
+    public static Font GlyphFont(float size)
+    {
+        var font = new Font("Segoe Fluent Icons", size, GraphicsUnit.Pixel);
+        return font.Name == "Segoe Fluent Icons" ? font : new Font("Segoe MDL2 Assets", size, GraphicsUnit.Pixel); // Windows 10
     }
 
     public void Dispose()
@@ -35,7 +40,9 @@ class DockPainter : IDisposable
     }
 
     // The wallpaper's own tint, taken down to a shade that white text reads well on.
-    public void TakeColour(Image wallpaper)
+    public void TakeColour(Image wallpaper) { glass = ShadeOf(wallpaper); }
+
+    public static Color ShadeOf(Image wallpaper)
     {
         using (var small = new Bitmap(8, 8, PixelFormat.Format24bppRgb))
         {
@@ -53,7 +60,7 @@ class DockPainter : IDisposable
                 blue += color.B;
             }
             float strongest = Math.Max(1, Math.Max(red, Math.Max(green, blue)));
-            glass = Color.FromArgb((int)(16 + 26 * red / strongest), (int)(16 + 26 * green / strongest), (int)(16 + 26 * blue / strongest));
+            return Color.FromArgb((int)(16 + 26 * red / strongest), (int)(16 + 26 * green / strongest), (int)(16 + 26 * blue / strongest));
         }
     }
 

@@ -12,8 +12,17 @@ const clockOn = (d, hm) => {
 };
 
 // events: { title, start, end, allDay, loc }, classes: { name, room, days, from, to }
+// untilOver: keeps each one until it ends, not only while a late reminder is still worth showing.
 // Gives { at, start, until, title, note, allDay }: shown from `at`, and still worth showing late up to `until`.
-export function dueSoon({ events = [], classes = [], settings = {}, timer = null, now = new Date(), fmt }) {
+export function dueSoon({
+  events = [],
+  classes = [],
+  settings = {},
+  timer = null,
+  now = new Date(),
+  fmt,
+  untilOver = false,
+}) {
   const s = { ...DEFAULTS, ...settings },
     early = s.early * MIN,
     end = midnight(now, 8),
@@ -27,7 +36,7 @@ export function dueSoon({ events = [], classes = [], settings = {}, timer = null
     add({
       at: start - early,
       start,
-      until: +start + 5 * MIN,
+      until: untilOver && stop ? stop : +start + 5 * MIN,
       title,
       note: [range(start, stop), place].filter(Boolean).join(', '),
       allDay: false,
@@ -48,7 +57,7 @@ export function dueSoon({ events = [], classes = [], settings = {}, timer = null
       add({
         at: e.start,
         start: e.start,
-        until: +e.start + 12 * 60 * MIN,
+        until: +e.start + (untilOver ? 0 : 12 * 60) * MIN,
         title: e.title,
         say: e.title,
         note: `Reminder for ${fmt(e.start)}`,
@@ -79,12 +88,13 @@ export function dueSoon({ events = [], classes = [], settings = {}, timer = null
 }
 
 // Keeps Desk.exe's list current: after every change, and once a minute as time moves on.
-export function startReminders({ own, feedUrl, loadFeed, classes, settings, timer, fmt }) {
+export function startReminders({ own, feedUrl, loadFeed, classes, settings, timer, fmt, tell }) {
   let feed = [],
     url = null,
     read = 0,
     sent = '';
   const send = () => {
+    tell?.({ events: [...own(), ...feed], classes: classes(), timer: timer() });
     const list = dueSoon({
         events: [...own(), ...feed],
         classes: classes(),

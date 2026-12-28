@@ -69,7 +69,7 @@ class DockPresence
         awaySince = DateTime.MaxValue;
     }
 
-    static bool FillsScreen(IntPtr window, Rectangle screen)
+    public static bool FillsScreen(IntPtr window, Rectangle screen)
     {
         int state;
         if (SHQueryUserNotificationState(out state) == 0 && (state == 3 || state == 4)) return true; // a game, or presenting

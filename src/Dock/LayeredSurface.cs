@@ -1,4 +1,4 @@
-// Shows a drawn picture as a window with soft, see-through edges, at the bottom middle of the screen.
+// Shows a drawn picture as a window with soft, see-through edges.
 using System;
 using System.Drawing;
 using System.Drawing.Imaging;
@@ -44,15 +44,23 @@ class LayeredSurface : IDisposable
         Native.DeleteObject(picture);
     }
 
-    // cut: how many pixels are below the edge of the screen. They are left out, so no second screen shows them.
+    // At the bottom middle of the screen. cut: how many pixels are below the edge of the screen. They are left out, so no second screen shows them.
     public void Show(Rectangle screen, int cut)
+    {
+        var corner = new Point(screen.X + (screen.Width - size.Width) / 2, screen.Bottom - size.Height + cut);
+        Put(corner, Math.Max(1, size.Height - cut), cut < size.Height);
+    }
+
+    public void ShowAt(Point corner) { Put(corner, size.Height, true); }
+
+    void Put(Point corner, int height, bool visible)
     {
         if (picture == IntPtr.Zero) return;
         canvas.Flush();
         var from = new Native.POINT();
-        var to = new Native.POINT { X = screen.X + (screen.Width - size.Width) / 2, Y = screen.Bottom - size.Height + cut };
-        var part = new Native.SIZE { cx = size.Width, cy = Math.Max(1, size.Height - cut) };
-        var blend = new Blend { Alpha = (byte)(cut >= size.Height ? 0 : 255), Format = 1 };
+        var to = new Native.POINT { X = corner.X, Y = corner.Y };
+        var part = new Native.SIZE { cx = size.Width, cy = height };
+        var blend = new Blend { Alpha = (byte)(visible ? 255 : 0), Format = 1 };
         UpdateLayeredWindow(window, IntPtr.Zero, ref to, ref part, memory, ref from, 0, ref blend, 2);
     }
 

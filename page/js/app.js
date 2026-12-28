@@ -27,6 +27,7 @@ import { startReminders, DEFAULTS as REMIND } from './reminders.js';
 import { startInbox } from './inbox.js';
 import { sayLength } from './commands.js';
 import { startDock } from './dock.js';
+import { startNotch } from './notch.js';
 import { bottomEdge } from './room.js';
 import { agenda } from './agenda.js';
 import { sceneFor, modeFor, hoursRow, DEFAULT_HOURS, hasDate, dateIcon } from './routine.js';
@@ -774,6 +775,11 @@ function refreshTile(app) {
   deskDock.update();
 }
 
+const deskNotch = startNotch({
+  twentyFour: () => !!state?.settings.clock24,
+  fmt: fmtTime,
+  changed: () => { if (state) settingsUI.refresh(); },
+});
 const deskDock = startDock({
   apps: () => (state ? profile().apps : []),
   iconOf: iconSrc,
@@ -792,6 +798,7 @@ const deskDock = startDock({
     remove: (id) => { const app = findApp(id); if (app) removeApp(app); },
     keep: (app) => laptop.keep(app),
     agenda: (when) => window.desk.send('agenda', agenda(when, { events: updateReminders.events?.() || ownEvents(), classes: inUse('timetable').flatMap((w) => w.data.items || []), time: fmtTime })),
+    timer: (minutes) => { state.timer = minutes ? { end: Date.now() + minutes * 60000, ms: minutes * 60000 } : null; save(); updateReminders(); },
     order: (ids) => { profile().apps.sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id)); save(); renderDock(); },
   },
 });
@@ -951,6 +958,7 @@ let updateReminders = () => {};
 const beginReminders = () => { updateReminders = startReminders({
   own: ownEvents, feedUrl: () => window.desk.calendarUrl(), loadFeed: loadEvents, settings: remind, fmt: fmtTime,
   timer: () => (state.timer ? { end: state.timer.end, said: sayLength(state.timer.ms) } : null),
+  tell: (news) => deskNotch.tell(news),
   classes: () => state.profiles.flatMap((p) => p.widgets || []).filter((w) => w.type === 'timetable').flatMap((w) => w.data.items || []),
 }); };
 
@@ -1619,7 +1627,7 @@ const SETTINGS = [
       {
         type: 'toggle', key: 'clock24', label: '24-hour time',
         hint: () => (state.settings.clock24 ? 'Like 15:45, here and in widgets and weather' : 'Off: 12-hour, like 3:45 pm, everywhere'),
-        onChange: (v) => { setClock24(v); lastMinute = ''; widgets.reset(); deskDock.update(); },
+        onChange: (v) => { setClock24(v); lastMinute = ''; widgets.reset(); deskDock.update(); updateReminders(); },
       },
       {
         type: 'toggle', label: 'Show date', advanced: true, hint: 'The day and date above the time',
@@ -1688,6 +1696,7 @@ const SETTINGS = [
     summary: () => deskDock.isOn() ? 'In place of the Windows taskbar' : `${state.settings.barStyle === 'drawer' ? 'Drawer' : 'Bar'} · ${state.settings.barCount} icons · ${state.settings.barScale}% size`,
     items: [
       deskDock.setting,
+      deskNotch.setting,
       {
         type: 'segment', key: 'barStyle', label: 'Style', when: () => !deskDock.isOn(),
         hint: () => (state.settings.barStyle === 'drawer' ? 'First apps in the bar, the arrow opens the rest' : 'Scrolls sideways when apps don’t fit'),

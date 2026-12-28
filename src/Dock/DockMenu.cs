@@ -63,6 +63,15 @@ class DockMenu
         return menu;
     }
 
+    public ContextMenuStrip ForNotch(NotchActions notch)
+    {
+        var menu = Empty();
+        Add(menu, "Open the calendar", notch.OpenCalendar);
+        Add(menu, "Desk settings", delegate { notch.TellPage("settings", null); });
+        Add(menu, "Turn off the notch", notch.TurnOff);
+        return menu;
+    }
+
     static void AddWindows(ContextMenuStrip menu, DockApp app)
     {
         foreach (var window in app.Windows)
