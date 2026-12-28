@@ -54,7 +54,7 @@ Measured on one laptop (Windows 11, 1920x1080 at 125% scaling):
 ### Start, quick settings and notifications
 
 - **Start** opens from the dock or with the Windows key, as wide as the dock. One side is a piece of the current wallpaper with the clock behind its front layer and the next plan from the calendar. The other has a search for apps, Windows settings and recent files, the apps pinned in Windows' own Start, and three recent files. A strip of letters jumps through every app.
-- **Quick settings** (Windows+A) has the network and Bluetooth device in use, volume, brightness, what is playing and the battery. Its lists switch to another saved Wi-Fi network in range, or to other speakers or headphones.
+- **Quick settings** (Windows+A) has the network and Bluetooth device in use, volume, brightness, what is playing and the battery. Its lists connect to any Wi-Fi network in range, asking for the password of a new one, connect paired Bluetooth headphones and speakers, and choose where sound plays.
 - **Hidden icons** are the small ones other programs keep running with. Clicking and right-clicking them works as on the Windows taskbar.
 - **Notifications** (Windows+N) are grouped by app, above a month with classes and events.
 - Takes its shade from the wallpaper, and changes its apps with Chill and Work.
@@ -248,7 +248,8 @@ There is no automated test suite. Each change was checked in the running program
 - Going to sleep from the search bar has not been tried yet.
 - Timings and memory come from one laptop and will differ on others.
 - It relies on how Windows arranges its desktop window, which an update could change.
-- Night light, aeroplane mode, the hotspot and joining a new Wi-Fi network open Windows' own settings.
+- Night light, aeroplane mode, the hotspot, pairing a new Bluetooth device and Wi-Fi networks that need an account open Windows' own settings.
+- Bluetooth devices without sound, such as keyboards and phones, can't be connected from the list. They connect by themselves.
 - The list of Wi-Fi networks needs location to be on in Windows. Switching the sound output uses a function Windows doesn't document, so an update could break it. It was tested with one output connected.
 - Clicking a notification opens its app, not the exact message. Reading notifications has not been tested with real ones, because they were turned off on the laptop it was built on.
 - Apps pinned in Windows' Start are copied once. After that Desk keeps its own list.

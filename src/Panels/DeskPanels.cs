@@ -148,7 +148,15 @@ partial class DeskForm
             case "quick": return await QuickSettings.Read();
             case "control": await LaptopControls.Set((string)parts["what"], parts["to"] as string); break;
             case "networks": return await Task.Run(delegate { return WifiNetworks.List(); });
-            case "join": await Task.Run(delegate { WifiNetworks.Join(text); }); break;
+            case "join":
+                string name = (string)parts["name"], password = parts["password"] as string;
+                return await Task.Run(delegate { return WifiNetworks.Join(name, password); });
+            case "bluetooth": return await BluetoothDevices.List();
+            case "connect":
+                var device = Guid.Parse((string)parts["id"]);
+                bool on = (bool)parts["on"];
+                await Task.Run(delegate { BluetoothSound.Switch(device, on); });
+                break;
             case "outputs": return Sound.Outputs();
             case "playthrough": Sound.PlayThrough(text); break;
             case "project":

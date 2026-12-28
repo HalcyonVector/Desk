@@ -1,0 +1,292 @@
+/* ---------- quick settings ---------- */
+
+.quick > div {
+  display: grid;
+  gap: 16px;
+  padding: 16px 16px 0;
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.tile {
+  border-radius: 12px;
+  background: var(--face);
+}
+
+.tile.wide {
+  display: flex;
+  grid-column: span 2;
+  height: 60px;
+}
+
+.tile.on {
+  background: var(--amber);
+  color: #1d1406;
+}
+
+.flip {
+  display: flex;
+  flex: 1;
+  gap: 10px;
+  align-items: center;
+  min-width: 0;
+  padding: 0 0 0 14px;
+  border-radius: 12px 0 0 12px;
+  text-align: left;
+}
+
+.flip span {
+  display: grid;
+  min-width: 0;
+}
+
+.flip small {
+  overflow: hidden;
+  color: inherit;
+  font-size: 12px;
+  opacity: 0.8;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.flip b {
+  font-weight: 600;
+}
+
+.choose {
+  width: 32px;
+  border-radius: 0 12px 12px 0;
+}
+
+.choose .glyph {
+  font-size: 11px;
+}
+
+.flip:hover,
+.choose:hover,
+.tile.link:hover {
+  background: var(--face-over);
+}
+
+.on .flip:hover,
+.on .choose:hover {
+  background: rgb(0 0 0 / 0.08);
+}
+
+.on :focus-visible {
+  outline-color: #1d1406;
+}
+
+.tile.link {
+  display: grid;
+  gap: 8px;
+  align-content: center;
+  justify-items: center;
+  height: 72px;
+  padding: 0 4px;
+  font-size: 11.5px;
+  line-height: 14px;
+}
+
+.slides {
+  display: grid;
+  gap: 4px;
+}
+
+.slide {
+  display: grid;
+  grid-template-columns: 36px 1fr 28px;
+  gap: 8px;
+  align-items: center;
+  height: 36px;
+}
+
+.slide > .glyph {
+  text-align: center;
+}
+
+.slide output {
+  color: var(--soft);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+input[type='range'] {
+  width: 100%;
+  height: 24px;
+  margin: 0;
+  border-radius: 8px;
+  appearance: none;
+}
+
+input[type='range']::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 3px;
+  background: linear-gradient(to right, #fff var(--at), rgb(255 255 255 / 0.18) var(--at));
+}
+
+input[type='range']::-webkit-slider-thumb {
+  width: 18px;
+  height: 18px;
+  margin-top: -6px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.4);
+  appearance: none;
+}
+
+.player {
+  display: flex;
+  align-items: center;
+  height: 64px;
+  padding: 0 8px 0 10px;
+  border-radius: 12px;
+  background: var(--face);
+}
+
+.player img {
+  width: 44px;
+  height: 44px;
+  margin-right: 12px;
+  border-radius: 8px;
+  object-fit: cover;
+}
+
+.player span {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.player b,
+.player small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.quick footer {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  height: 52px;
+  margin: 0 -16px;
+  padding: 0 12px;
+  border-top: 1px solid var(--line);
+  background: rgb(0 0 0 / 0.16);
+}
+
+.battery {
+  height: 36px;
+  margin-right: auto;
+  padding: 0 12px;
+  border-radius: 8px;
+}
+
+/* ---------- lists opened from quick settings ---------- */
+
+.quick header {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: -4px 0 -8px -4px;
+}
+
+.choices {
+  display: grid;
+  gap: 2px;
+  overflow-y: auto;
+  max-height: min(434px, var(--room) - 100px); /* cuts a row in half, to show that there is more */
+  margin: 0 -8px;
+  padding-bottom: 12px;
+}
+
+.choices .quiet {
+  padding: 8px 12px;
+}
+
+.choice {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  min-height: 52px;
+  padding: 0 12px;
+  border-radius: 10px;
+  text-align: left;
+}
+
+.choice:hover {
+  background: var(--face);
+}
+
+.choice:active {
+  background: var(--face-over);
+}
+
+.choice span {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.choice b,
+.choice small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.choice[aria-pressed='true'] .glyph {
+  color: var(--amber);
+}
+
+.choice .signal {
+  flex: none;
+}
+
+.signal .glyph {
+  grid-area: 1 / 1;
+}
+
+.signal .glyph:first-child {
+  opacity: 0.28;
+}
+
+.password {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  padding: 0 12px 8px 40px;
+}
+
+.password input {
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 8px;
+  background: var(--face-over);
+  user-select: text;
+}
+
+.password .more {
+  height: 36px;
+}
+
+.password .more:enabled {
+  background: var(--amber);
+  color: #1d1406;
+}
+
+.password .more:disabled {
+  opacity: 0.5;
+}
+
+.password [aria-pressed='true'] {
+  color: var(--amber);
+}

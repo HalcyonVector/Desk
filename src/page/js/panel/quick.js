@@ -1,6 +1,6 @@
 // Quick settings: Wi-Fi, Bluetooth, sound, brightness and what is playing.
 import { ask, button, el, glyph, send } from './parts.js';
-import { networks, outputs } from './choose.js';
+import { devices, networks, outputs } from './choose.js';
 
 const LINKS = [
   ['Night light', '\uF08C', () => send('open', 'ms-settings:nightlight')],
@@ -198,13 +198,7 @@ export const quick = {
       () => swap('Wi-Fi', networks(resize)),
       () => state.network || 'Not connected',
     );
-    const bluetooth = radio(
-      'bluetooth',
-      'Bluetooth',
-      '\uE702',
-      () => send('open', 'ms-settings:bluetooth'),
-      deviceNames,
-    );
+    const bluetooth = radio('bluetooth', 'Bluetooth', '\uE702', () => swap('Bluetooth', devices(resize)), deviceNames);
     const light = slider('brightness', 'Brightness', glyph('\uE706'));
     const sound = slider('volume', 'Volume', loud);
     const music = player();

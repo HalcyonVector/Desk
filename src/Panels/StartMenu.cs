@@ -118,6 +118,7 @@ static class StartMenu
     {
         if (choice == "lock" || choice == "sleep") await LaptopControls.Set(choice, null);
         else if (choice == "signout") Shutdown("/l");
+        else if (choice == "hibernate") Shutdown("/h"); // everything open is still there at the next power on
         else if (choice == "restart") Shutdown("/r /t 0");
         else if (choice == "off") Shutdown("/s /hybrid /t 0"); // hybrid is Windows' fast start, as in its own menu
     }

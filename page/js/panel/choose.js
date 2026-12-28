@@ -1,14 +1,19 @@
-// The lists behind quick settings' arrows: saved Wi-Fi networks in range, and speakers and headphones.
-import { ask, el, glyph, send } from './parts.js';
+// The lists behind quick settings' arrows: Wi-Fi networks, Bluetooth devices, and speakers and headphones.
+import { ask, button, el, glyph, send } from './parts.js';
 
 const BARS = ['\uE872', '\uE873', '\uE874', '\uE701']; // weak to full
-const PATIENCE = 15000; // milliseconds before a network that doesn't answer counts as failed
+const PATIENCE = 15000; // milliseconds before a device that doesn't answer counts as failed
+const SHORTEST_PASSWORD = 8; // the rule for Wi-Fi
 
-const signalSign = (signal) => BARS[Math.min(3, Math.floor(signal / 25))];
+const bars = (signal) => BARS[Math.min(3, Math.floor(signal / 25))];
+// The full sign stays faintly behind, so a weak network doesn't look like a stray dot.
+const signalSign = (sign) => el('span', { className: 'signal' }, glyph(BARS.at(-1)), glyph(sign));
 
+// sign: a character of Windows' icon font, or an element.
 function choice(sign, name, note, on, click) {
   const words = el('span', {}, el('b', { textContent: name }), note ? el('small', { textContent: note }) : null);
-  const row = el('button', { type: 'button', className: 'choice', 'aria-pressed': String(on) }, glyph(sign), words);
+  const picture = typeof sign === 'string' ? glyph(sign) : sign;
+  const row = el('button', { type: 'button', className: 'choice', 'aria-pressed': String(on) }, picture, words);
   if (on) row.append(glyph('\uE73E'));
   row.addEventListener('click', click);
   return row;
@@ -17,63 +22,188 @@ function choice(sign, name, note, on, click) {
 const quiet = (text) => el('p', { className: 'quiet', textContent: text });
 
 // Reads the list again and again while it is open. The rows are made anew only when something changed, so that
-// the keyboard's place isn't lost.
-function living(read, build, resize) {
+// the keyboard's place isn't lost, and never while something is being typed.
+function living(read, build, resize, typing = () => false) {
   const box = el('div', { className: 'choices', role: 'group' }, quiet('Looking...'));
   let last = '';
-  async function look() {
-    const now = await read();
+  function draw(now) {
     const state = JSON.stringify(now);
     if (state === last || !box.isConnected) return;
     last = state;
     const at = [...box.children].indexOf(document.activeElement);
+    const scrolled = box.scrollTop;
     box.replaceChildren(...build(now));
-    box.children[at]?.focus();
+    box.scrollTop = scrolled;
+    box.children[at]?.focus({ preventScroll: true });
     resize();
+  }
+  async function look() {
+    if (typing()) return;
+    const now = await read();
+    if (!typing()) draw(now);
   }
   const timer = setInterval(look, 2000);
   setTimeout(look);
   return { box, look, close: () => clearInterval(timer) };
 }
 
+/* ---------- Wi-Fi ---------- */
+
+function passwordForm(name, join, cancel) {
+  const input = el('input', {
+    type: 'password',
+    placeholder: 'Password',
+    'aria-label': `Password for ${name}`,
+    autocomplete: 'off',
+    spellcheck: false,
+    maxLength: 64,
+  });
+  const see = button('icon-button', 'Show password', [glyph('\uE7B3')], () => {
+    input.type = input.type === 'password' ? 'text' : 'password';
+    see.setAttribute('aria-pressed', String(input.type === 'text'));
+    input.focus();
+  });
+  const go = el('button', { type: 'submit', className: 'more', textContent: 'Connect', disabled: true });
+  const form = el('form', { className: 'password' }, input, see, go);
+  input.addEventListener('input', () => {
+    go.disabled = input.value.length < SHORTEST_PASSWORD;
+  });
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    if (!go.disabled) join(input.value);
+  });
+  form.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape') return;
+    event.stopPropagation(); // it would close the whole panel
+    cancel();
+  });
+  return form;
+}
+
 export function networks(resize) {
-  let joining = null; // { name, since, failed }
+  let asking = null; // the row that has the password field open
+  let trying = null; // { name, fresh, failed }
 
   async function read() {
     const found = await ask('networks');
     if (found.error) return found;
     // A signal is never quite still. Only the number of bars counts as a change.
-    const saved = found.saved.map(({ signal, ...rest }) => ({ ...rest, sign: signalSign(signal) }));
-    if (joining && saved.some((one) => one.on && one.name === joining.name)) joining = null;
-    if (joining && Date.now() - joining.since > PATIENCE) joining.failed = true;
-    return { saved, others: found.others, joining: joining && { ...joining } };
+    const all = found.networks.map(({ signal, ...rest }) => ({ ...rest, sign: bars(signal) }));
+    return { all, trying: trying && { ...trying } };
   }
 
-  function join(network) {
-    if (network.on) return;
-    joining = { name: network.name, since: Date.now(), failed: false };
-    send('join', network.name);
+  function stopAsking() {
+    if (!asking) return;
+    const { form, row } = asking;
+    asking = null;
+    form.remove();
+    row.focus();
+    resize();
+  }
+
+  async function join(network, password) {
+    trying = { name: network.name, fresh: !network.saved, failed: false };
+    const mine = trying;
+    stopAsking();
+    const answer = ask('join', { name: network.name, password });
+    list.look();
+    const joined = await answer;
+    if (trying !== mine) return;
+    if (joined) trying = null;
+    else trying.failed = true;
     list.look();
   }
 
-  function noteOf(network, trying) {
-    if (network.on) return 'Connected';
-    if (trying?.name === network.name) return trying.failed ? 'Could not connect' : 'Connecting...';
-    return network.secure ? 'Saved' : 'Saved, open network';
+  function choose(network, row) {
+    if (network.on || (trying && !trying.failed)) return;
+    if (network.login === 'account') return send('open', 'ms-availablenetworks:');
+    if (network.login !== 'password') return join(network);
+    if (asking?.row === row) return stopAsking();
+    stopAsking();
+    const form = passwordForm(network.name, (password) => join(network, password), stopAsking);
+    asking = { row, form };
+    row.after(form);
+    resize();
+    form.firstChild.focus();
+    form.scrollIntoView({ block: 'nearest' });
   }
 
-  function build({ error, saved = [], others = 0, joining: trying }) {
-    const rows = saved.map((one) => choice(one.sign, one.name, noteOf(one, trying), one.on, () => join(one)));
+  function noteOf(network, attempt) {
+    if (network.on) return 'Connected';
+    if (attempt?.name === network.name) {
+      if (!attempt.failed) return 'Connecting...';
+      return attempt.fresh && network.secure ? 'Could not connect. Check the password.' : 'Could not connect';
+    }
+    if (network.saved) return 'Saved';
+    if (network.login === 'account') return 'Needs an account, opens Windows’ list';
+    return network.secure ? 'Secured' : 'Open, anyone can join';
+  }
+
+  function build({ error, all = [], trying: attempt }) {
+    const rows = all.map((one) => {
+      const row = choice(signalSign(one.sign), one.name, noteOf(one, attempt), one.on, () => choose(one, row));
+      return row;
+    });
     if (error) rows.push(quiet('Windows did not give the list. It needs location to be on for that.'));
-    else if (!saved.length) rows.push(quiet('No saved network is in range.'));
-    const count = others ? `${others} more in range` : '';
-    rows.push(choice('\uE774', 'Other networks', count, false, () => send('open', 'ms-availablenetworks:')));
+    else if (!all.length) rows.push(quiet('No network is in range.'));
+    rows.push(choice('\uE713', 'Wi-Fi settings', '', false, () => send('open', 'ms-settings:network-wifi')));
+    return rows;
+  }
+
+  const list = living(read, build, resize, () => !!asking);
+  return list;
+}
+
+/* ---------- Bluetooth ---------- */
+
+const KINDS = [
+  [/headset|headphone/i, '\uE7F6'],
+  [/audio|speaker/i, '\uE7F5'],
+  [/phone/i, '\uE8EA'],
+  [/keyboard/i, '\uE765'],
+  [/mouse/i, '\uE962'],
+];
+const kindSign = (kind) => KINDS.find(([pattern]) => pattern.test(kind))?.[1] ?? '\uE702';
+
+export function devices(resize) {
+  const changes = new Map(); // device id -> { on: what was asked for, since }
+
+  async function read() {
+    const all = await ask('bluetooth');
+    return all.map((device) => {
+      const change = changes.get(device.id);
+      if (change?.on === device.on) changes.delete(device.id);
+      const waiting = changes.has(device.id);
+      return { ...device, waiting, late: waiting && Date.now() - change.since > PATIENCE };
+    });
+  }
+
+  function flip(device) {
+    if (!device.sound || (device.waiting && !device.late)) return;
+    changes.set(device.id, { on: !device.on, since: Date.now() });
+    send('connect', { id: device.id, on: !device.on });
+    list.look();
+  }
+
+  function noteOf({ on, sound, waiting, late }) {
+    if (late) return on ? 'Could not disconnect' : 'Could not connect. Is it switched on and near?';
+    if (waiting) return on ? 'Disconnecting...' : 'Connecting...';
+    if (on) return sound ? 'Connected, click to disconnect' : 'Connected';
+    return sound ? 'Not connected' : 'Connects by itself when it is switched on';
+  }
+
+  function build(all) {
+    const rows = all.map((one) => choice(kindSign(one.kind), one.name, noteOf(one), one.on, () => flip(one)));
+    if (!all.length) rows.push(quiet('No device is paired yet.'));
+    rows.push(choice('\uE710', 'Add a device', '', false, () => send('open', 'ms-settings:bluetooth')));
     return rows;
   }
 
   const list = living(read, build, resize);
   return list;
 }
+
+/* ---------- sound ---------- */
 
 export function outputs(resize) {
   function use(output) {

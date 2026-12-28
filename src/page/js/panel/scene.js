@@ -6,6 +6,7 @@ const PHONE = 'Microsoft.YourPhone_8wekyb3d8bbwe!App';
 const POWER = [
   ['Lock', 'lock'],
   ['Sleep', 'sleep'],
+  ['Hibernate', 'hibernate'],
   ['Shut down', 'off'],
   ['Restart', 'restart'],
   ['Sign out', 'signout'],

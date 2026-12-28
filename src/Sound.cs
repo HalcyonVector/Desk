@@ -46,6 +46,52 @@ static class Sound
         for (int role = 0; role < 3; role++) Marshal.ThrowExceptionForHR(policy.SetDefaultEndpoint(id, role)); // system, media and calls
     }
 
+    // The sound driver's part of every paired Bluetooth device, connected or not, by the device it belongs to.
+    public static List<KeyValuePair<Guid, BluetoothSound.IControl>> BluetoothParts()
+    {
+        const int InAndOut = 2, AnyButRemoved = 1 | 2 | 8;
+        var found = new List<KeyValuePair<Guid, BluetoothSound.IControl>>();
+        IMMDeviceCollection all;
+        IMMDevice device;
+        int count;
+        Marshal.ThrowExceptionForHR(Devices().EnumAudioEndpoints(InAndOut, AnyButRemoved, out all));
+        all.GetCount(out count);
+        for (int i = 0; i < count; i++)
+        {
+            all.Item(i, out device);
+            var part = DriverPart(device);
+            if (part != null) found.Add(new KeyValuePair<Guid, BluetoothSound.IControl>(ContainerOf(device), part));
+        }
+        return found;
+    }
+
+    // Null when the sound doesn't go over Bluetooth.
+    static BluetoothSound.IControl DriverPart(IMMDevice device)
+    {
+        object made;
+        IConnector connector;
+        IMMDevice driver;
+        string id;
+        var topology = typeof(IDeviceTopology).GUID;
+        var control = typeof(BluetoothSound.IControl).GUID;
+        if (device.Activate(ref topology, 23, IntPtr.Zero, out made) != 0) return null;
+        if (((IDeviceTopology)made).GetConnector(0, out connector) != 0 || connector.GetDeviceIdConnectedTo(out id) != 0) return null;
+        if (id == null || id.IndexOf(@"\?\bth", StringComparison.OrdinalIgnoreCase) < 0) return null;
+        if (Devices().GetDevice(id, out driver) != 0 || driver.Activate(ref control, 23, IntPtr.Zero, out made) != 0) return null;
+        return (BluetoothSound.IControl)made;
+    }
+
+    static Guid ContainerOf(IMMDevice device)
+    {
+        IPropertyStore store;
+        PropertyValue value;
+        var container = new PropertyKey { Group = new Guid("8c7ed206-3f8a-4827-b3ab-ae9e1faefc6c"), Number = 2 };
+        if (device.OpenPropertyStore(0, out store) != 0 || store.GetValue(ref container, out value) != 0) return Guid.Empty;
+        var id = value.Type == 72 ? (Guid)Marshal.PtrToStructure(value.Pointer, typeof(Guid)) : Guid.Empty;
+        PropVariantClear(ref value);
+        return id;
+    }
+
     static IMMDeviceEnumerator Devices() { return (IMMDeviceEnumerator)new MMDeviceEnumerator(); }
 
     static string NameOf(IMMDevice device)
@@ -72,6 +118,28 @@ static class Sound
     {
         [PreserveSig] int EnumAudioEndpoints(int flow, int state, out IMMDeviceCollection all);
         [PreserveSig] int GetDefaultAudioEndpoint(int flow, int role, out IMMDevice device);
+        [PreserveSig] int GetDevice([MarshalAs(UnmanagedType.LPWStr)] string id, out IMMDevice device);
+    }
+
+    [ComImport, Guid("2A07407E-6497-4A18-9787-32F79BD0D98F"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface IDeviceTopology
+    {
+        [PreserveSig] int GetConnectorCount(out int count);
+        [PreserveSig] int GetConnector(int index, out IConnector connector);
+    }
+
+    // Only the last one is used. The others hold its place in the list.
+    [ComImport, Guid("9c2c4058-23f5-41de-877a-df3af236a09e"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface IConnector
+    {
+        [PreserveSig] int GetConnectorType();
+        [PreserveSig] int GetDataFlow();
+        [PreserveSig] int ConnectTo();
+        [PreserveSig] int Disconnect();
+        [PreserveSig] int IsConnected();
+        [PreserveSig] int GetConnectedTo();
+        [PreserveSig] int GetConnectorIdConnectedTo();
+        [PreserveSig] int GetDeviceIdConnectedTo([MarshalAs(UnmanagedType.LPWStr)] out string id);
     }
 
     [ComImport, Guid("0BD7A1BE-7A1A-44DB-8397-CC5392387B5E"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
