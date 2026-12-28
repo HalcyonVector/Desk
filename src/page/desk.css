@@ -168,8 +168,27 @@ html {
   visibility: hidden;
   height: 60px;
 }
+:root {
+  --dock-room: 0px; /* how much of the page the dock covers, also read by room.js */
+}
+:root.dock-outside {
+  --dock-room: 70px;
+}
 :root.dock-outside dialog.settings {
   max-height: calc(100vh - 98px);
+}
+.w-menu {
+  max-height: calc(100vh - 16px - var(--dock-room));
+}
+/* These stand in the middle of the screen, so they give up as much at the top. */
+dialog.sheet:not(.settings, .add-sheet) {
+  max-height: min(86vh, 100vh - 24px - 2 * var(--dock-room));
+}
+dialog.add-sheet {
+  max-height: calc(100vh - 24px - 2 * var(--dock-room));
+}
+.nt-panel {
+  max-height: calc(100vh - 24px - 2 * var(--dock-room));
 }
 :root.dock-outside .mc {
   max-height: calc(100vh - 166px);
@@ -2587,7 +2606,7 @@ dialog.sheet::backdrop {
   width: 780px;
   max-width: calc(100vw - 24px);
   height: 592px;
-  max-height: calc(100vh - 24px);
+  max-height: calc(100vh - 24px - 2 * var(--dock-room));
   display: grid;
   grid-template: auto 1fr / 1fr 1.05fr;
   column-gap: 32px;

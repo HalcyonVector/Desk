@@ -468,7 +468,7 @@ edit('js/app.js', [
     m.querySelector('[data-do="place"]').hidden = !(wx.width && e.clientX >= wx.left - 6 && e.clientX <= wx.right + 6 && e.clientY >= wx.top - 6 && e.clientY <= wx.bottom + 6);
     m.hidden = false;
     m.style.left = Math.min(e.clientX, innerWidth - m.offsetWidth - 8) + 'px';
-    m.style.top = Math.min(e.clientY, innerHeight - m.offsetHeight - 8) + 'px';
+    m.style.top = Math.min(e.clientY, bottomEdge() - m.offsetHeight - 8) + 'px';
     m.querySelector('button:not([hidden])').focus();
   });
   document.addEventListener('pointerdown', (e) => { if (!m.contains(e.target)) hide(); });
@@ -597,6 +597,15 @@ edit('js/app.js', [
 ]);
 
 // Right-click a weather, air or sun widget to change its place
+// Nothing opens behind the dock.
+edit('js/widgets.js', [
+  ['import { fmtTime,', "import { bottomEdge } from './room.js';\nimport { fmtTime,"],
+  ['r.height / 2 - ph / 2, innerHeight - ph - 8)', 'r.height / 2 - ph / 2, bottomEdge() - ph - 8)'],
+  ['Math.min(t, innerHeight - mh - 8)', 'Math.min(t, bottomEdge() - mh - 8)'],
+  ['innerHeight - r.bottom - gap - 8 >= mh', 'bottomEdge() - r.bottom - gap - 8 >= mh'],
+  ['Math.min(e.clientY, innerHeight - mh - 8)', 'Math.min(e.clientY, bottomEdge() - mh - 8)'],
+  ['parseFloat(ctxMenu.style.top), innerHeight - mh - 8)', 'parseFloat(ctxMenu.style.top), bottomEdge() - mh - 8)'],
+]);
 edit('js/widgets.js', [
   [
     'ctxMenu.innerHTML = swatches + (folderFull',
@@ -843,7 +852,7 @@ const places = startPlaces({
   ],
   [
     "import { startReminders, DEFAULTS as REMIND } from './reminders.js';",
-    "import { startReminders, DEFAULTS as REMIND } from './reminders.js';\nimport { sayLength } from './commands.js';\nimport { startDock } from './dock.js';\nimport { agenda } from './agenda.js';",
+    "import { startReminders, DEFAULTS as REMIND } from './reminders.js';\nimport { sayLength } from './commands.js';\nimport { startDock } from './dock.js';\nimport { bottomEdge } from './room.js';\nimport { agenda } from './agenda.js';",
   ],
   // The dock in place of the Windows taskbar: see src/page/js/dock.js.
   [

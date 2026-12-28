@@ -21,6 +21,7 @@ import { deskWidgets } from './widgets-desk.js';
 import { photosWidget } from './photos.js';
 import { calendarWidget } from './calendar.js';
 import { moneyWidget } from './money.js';
+import { bottomEdge } from './room.js';
 import { fmtTime, use24 } from './timefmt.js';
 import { tidyHints } from './settings-ui.js';
 
@@ -575,7 +576,7 @@ export const WIDGET_TYPES = {
         const place = () => {
           const r = cardEl.getBoundingClientRect(), pw = el.offsetWidth, ph = el.offsetHeight;
           el.style.left = Math.max(8, Math.min(r.left + r.width / 2 - pw / 2, innerWidth - pw - 8)) + 'px';
-          el.style.top = Math.max(8, Math.min(r.top + r.height / 2 - ph / 2, innerHeight - ph - 8)) + 'px';
+          el.style.top = Math.max(8, Math.min(r.top + r.height / 2 - ph / 2, bottomEdge() - ph - 8)) + 'px';
         };
         // Grows out of the widget's own box (and shrinks back into it).
         const fromCard = () => {
@@ -1182,7 +1183,7 @@ export function createWidgetLayer({ layer, getList, save, getBounds, getSettings
   function placeMenu(w, at = null, box = menu) {
     const el = mounted.get(w.id);
     const mw = box.offsetWidth, mh = box.offsetHeight, gap = 12;
-    const clampTop = (t) => Math.max(8, Math.min(t, innerHeight - mh - 8));
+    const clampTop = (t) => Math.max(8, Math.min(t, bottomEdge() - mh - 8));
     const r = el?.getBoundingClientRect();
     if (r?.width) {
       const roomR = innerWidth - r.right - gap - 8, roomL = r.left - gap - 8;
@@ -1192,7 +1193,7 @@ export function createWidgetLayer({ layer, getList, save, getBounds, getSettings
         return;
       }
       const left = Math.max(8, Math.min(r.left, innerWidth - mw - 8)) + 'px';
-      if (innerHeight - r.bottom - gap - 8 >= mh) { box.style.left = left; box.style.top = r.bottom + gap + 'px'; return; }
+      if (bottomEdge() - r.bottom - gap - 8 >= mh) { box.style.left = left; box.style.top = r.bottom + gap + 'px'; return; }
       if (r.top - gap - 8 >= mh) { box.style.left = left; box.style.top = r.top - gap - mh + 'px'; return; }
     }
     // No room around it: at the pointer, or over the widget's corner.
@@ -1798,7 +1799,7 @@ export function createWidgetLayer({ layer, getList, save, getBounds, getSettings
     ctxMenu.hidden = false;
     const mw = ctxMenu.offsetWidth, mh = ctxMenu.offsetHeight;
     ctxMenu.style.left = Math.min(e.clientX, innerWidth - mw - 8) + 'px';
-    ctxMenu.style.top = Math.max(8, Math.min(e.clientY, innerHeight - mh - 8)) + 'px';
+    ctxMenu.style.top = Math.max(8, Math.min(e.clientY, bottomEdge() - mh - 8)) + 'px';
     ctxMenu.querySelector('button').focus();
   });
   ctxMenu.addEventListener('click', (e) => {
@@ -1824,7 +1825,7 @@ export function createWidgetLayer({ layer, getList, save, getBounds, getSettings
         ctxMenu.append(b);
       }
       const mh = ctxMenu.offsetHeight;
-      ctxMenu.style.top = Math.max(8, Math.min(parseFloat(ctxMenu.style.top), innerHeight - mh - 8)) + 'px';
+      ctxMenu.style.top = Math.max(8, Math.min(parseFloat(ctxMenu.style.top), bottomEdge() - mh - 8)) + 'px';
       ctxMenu.querySelector('[data-act="mode"]')?.focus();
       return;
     }

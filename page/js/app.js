@@ -27,6 +27,7 @@ import { startReminders, DEFAULTS as REMIND } from './reminders.js';
 import { startInbox } from './inbox.js';
 import { sayLength } from './commands.js';
 import { startDock } from './dock.js';
+import { bottomEdge } from './room.js';
 import { agenda } from './agenda.js';
 import { sceneFor, modeFor, hoursRow, DEFAULT_HOURS, hasDate, dateIcon } from './routine.js';
 import { pictureColors, clockFillFor, swatchBg, BASE_SWATCHES } from './palette.js';
@@ -579,7 +580,7 @@ function applyWidgetsShown() {
     m.querySelector('[data-do="place"]').hidden = !(wx.width && e.clientX >= wx.left - 6 && e.clientX <= wx.right + 6 && e.clientY >= wx.top - 6 && e.clientY <= wx.bottom + 6);
     m.hidden = false;
     m.style.left = Math.min(e.clientX, innerWidth - m.offsetWidth - 8) + 'px';
-    m.style.top = Math.min(e.clientY, innerHeight - m.offsetHeight - 8) + 'px';
+    m.style.top = Math.min(e.clientY, bottomEdge() - m.offsetHeight - 8) + 'px';
     m.querySelector('button:not([hidden])').focus();
   });
   document.addEventListener('pointerdown', (e) => { if (!m.contains(e.target)) hide(); });
