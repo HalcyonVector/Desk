@@ -1,6 +1,7 @@
 # page/ is generated; app/ and lib/ are builds and libraries.
 /page/
 /app/
+/test/
 /lib/
 *.json
 *.md

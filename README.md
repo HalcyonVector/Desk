@@ -43,9 +43,18 @@ Measured on one laptop (Windows 11, 1920x1080 at 125% scaling):
 - **Chill and Work modes**, each with its own dock, widgets and wallpaper. Work hours can switch them for you.
 - The dock opens installed programs and websites, and search finds both.
 
+### Dock in place of the Windows taskbar
+
+- One bar for everything: your apps, the other windows that are open, the clock, and signs for Wi-Fi, volume and battery. Turn it on or off in Settings, from the dock's right-click menu or from the tray icon. Turned off, the Windows taskbar and Desk's own bar both come back.
+- A dot marks an open app and a line marks the one in use. Click to open, switch or minimize, middle-click for another window, drag to reorder, and right-click to close a window or keep an app on the dock. An app with several windows shows a list.
+- Start, quick settings, notifications and Show desktop each have a place on it, and an arrow shows the Windows taskbar for a moment to reach its small icons.
+- Moves out of the way of windows that need the space and of Start, search, quick settings and notifications. It comes back when the pointer rests at the bottom edge, and stays away from full-screen videos and games.
+- Icons rise under the pointer, hop while their app starts, and glide when the dock changes. Nothing moves when animations are turned off in Windows.
+- Takes its shade from the wallpaper, and changes its apps with Chill and Work.
+
 ### Widgets
 
-- Add widgets with the plus button on the app bar, or right-click the empty desktop. Each one can be turned on, moved and resized.
+- Add widgets with the plus button on the dock, or right-click the empty desktop. Each one can be turned on, moved and resized.
 - Calendar, countdown, timetable, habits, air quality, sun and moon, year progress, now playing, laptop readings and recent files.
 
 ### Spending
@@ -169,6 +178,7 @@ Desk/
     TimetableReader.cs  the words and cells in a picture of a timetable
     LaptopControls.cs  volume, brightness, Wi-Fi, Bluetooth, lock and sleep
     Reminders.cs, ReminderCard.cs  when a reminder is due, and the card that shows it
+    Dock/          the dock: open windows, drawing, menus and hiding the Windows taskbar
     page/          Desk's own widgets, calendar, styles and photos
   tools/patch.mjs  turns BetterTab into Desk's page
   page/            the generated page
@@ -178,7 +188,11 @@ Desk/
 
 ## Architecture
 
-`Desk.exe` places a window inside Progman, the window Windows brings forward for Show desktop. Its first step is a plain picture window on its own thread, which needs neither the window library nor the browser. WebView2 draws the page in it. The program serves the page's files itself, fetches outside data on the page's behalf, and passes messages for anything a page cannot do alone, such as starting a program. Web links open in your normal browser. Settings and events are stored in `%LOCALAPPDATA%\Desk`.
+`Desk.exe` places a window inside Progman, the window Windows brings forward for Show desktop. Its first step is a plain picture window on its own thread, which needs neither the window library nor the browser. WebView2 draws the page in it. The program serves the page's files itself, fetches outside data on the page's behalf, and passes messages for anything a page cannot do alone, such as starting a program. Web links open in your normal browser.
+
+The dock is a separate window that the program draws itself, so it is there before the page has loaded. The page keeps the list of apps and hands it over with their icons. While the dock is on, the Windows taskbar is hidden, not removed, and its own setting is written down. A second, idle copy of the program waits for the first one to end, and brings the taskbar back if Desk ever crashes.
+
+Settings and events are stored in `%LOCALAPPDATA%\Desk`.
 
 ---
 
@@ -191,6 +205,7 @@ There is no automated test suite. Each change was checked in the running program
 - Moving between two towns with set coordinates, including a third city, a refused location and a choice made by hand
 - Nine reminder timing rules, and a reminder shown within three seconds of its due time with the page unloaded
 - Nine Indian air quality values and nine work-hours cases against expected results
+- The dock with real clicks: opening, switching, minimizing, reordering, keeping and removing apps, with normal, maximized and full-screen windows. The program was also ended by force, once with an immediate restart, to see that the Windows taskbar came back or stayed hidden as it should
 - Scrolling, start time, memory and processor use, as reported in Findings
 - Each new wallpaper by eye, with the clock in place
 
@@ -204,6 +219,7 @@ There is no automated test suite. Each change was checked in the running program
 - Going to sleep from the search bar has not been tried yet.
 - Timings and memory come from one laptop and will differ on others.
 - It relies on how Windows arranges its desktop window, which an update could change.
+- The dock has no window previews, cannot be reached with the keyboard, and shows no unread counts. An app that wants attention gets an amber mark.
 - One screen only; a second monitor keeps the normal desktop.
 - Wallpaper cut-outs are made by colour and brightness, so fine branches can look slightly rough.
 - Google has no official way to read a shared album, so that part reads the public album page and could stop working if Google changes it. Long albums may show only their first few hundred pictures.

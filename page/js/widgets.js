@@ -1479,6 +1479,10 @@ export function createWidgetLayer({ layer, getList, save, getBounds, getSettings
     return row;
   }
 
+  function seat(el, at) {
+    if (free.children[at] !== el) free.insertBefore(el, free.children[at] || null);
+  }
+
   function render() {
     const list = getList();
     for (let i = list.length - 1; i >= 0; i--) if (!isKnownWidget(list[i]?.type)) list.splice(i, 1);
@@ -1499,12 +1503,13 @@ export function createWidgetLayer({ layer, getList, save, getBounds, getSettings
       }
       save();
     }
+    let at = 0;
     for (const w of list) {
       const el = mounted.get(w.id) || build(w);
       if (!el) continue;
       mounted.set(w.id, el);
       el.classList.add('free');
-      free.append(el);
+      seat(el, at++);
       place(el, w);
     }
   }
@@ -1528,7 +1533,7 @@ export function createWidgetLayer({ layer, getList, save, getBounds, getSettings
       if (!p) p = { x: Math.max(0, Math.min(want.x, g.across - cw)), y: Math.max(0, Math.min(want.y, g.down - ch)) };
       placed.push({ gx: p.x, gy: p.y, size: w.size });
       el.classList.add('free');
-      free.append(el);
+      seat(el, placed.length - 1);
       const px = cellPx(g, p);
       el.style.left = px.x + 'px';
       el.style.top = px.y + 'px';

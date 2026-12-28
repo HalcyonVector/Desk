@@ -3,7 +3,7 @@ import globals from 'globals';
 
 export default [
   // page/ is written by tools/patch.mjs from BetterTab and src/page, so only the sources are checked.
-  { ignores: ['page/**', 'app/**'] },
+  { ignores: ['page/**', 'app/**', 'test/**'] },
   js.configs.recommended,
   {
     files: ['src/page/js/*.js'],

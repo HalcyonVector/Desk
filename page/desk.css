@@ -160,6 +160,21 @@ html {
   bottom: max(4.2vh, 60px);
 }
 
+/* The dock that replaces the taskbar is drawn by Desk.exe, exactly here. The page's bar only keeps its place. */
+:root.dock-outside .dock-wrap {
+  bottom: 10px;
+}
+:root.dock-outside .dock {
+  visibility: hidden;
+  height: 60px;
+}
+:root.dock-outside dialog.settings {
+  max-height: calc(100vh - 98px);
+}
+:root.dock-outside .mc {
+  max-height: calc(100vh - 166px);
+}
+
 /* The old picture, flattened, fading over the new one. */
 .wall-ghost {
   z-index: 3;
@@ -1986,6 +2001,10 @@ dialog.sheet::backdrop {
   position: absolute;
   inset: 0;
   animation: gp-in 0.6s ease both;
+}
+/* the same picture in a rebuilt widget is already there, so it doesn't fade in again */
+.gp-pic.gp-still {
+  animation: none;
 }
 .gp-pic canvas,
 .gp-pic img {

@@ -42,6 +42,8 @@ static class Program
         if (d >= 0 && d + 1 < args.Length) Data = Path.GetFullPath(args[d + 1]);
         int match = Array.IndexOf(args, "--match"); // --match on|off: the tray option, from a command
         if (match >= 0) { WindowsWallpaper.Turn(args[match + 1] == "on"); return; }
+        int guard = Array.IndexOf(args, "--taskbar-guard"); // started by Desk itself: see WindowsTaskbar
+        if (guard >= 0) { WindowsTaskbar.Guard(int.Parse(args[guard + 1])); return; }
         bool first;
         string key = "Desk." + (uint)Data.ToLowerInvariant().GetHashCode();
         using (var turnOn = new EventWaitHandle(false, EventResetMode.AutoReset, key + ".on"))
@@ -94,9 +96,10 @@ class Switch : ApplicationContext
         var match = new ToolStripMenuItem("Match the Windows wallpaper", null, delegate { WindowsWallpaper.Turn(!WindowsWallpaper.On); });
         var auto = new ToolStripMenuItem("Start when I sign in", null, delegate { Autostart.Change(!Autostart.Enabled()); if (desk != null) desk.SendAutostart(); });
         var reload = new ToolStripMenuItem("Reload", null, delegate { Set(false); Set(true); });
+        var dock = new ToolStripMenuItem("Replace the Windows taskbar", null, delegate { if (desk != null) desk.SwitchDock(!desk.DockOn); });
         var menu = new ContextMenuStrip();
-        menu.Items.AddRange(new ToolStripItem[] { on, auto, match, reload, new ToolStripSeparator(), new ToolStripMenuItem("Exit", null, delegate { Exit(); }) });
-        menu.Opening += delegate { on.Checked = desk != null; auto.Checked = Autostart.Enabled(); match.Checked = WindowsWallpaper.On; reload.Enabled = desk != null; };
+        menu.Items.AddRange(new ToolStripItem[] { on, dock, auto, match, reload, new ToolStripSeparator(), new ToolStripMenuItem("Exit", null, delegate { Exit(); }) });
+        menu.Opening += delegate { on.Checked = desk != null; auto.Checked = Autostart.Enabled(); match.Checked = WindowsWallpaper.On; dock.Enabled = desk != null; dock.Checked = desk != null && desk.DockOn; reload.Enabled = desk != null; };
         tray.ContextMenuStrip = menu;
         tray.MouseClick += delegate(object s, MouseEventArgs e) { if (e.Button == MouseButtons.Left) Flip(); };
         ThreadPool.RegisterWaitForSingleObject(turnOn, delegate { ui.BeginInvoke((Action)delegate { Set(true); }); }, null, -1, false);
@@ -134,7 +137,7 @@ class Switch : ApplicationContext
     }
 }
 
-class DeskForm : Form
+partial class DeskForm : Form
 {
     public event Action TurnOff = delegate { }, Lost = delegate { };
     readonly Reminders reminders;
@@ -179,7 +182,7 @@ class DeskForm : Form
 
     void OnDisplay(object s, EventArgs e)
     {
-        if (IsHandleCreated && !quitting) BeginInvoke((Action)delegate { Place(); LoadPoster(); Invalidate(); });
+        if (IsHandleCreated && !quitting) BeginInvoke((Action)delegate { Place(); LoadPoster(); Invalidate(); if (dock != null) dock.ScreenChanged(); });
     }
 
     protected override bool ShowWithoutActivation { get { return true; } }
@@ -213,6 +216,7 @@ class DeskForm : Form
         base.OnLoad(e);
         JoinDesktop();
         Program.Mark("window");
+        StartDock();
         foreach (uint ev in new uint[] { 0x0003, 0x0016, 0x0017 }) // foreground, minimize start / end
             hooks.Add(Native.SetWinEventHook(ev, ev, IntPtr.Zero, winEvent, 0, 0, 0));
         try { await StartWeb(); }
@@ -246,6 +250,7 @@ class DeskForm : Form
         quitting = true;
         FirstPicture.Hide();
         watch.Stop();
+        HideDock();
         reminders.Dispose();
         ReminderCard.CloseAll();
         foreach (var h in hooks) Native.UnhookWinEvent(h);
@@ -466,7 +471,7 @@ class DeskForm : Form
     static readonly object shellTurn = new object();
     static T OneAtATime<T>(Func<T> work) { lock (shellTurn) return work(); }
 
-    static Task<T> Sta<T>(Func<T> work)
+    public static Task<T> Sta<T>(Func<T> work)
     {
         var t = new TaskCompletionSource<T>();
         var th = new Thread((ThreadStart)delegate { try { t.SetResult(OneAtATime(work)); } catch (Exception x) { t.SetException(x); } });
@@ -509,6 +514,9 @@ class DeskForm : Form
                 case "openfolder": Send("openfolder", await Sta<object>(delegate { return Recent.OpenFolder(value as string ?? ""); })); break;
                 case "timetable": Send("timetable", await TimetableReader.Read(value as string, this)); break;
                 case "control": { var c = value as Dictionary<string, object>; if (c != null) Send("control", await LaptopControls.Set(c["what"] as string, c["to"] as string)); break; }
+                case "dock": SetDock((Dictionary<string, object>)value); break;
+                case "dock?": Send("dockstate", DockOn); break;
+                case "dockon": SwitchDock((bool)value); break;
                 case "reminders": reminders.Set(value); break;
                 case "tryreminder": Remind("Lab in 10 min", "2:00 pm to 3:00 pm, Room 204. This is only an example."); break;
                 case "poster":
@@ -519,6 +527,7 @@ class DeskForm : Form
                         File.WriteAllText(posterFile, name);
                         LoadPoster();
                         Invalidate();
+                        if (dock != null && poster != null) dock.TakeColour(poster);
                         WindowsWallpaper.Match();
                     }
                     break;
@@ -537,8 +546,7 @@ class DeskForm : Form
     // A clicked reminder: shows the desktop, then the calendar on it.
     void OpenCalendar()
     {
-        try { dynamic shell = Activator.CreateInstance(Type.GetTypeFromProgID("Shell.Application")); shell.MinimizeAll(); }
-        catch (Exception x) { Program.Log("show desktop failed " + x.Message); }
+        ShowDesktop();
         Send("opencalendar", null);
     }
 
@@ -695,11 +703,14 @@ static class Apps
         return list.OrderBy(a => a["name"], StringComparer.CurrentCultureIgnoreCase).ToList();
     }
 
-    public static byte[] Icon(string id, int size)
+    public static byte[] Icon(string id, int size) { return IconFrom("shell:AppsFolder\\" + id, size); }
+
+    // source: an app in the Start menu's list, or the path of a program
+    public static byte[] IconFrom(string source, int size)
     {
         Native.IShellItemImageFactory f;
         var iid = typeof(Native.IShellItemImageFactory).GUID;
-        if (Native.SHCreateItemFromParsingName("shell:AppsFolder\\" + id, IntPtr.Zero, ref iid, out f) != 0) return null;
+        if (Native.SHCreateItemFromParsingName(source, IntPtr.Zero, ref iid, out f) != 0) return null;
         IntPtr hbm;
         if (f.GetImage(new Native.SIZE { cx = size, cy = size }, 4, out hbm) != 0) return null; // 4 = icon only
         IntPtr dc = Native.GetDC(IntPtr.Zero);

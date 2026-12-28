@@ -25,6 +25,7 @@ import { fmtTime } from './timefmt.js';
 import { startMorning } from './morning.js';
 import { startReminders, DEFAULTS as REMIND } from './reminders.js';
 import { sayLength } from './commands.js';
+import { startDock } from './dock.js';
 import { sceneFor, modeFor, hoursRow, DEFAULT_HOURS, hasDate, dateIcon } from './routine.js';
 import { pictureColors, clockFillFor, swatchBg, BASE_SWATCHES } from './palette.js';
 
@@ -752,11 +753,30 @@ async function renderDock() {
     play(before, tiles(), { key: tileKey });
   }
   for (const app of apps) if (needsIcon(app)) queueIcon(app);
+  deskDock.update();
 }
 
 function refreshTile(app) {
   dock.querySelectorAll(`.tile[data-id="${app.id}"]`).forEach((old) => old.replaceWith(tileFor(app)));
+  deskDock.update();
 }
+
+const deskDock = startDock({
+  apps: () => (state ? profile().apps : []),
+  iconOf: iconSrc,
+  addressOf: (app) => laptopFor(app.url),
+  onPage: (app) => !!app.builtin || hasDate(app),
+  twentyFour: () => !!state?.settings.clock24,
+  changed: () => { if (!state) return; settingsUI.refresh(); widgets.reset(); },
+  asks: {
+    add: () => $('#addBtn').click(),
+    settings: () => $('#settingsBtn').click(),
+    open: (id) => dock.querySelector(`.tile[data-id="${id}"]`)?.click(),
+    remove: (id) => { const app = findApp(id); if (app) removeApp(app); },
+    keep: (app) => laptop.keep(app),
+    order: (ids) => { profile().apps.sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id)); save(); renderDock(); },
+  },
+});
 
 /* ---------- icon queue (3 at a time) ---------- */
 
@@ -1581,7 +1601,7 @@ const SETTINGS = [
       {
         type: 'toggle', key: 'clock24', label: '24-hour time',
         hint: () => (state.settings.clock24 ? 'Like 15:45, here and in widgets and weather' : 'Off: 12-hour, like 3:45 pm, everywhere'),
-        onChange: (v) => { setClock24(v); lastMinute = ''; widgets.reset(); },
+        onChange: (v) => { setClock24(v); lastMinute = ''; widgets.reset(); deskDock.update(); },
       },
       {
         type: 'toggle', label: 'Show date', advanced: true, hint: 'The day and date above the time',
@@ -1645,18 +1665,19 @@ const SETTINGS = [
   },
   {
     id: 'appbar',
-    title: 'App bar',
+    title: 'Dock',
     icon: ICON.bar,
-    summary: () => `${state.settings.barStyle === 'drawer' ? 'Drawer' : 'Bar'} · ${state.settings.barCount} icons · ${state.settings.barScale}% size`,
+    summary: () => deskDock.isOn() ? 'In place of the Windows taskbar' : `${state.settings.barStyle === 'drawer' ? 'Drawer' : 'Bar'} · ${state.settings.barCount} icons · ${state.settings.barScale}% size`,
     items: [
+      deskDock.setting,
       {
-        type: 'segment', key: 'barStyle', label: 'Style',
+        type: 'segment', key: 'barStyle', label: 'Style', when: () => !deskDock.isOn(),
         hint: () => (state.settings.barStyle === 'drawer' ? 'First apps in the bar, the arrow opens the rest' : 'Scrolls sideways when apps don’t fit'),
         options: [{ value: 'bar', label: 'Bar' }, { value: 'drawer', label: 'Drawer' }],
         onChange: () => renderDock(),
       },
-      { type: 'slider', key: 'barScale', label: 'Bar size', min: 70, max: 150, step: 1, format: pct, onChange: () => applyTypeStyle() },
-      { type: 'slider', key: 'barCount', label: 'Icons shown', min: 3, max: 16, step: 1, advanced: true, onChange: () => renderDock() },
+      { type: 'slider', key: 'barScale', label: 'Bar size', when: () => !deskDock.isOn(), min: 70, max: 150, step: 1, format: pct, onChange: () => applyTypeStyle() },
+      { type: 'slider', key: 'barCount', label: 'Icons shown', when: () => !deskDock.isOn(), min: 3, max: 16, step: 1, advanced: true, onChange: () => renderDock() },
       {
         type: 'text', key: 'brandfetchId', label: 'Brandfetch client ID', advanced: true,
         placeholder: 'Optional',
@@ -1758,7 +1779,7 @@ const SETTINGS = [
       { type: 'buttons', label: 'See what one looks like', buttons: [{ label: 'Show an example', onClick: () => window.desk.send('tryreminder') }] },
     ],
   },
-  laptopSettings(ICON.widgets, () => settingsUI.refresh(), { get: () => state.settings.laptopFirst !== false, set: (v) => { state.settings.laptopFirst = v; save(); } }),
+  laptopSettings(ICON.widgets, () => settingsUI.refresh(), { get: () => state.settings.laptopFirst !== false, set: (v) => { state.settings.laptopFirst = v; save(); deskDock.update(); } }),
   {
     id: 'data', title: 'Start over', icon: ICON.data, advanced: true,
     summary: () => 'Clear everything on this desktop',

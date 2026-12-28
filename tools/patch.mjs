@@ -233,6 +233,19 @@ edit('js/widgets.js', [
     'Object.assign(WIDGET_TYPES, extraWidgets);',
     'Object.assign(WIDGET_TYPES, extraWidgets, deskWidgets, { calendar: calendarWidget, photos: photosWidget, money: moneyWidget });',
   ],
+  // Putting an element back where it already is restarts its animations, which made pictures blink.
+  [
+    '  function render() {\n',
+    '  function seat(el, at) {\n    if (free.children[at] !== el) free.insertBefore(el, free.children[at] || null);\n  }\n\n  function render() {\n',
+  ],
+  [
+    "    for (const w of list) {\n      const el = mounted.get(w.id) || build(w);\n      if (!el) continue;\n      mounted.set(w.id, el);\n      el.classList.add('free');\n      free.append(el);",
+    "    let at = 0;\n    for (const w of list) {\n      const el = mounted.get(w.id) || build(w);\n      if (!el) continue;\n      mounted.set(w.id, el);\n      el.classList.add('free');\n      seat(el, at++);",
+  ],
+  [
+    "      el.classList.add('free');\n      free.append(el);\n      const px",
+    "      el.classList.add('free');\n      seat(el, placed.length - 1);\n      const px",
+  ],
   [
     '  function add(type) {',
     '  function add(type, saved = null) { // saved: a widget that was put away, with its contents',
@@ -541,7 +554,7 @@ edit('js/app.js', [
       { type: 'buttons', label: 'See what one looks like', buttons: [{ label: 'Show an example', onClick: () => window.desk.send('tryreminder') }] },
     ],
   },
-  laptopSettings(ICON.widgets, () => settingsUI.refresh(), { get: () => state.settings.laptopFirst !== false, set: (v) => { state.settings.laptopFirst = v; save(); } }),`,
+  laptopSettings(ICON.widgets, () => settingsUI.refresh(), { get: () => state.settings.laptopFirst !== false, set: (v) => { state.settings.laptopFirst = v; save(); deskDock.update(); } }),`,
   ],
   [
     'let dragId = null;\n',
@@ -830,6 +843,51 @@ const places = startPlaces({
   ],
   [
     "import { startReminders, DEFAULTS as REMIND } from './reminders.js';",
-    "import { startReminders, DEFAULTS as REMIND } from './reminders.js';\nimport { sayLength } from './commands.js';",
+    "import { startReminders, DEFAULTS as REMIND } from './reminders.js';\nimport { sayLength } from './commands.js';\nimport { startDock } from './dock.js';",
   ],
+  // The dock in place of the Windows taskbar: see src/page/js/dock.js.
+  [
+    '/* ---------- icon queue (3 at a time) ---------- */',
+    `const deskDock = startDock({
+  apps: () => (state ? profile().apps : []),
+  iconOf: iconSrc,
+  addressOf: (app) => laptopFor(app.url),
+  onPage: (app) => !!app.builtin || hasDate(app),
+  twentyFour: () => !!state?.settings.clock24,
+  changed: () => { if (!state) return; settingsUI.refresh(); widgets.reset(); },
+  asks: {
+    add: () => $('#addBtn').click(),
+    settings: () => $('#settingsBtn').click(),
+    open: (id) => dock.querySelector(\`.tile[data-id="\${id}"]\`)?.click(),
+    remove: (id) => { const app = findApp(id); if (app) removeApp(app); },
+    keep: (app) => laptop.keep(app),
+    order: (ids) => { profile().apps.sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id)); save(); renderDock(); },
+  },
+});
+
+/* ---------- icon queue (3 at a time) ---------- */`,
+  ],
+  [
+    '  for (const app of apps) if (needsIcon(app)) queueIcon(app);\n}',
+    '  for (const app of apps) if (needsIcon(app)) queueIcon(app);\n  deskDock.update();\n}',
+  ],
+  [
+    '.forEach((old) => old.replaceWith(tileFor(app)));',
+    '.forEach((old) => old.replaceWith(tileFor(app)));\n  deskDock.update();',
+  ],
+  [
+    "onChange: (v) => { setClock24(v); lastMinute = ''; widgets.reset(); },",
+    "onChange: (v) => { setClock24(v); lastMinute = ''; widgets.reset(); deskDock.update(); },",
+  ],
+  ["    title: 'App bar',", "    title: 'Dock',"],
+  [
+    "summary: () => `${state.settings.barStyle === 'drawer'",
+    "summary: () => deskDock.isOn() ? 'In place of the Windows taskbar' : `${state.settings.barStyle === 'drawer'",
+  ],
+  [
+    "      {\n        type: 'segment', key: 'barStyle', label: 'Style',",
+    "      deskDock.setting,\n      {\n        type: 'segment', key: 'barStyle', label: 'Style', when: () => !deskDock.isOn(),",
+  ],
+  ["key: 'barScale', label: 'Bar size',", "key: 'barScale', label: 'Bar size', when: () => !deskDock.isOn(),"],
+  ["key: 'barCount', label: 'Icons shown',", "key: 'barCount', label: 'Icons shown', when: () => !deskDock.isOn(),"],
 ]);

@@ -66,6 +66,22 @@ static class LaptopControls
         }
     }
 
+    public static bool ReadVolume(out int level, out bool muted)
+    {
+        level = 0;
+        muted = false;
+        try
+        {
+            float loud;
+            var speaker = Speaker();
+            speaker.GetMasterVolumeLevelScalar(out loud);
+            speaker.GetMute(out muted);
+            level = (int)Math.Round(loud * 100);
+            return true;
+        }
+        catch (COMException) { return false; } // no speakers
+    }
+
     static object Sorry(string why) { return new Dictionary<string, object> { { "error", why } }; }
 
     static int Next(int was, string to)

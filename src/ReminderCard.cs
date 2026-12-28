@@ -9,6 +9,7 @@ using System.Windows.Forms;
 class ReminderCard : Form
 {
     static readonly List<ReminderCard> open = new List<ReminderCard>();
+    public static int Clear = 48; // room kept at the bottom of the screen for the taskbar or the dock
     static readonly Color Back = Color.FromArgb(16, 25, 28), Mint = Color.FromArgb(142, 224, 203);
     readonly Timer life = new Timer { Interval = 10 * 60 * 1000 }; // gone by itself after ten minutes
     readonly float scale;
@@ -78,7 +79,7 @@ class ReminderCard : Form
     static void Arrange()
     {
         var screen = Screen.PrimaryScreen;
-        int y = Math.Min(screen.WorkingArea.Bottom, screen.Bounds.Bottom - (open.Count > 0 ? open[0].Px(48) : 0));
+        int y = Math.Min(screen.WorkingArea.Bottom, screen.Bounds.Bottom - (open.Count > 0 ? open[0].Px(Clear) : 0));
         for (int i = open.Count - 1; i >= 0; i--)
         {
             var c = open[i];

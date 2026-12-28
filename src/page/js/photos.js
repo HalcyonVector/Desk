@@ -119,6 +119,10 @@ export function pickFor(turn, photos, special) {
   return special.length && turn % every === 0 ? special[(turn / every) % special.length] : photos[turn % photos.length];
 }
 const nameOf = (path) => path.split('\\').filter(Boolean).pop();
+// Changing a setting builds every widget again. What each photo widget has is kept here by its id,
+// so the same picture is there at once instead of being read again.
+const kept = new Map();
+const sourceOf = (w) => JSON.stringify([w.data.url, w.data.folders, w.data.thisDay]);
 
 export const photosWidget = {
   name: 'Photos',
@@ -140,19 +144,23 @@ export const photosWidget = {
     };
     if (!w.data.url && !w.data.folders?.length)
       return say('Show pictures from your folders or a Google Photos album.', 'Choose pictures');
-    let album = null,
-      special = [],
-      years = {},
-      dayRead = '',
-      step = 0,
-      shown = '',
-      busy = false,
+    const source = sourceOf(w);
+    if (kept.get(w.id)?.source !== source)
+      kept.set(w.id, { source, album: null, special: [], years: {}, dayRead: '', step: 0, shown: '', size: '' });
+    const has = kept.get(w.id);
+    let busy = false,
       again = false,
       retryAt = 0;
     const frame = el('button', 'gp');
     frame.type = 'button';
     frame.title = 'Next picture';
-    const turn = () => Math.floor(Date.now() / (secondsFor(w) * 1000)) + step;
+    if (has.box) {
+      has.box.classList.add('gp-still');
+      frame.append(has.box);
+      frame.setAttribute('aria-label', has.label);
+      body.replaceChildren(frame);
+    }
+    const turn = () => Math.floor(Date.now() / (secondsFor(w) * 1000)) + has.step;
     async function draw() {
       if (busy) {
         again = true;
@@ -161,20 +169,21 @@ export const photosWidget = {
       if (document.hidden || body.closest('.hidden-widgets')) return;
       busy = true;
       try {
-        if (!album || Date.now() - album.at > 30 * 60000) album = await loadAll(w.data);
-        const n = album.photos.length,
+        await null; // the widget joins the page right after this, and only then has a size
+        if (!has.album || Date.now() - has.album.at > 30 * 60000) has.album = await loadAll(w.data);
+        const n = has.album.photos.length,
           today = new Date().toDateString();
-        if (dayRead !== today) {
+        if (has.dayRead !== today) {
           // read beside the pictures: the first look through a large folder takes a while
-          dayRead = today;
-          special = [];
-          years = {};
+          has.dayRead = today;
+          has.special = [];
+          has.years = {};
           if (w.data.thisDay !== false && w.data.folders?.length)
             loadThisDay(w.data.folders)
               .then((got) => {
-                if (dayRead === today) {
-                  years = got;
-                  special = Object.keys(got)
+                if (has.dayRead === today) {
+                  has.years = got;
+                  has.special = Object.keys(got)
                     .map((p) => [mix(p), p])
                     .sort((a, b) => a[0] - b[0])
                     .map((p) => p[1]);
@@ -182,15 +191,16 @@ export const photosWidget = {
               })
               .catch(() => {});
         }
-        if (pickFor(turn(), album.photos, special) === shown) return;
         const scale = Math.min(devicePixelRatio || 1, 2),
-          img = new Image();
+          size = `${body.clientWidth}x${body.clientHeight}`;
+        if (pickFor(turn(), has.album.photos, has.special) === has.shown && size === has.size) return;
+        const img = new Image();
         img.alt = '';
         img.referrerPolicy = 'no-referrer';
         img.draggable = false;
         const pw = Math.round((body.clientWidth || 320) * scale),
           ph = Math.round((body.clientHeight || 320) * scale);
-        let pic = pickFor(turn(), album.photos, special),
+        let pic = pickFor(turn(), has.album.photos, has.special),
           file = null;
         for (let left = 8; !pic.startsWith('https:'); left--) {
           const r = await fetch(`/__photo?f=${encodeURIComponent(pic)}&w=${pw}&h=${ph}`, {
@@ -201,8 +211,8 @@ export const photosWidget = {
             break;
           }
           if (!left) throw new Error('unreadable');
-          step++;
-          pic = pickFor(turn(), album.photos, special); // damaged or gone: try the next one
+          has.step++;
+          pic = pickFor(turn(), has.album.photos, has.special); // damaged or gone: try the next one
         }
         if (!file) {
           img.src = `${pic}=w${pw}-h${ph}`;
@@ -216,8 +226,9 @@ export const photosWidget = {
           }
         }
         if (!body.isConnected) return;
-        shown = pic;
-        const year = years[pic],
+        has.shown = pic;
+        has.size = size;
+        const year = has.years[pic],
           box = layer(img);
         if (year) {
           const tag = el('span', 'gp-year');
@@ -226,19 +237,21 @@ export const photosWidget = {
         }
         frame.setAttribute(
           'aria-label',
-          `Picture ${album.photos.indexOf(pic) + 1} of ${n}${year ? `, taken on this day in ${year}` : ''}. Show the next one`,
+          `Picture ${has.album.photos.indexOf(pic) + 1} of ${n}${year ? `, taken on this day in ${year}` : ''}. Show the next one`,
         );
+        has.label = frame.getAttribute('aria-label');
+        has.box = box;
         const old = [...frame.children];
         frame.append(box);
         setTimeout(() => old.forEach((o) => o.remove()), 700);
         if (!frame.isConnected) body.replaceChildren(frame);
       } catch (e) {
         // Picture addresses can expire: read the album again, but not over and over.
-        if (album && Date.now() > retryAt) {
+        if (has.album && Date.now() > retryAt) {
           retryAt = Date.now() + 10 * 60000;
-          album = await loadAll(w.data, true).catch(() => album);
+          has.album = await loadAll(w.data, true).catch(() => has.album);
         }
-        if (!shown && body.isConnected)
+        if (!has.shown && body.isConnected)
           say(
             e.message === 'empty'
               ? 'No pictures found in those folders.'
@@ -256,7 +269,7 @@ export const photosWidget = {
       }
     }
     frame.addEventListener('click', () => {
-      step++;
+      has.step++;
       draw();
     });
     // Wakes right after the next change is due, and at least every 15 seconds to try again after a failure.

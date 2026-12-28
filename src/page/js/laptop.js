@@ -52,6 +52,7 @@ try {
 function learn(all) {
   here = SAME.map(([, ...names]) => names.map((n) => all.find((a) => n.test(a.name))).find(Boolean)?.id || '');
   localStorage.setItem('laptop-apps', JSON.stringify(here));
+  document.dispatchEvent(new Event('laptop-apps'));
 }
 export function laptopFor(url) {
   if (!wanted()) return url;
@@ -283,6 +284,7 @@ export function startLaptop({ has, add, remove, bounce }) {
   }
   find.addEventListener('input', show);
   return {
+    keep: (app) => add(make(app)),
     async open() {
       find.value = '';
       try {
