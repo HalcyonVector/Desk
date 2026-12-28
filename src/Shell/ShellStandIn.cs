@@ -13,21 +13,23 @@ class ShellStandIn : IDisposable
     Control inside;
     TrayIcons icons;
 
-    public ShellStandIn(Action<string> keyPressed)
+    // keyPressed: a key for one of Desk's panels. windowsOpened: Windows opened a panel of its own that Desk has too.
+    public ShellStandIn(Action<string> keyPressed, Action<string> windowsOpened)
     {
-        var thread = new Thread((ThreadStart)delegate { Run(keyPressed); }) { IsBackground = true, Name = "tray and Windows key" };
+        var thread = new Thread((ThreadStart)delegate { Run(keyPressed, windowsOpened); }) { IsBackground = true, Name = "tray and Windows key" };
         thread.SetApartmentState(ApartmentState.STA);
         thread.Start();
         started.WaitOne(3000);
     }
 
-    void Run(Action<string> keyPressed)
+    void Run(Action<string> keyPressed, Action<string> windowsOpened)
     {
         try
         {
             using (inside = new Control())
             using (icons = new TrayIcons())
             using (new WindowsKey(keyPressed))
+            using (new WindowsPanels(windowsOpened))
             using (var beat = new Timer { Interval = 1000 })
             {
                 inside.CreateControl();

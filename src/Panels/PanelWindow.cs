@@ -12,16 +12,19 @@ using Microsoft.Web.WebView2.WinForms;
 
 class PanelWindow : Form
 {
+    public const string Title = "Desk panel";
     const float ComeIn = .2f, GoAway = .12f; // seconds
     const float Unseen = .06f; // time for the page to be drawn before any of it shows
     const float Rise = 26, Gap = 10; // at 100%
+    const int SameTap = 600; // milliseconds
 
     readonly WebView2 web = new WebView2();
     readonly FrameClock clock;
     readonly JavaScriptSerializer json = new JavaScriptSerializer { MaxJsonLength = 16 * 1024 * 1024 };
     Rectangle place;
     IntPtr before; // the window you were using
-    string pending;
+    string pending, lost; // lost: the panel that closed because another window came forward
+    int lostAt;
     bool loaded, leaving, closing;
     float time;
 
@@ -32,7 +35,7 @@ class PanelWindow : Form
 
     public PanelWindow()
     {
-        Text = "Desk panel";
+        Text = Title;
         FormBorderStyle = FormBorderStyle.None;
         StartPosition = FormStartPosition.Manual;
         ShowInTaskbar = false;
@@ -97,6 +100,13 @@ class PanelWindow : Form
         else Ask(kind);
     }
 
+    // Windows opened its own panel of this kind. If that just closed Desk's, then you meant to close it.
+    public void OpenInstead(string kind)
+    {
+        if (kind == lost && Environment.TickCount - lostAt < SameTap) lost = null;
+        else Toggle(kind);
+    }
+
     void Ask(string kind)
     {
         pending = kind;
@@ -145,6 +155,11 @@ class PanelWindow : Form
     protected override void OnDeactivate(EventArgs e)
     {
         base.OnDeactivate(e);
+        if (Kind != null && !leaving)
+        {
+            lost = Kind;
+            lostAt = Environment.TickCount;
+        }
         CloseUp(false);
     }
 

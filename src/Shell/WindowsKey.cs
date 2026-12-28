@@ -72,10 +72,12 @@ class WindowsKey : IDisposable
         return true;
     }
 
-    static void PressUnused()
+    static void PressUnused() { Press(Unused); }
+
+    public static void Press(byte key)
     {
-        keybd_event(Unused, 0, 0, Ours);
-        keybd_event(Unused, 0, 2, Ours);
+        keybd_event(key, 0, 0, Ours);
+        keybd_event(key, 0, 2, Ours);
     }
 
     static bool IsDown(int key) { return GetAsyncKeyState(key) < 0; }

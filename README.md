@@ -62,7 +62,7 @@ Measured on one laptop (Windows 11, 1920x1080 at 125% scaling):
 ### Start, quick settings and notifications
 
 - **Start** opens from the dock or with the Windows key, as wide as the dock. One side is a piece of the current wallpaper with the clock behind its front layer and the next plan from the calendar. The other has a search for apps, Windows settings and recent files, the apps pinned in Windows' own Start, and three recent files. A strip of letters jumps through every app.
-- **Quick settings** (Windows+A) has the network and Bluetooth device in use, volume, brightness, what is playing and the battery. Its lists connect to any Wi-Fi network in range, asking for the password of a new one, connect paired Bluetooth headphones and speakers, and choose where sound plays.
+- **Quick settings** (Windows+A) has the network and Bluetooth device in use, volume, brightness, what is playing and the battery. Its lists slide in over the switches: they connect to any Wi-Fi network in range, asking for the password of a new one, connect paired Bluetooth headphones and speakers, and choose where sound plays.
 - **Hidden icons** are the small ones other programs keep running with. Clicking and right-clicking them works as on the Windows taskbar.
 - **Notifications** (Windows+N) are grouped by app, above a month with classes and events.
 - Takes its shade from the wallpaper, and changes its apps with Chill and Work.
@@ -203,7 +203,7 @@ Desk/
     Notch/         the notch: its movement, drawing, and what it knows
     Dock/          the dock: open windows, drawing, menus and hiding the Windows taskbar
     Panels/        Start, quick settings, hidden icons and notifications
-    Shell/         receiving other programs' small icons, and the Windows key
+    Shell/         receiving other programs' small icons, the Windows key and touchpad taps
     page/          Desk's own widgets, calendar, styles and photos
   tools/patch.mjs  turns BetterTab into Desk's page
   page/            the generated page
@@ -215,7 +215,7 @@ Desk/
 
 `Desk.exe` places a window inside Progman, the window Windows brings forward for Show desktop. Its first step is a plain picture window on its own thread, which needs neither the window library nor the browser. WebView2 draws the page in it. The program serves the page's files itself, fetches outside data on the page's behalf, and passes messages for anything a page cannot do alone, such as starting a program. Web links open in your normal browser.
 
-Start and the other panels share one hidden window with its own small page, which reads the calendar from the desktop page. Programs send their small icons to whichever window Windows treats as its tray, so while the dock is on Desk receives them and passes each one on to Explorer. The Windows key is noticed with a keyboard hook that looks only for that key, A and N, and keeps nothing. Both run on a thread of their own, so a busy Desk never holds up another program.
+Start and the other panels share one hidden window with its own small page, which reads the calendar from the desktop page. Programs send their small icons to whichever window Windows treats as its tray, so while the dock is on Desk receives them and passes each one on to Explorer. The Windows key is noticed with a keyboard hook that looks only for that key, A and N, and keeps nothing. A tap with three or four fingers on the touchpad opens Windows' own search or notifications without any key, so Desk notices those windows, closes them before they are seen and opens its Start or notifications. All of it runs on a thread of its own, so a busy Desk never holds up another program.
 
 The dock is a separate window that the program draws itself, so it is there before the page has loaded. The page keeps the list of apps and hands it over with their icons. While the dock is on, the Windows taskbar is hidden, not removed, and its own setting is written down. A second, idle copy of the program waits for the first one to end, and brings the taskbar back if Desk ever crashes.
 

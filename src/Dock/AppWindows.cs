@@ -130,6 +130,8 @@ static class AppWindows
     }
 
     public static void Minimize(IntPtr handle) { ShowWindowAsync(handle, 6); }
+    public static void Hide(IntPtr handle) { ShowWindowAsync(handle, 0); }
+    public static void ShowQuietly(IntPtr handle) { ShowWindowAsync(handle, 8); } // without bringing it forward
     public static void Close(IntPtr handle) { PostMessage(handle, 0x10, IntPtr.Zero, IntPtr.Zero); }
     public static bool IsMaximized(IntPtr handle) { return IsZoomed(handle); }
 
@@ -161,7 +163,7 @@ static class AppWindows
     static extern int GetWindowText(IntPtr handle, StringBuilder text, int length);
     [DllImport("user32.dll")] static extern bool ShowWindowAsync(IntPtr handle, int how);
     [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr handle);
-    [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
     [DllImport("user32.dll")] static extern bool AttachThreadInput(uint one, uint other, bool join);
     [DllImport("kernel32.dll")] static extern uint GetCurrentThreadId();
     [DllImport("user32.dll")] static extern bool IsZoomed(IntPtr handle);

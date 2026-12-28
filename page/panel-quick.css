@@ -1,9 +1,41 @@
 /* ---------- quick settings ---------- */
 
-.quick > div {
+.views {
+  position: relative;
+  overflow: clip;
+}
+
+.view {
   display: grid;
   gap: 16px;
   padding: 16px 16px 0;
+  transition:
+    transform 0.24s cubic-bezier(0.2, 0.9, 0.25, 1),
+    opacity 0.24s;
+}
+
+/* The switches step back a little while a list slides over them. */
+.view.under {
+  opacity: 0.4;
+  transform: translateX(-20%);
+}
+
+.view.list {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--glass);
+}
+
+.view.aside {
+  transform: translateX(100%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .view {
+    transition: none;
+  }
 }
 
 .tiles {
@@ -194,16 +226,16 @@ input[type='range']::-webkit-slider-thumb {
   display: flex;
   gap: 8px;
   align-items: center;
-  margin: -4px 0 -8px -4px;
+  margin: -4px 0 -4px -4px;
 }
 
 .choices {
   display: grid;
+  flex: 1;
   gap: 2px;
+  align-content: start;
   overflow-y: auto;
-  max-height: min(434px, var(--room) - 100px); /* cuts a row in half, to show that there is more */
-  margin: 0 -8px;
-  padding-bottom: 12px;
+  margin: 0 -8px -16px;
 }
 
 .choices .quiet {

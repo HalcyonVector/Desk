@@ -31,7 +31,9 @@ partial class DeskForm
             c.WebMessageReceived += OnPanelMessage;
             c.Navigate(Origin + PanelPage);
             // From now on the Windows key opens Desk's Start, so not before it can.
-            shell = new ShellStandIn(delegate(string kind) { BeginInvoke((Action)delegate { TogglePanel(kind); }); });
+            shell = new ShellStandIn(
+                delegate(string kind) { BeginInvoke((Action)delegate { TogglePanel(kind); }); },
+                delegate(string kind) { BeginInvoke((Action)delegate { if (panel != null) panel.OpenInstead(kind); }); });
         }
         catch (Exception problem)
         {

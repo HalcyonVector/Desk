@@ -19,23 +19,34 @@ function choice(sign, name, note, on, click) {
   return row;
 }
 
+// The bottom of a list, where the switches have theirs.
+const settingsLink = (name, address) =>
+  el(
+    'footer',
+    {},
+    button('battery', name, [name], () => send('open', address), false),
+  );
+
 const quiet = (text) => el('p', { className: 'quiet', textContent: text });
 
 // Reads the list again and again while it is open. The rows are made anew only when something changed, so that
-// the keyboard's place isn't lost, and never while something is being typed.
-function living(read, build, resize, typing = () => false) {
-  const box = el('div', { className: 'choices', role: 'group' }, quiet('Looking...'));
-  let last = '';
+// the keyboard's place isn't lost, and never while something is being typed. What it showed last time is there at
+// once, until the first answer comes.
+const shownLast = new Map(); // list name -> what was read
+function living(name, read, build, foot, typing = () => false) {
+  const known = shownLast.get(name);
+  const box = el('div', { className: 'choices', role: 'group' }, ...(known ? build(known) : [quiet('Looking...')]));
+  let last = known ? JSON.stringify(known) : '';
   function draw(now) {
     const state = JSON.stringify(now);
     if (state === last || !box.isConnected) return;
     last = state;
+    shownLast.set(name, now);
     const at = [...box.children].indexOf(document.activeElement);
     const scrolled = box.scrollTop;
     box.replaceChildren(...build(now));
     box.scrollTop = scrolled;
     box.children[at]?.focus({ preventScroll: true });
-    resize();
   }
   async function look() {
     if (typing()) return;
@@ -44,7 +55,7 @@ function living(read, build, resize, typing = () => false) {
   }
   const timer = setInterval(look, 2000);
   setTimeout(look);
-  return { box, look, close: () => clearInterval(timer) };
+  return { box, foot, look, close: () => clearInterval(timer) };
 }
 
 /* ---------- Wi-Fi ---------- */
@@ -80,7 +91,7 @@ function passwordForm(name, join, cancel) {
   return form;
 }
 
-export function networks(resize) {
+export function networks() {
   let asking = null; // the row that has the password field open
   let trying = null; // { name, fresh, failed }
 
@@ -98,7 +109,6 @@ export function networks(resize) {
     asking = null;
     form.remove();
     row.focus();
-    resize();
   }
 
   async function join(network, password) {
@@ -123,7 +133,6 @@ export function networks(resize) {
     const form = passwordForm(network.name, (password) => join(network, password), stopAsking);
     asking = { row, form };
     row.after(form);
-    resize();
     form.firstChild.focus();
     form.scrollIntoView({ block: 'nearest' });
   }
@@ -146,11 +155,11 @@ export function networks(resize) {
     });
     if (error) rows.push(quiet('Windows did not give the list. It needs location to be on for that.'));
     else if (!all.length) rows.push(quiet('No network is in range.'));
-    rows.push(choice('\uE713', 'Wi-Fi settings', '', false, () => send('open', 'ms-settings:network-wifi')));
     return rows;
   }
 
-  const list = living(read, build, resize, () => !!asking);
+  const foot = settingsLink('Wi-Fi settings', 'ms-settings:network-wifi');
+  const list = living('networks', read, build, foot, () => !!asking);
   return list;
 }
 
@@ -165,7 +174,7 @@ const KINDS = [
 ];
 const kindSign = (kind) => KINDS.find(([pattern]) => pattern.test(kind))?.[1] ?? '\uE702';
 
-export function devices(resize) {
+export function devices() {
   const changes = new Map(); // device id -> { on: what was asked for, since }
 
   async function read() {
@@ -195,17 +204,16 @@ export function devices(resize) {
   function build(all) {
     const rows = all.map((one) => choice(kindSign(one.kind), one.name, noteOf(one), one.on, () => flip(one)));
     if (!all.length) rows.push(quiet('No device is paired yet.'));
-    rows.push(choice('\uE710', 'Add a device', '', false, () => send('open', 'ms-settings:bluetooth')));
     return rows;
   }
 
-  const list = living(read, build, resize);
+  const list = living('devices', read, build, settingsLink('Add a device', 'ms-settings:bluetooth'));
   return list;
 }
 
 /* ---------- sound ---------- */
 
-export function outputs(resize) {
+export function outputs() {
   function use(output) {
     if (output.on) return;
     send('playthrough', output.id);
@@ -214,9 +222,9 @@ export function outputs(resize) {
   const build = (all) => {
     const rows = all.map((one) => choice('\uE7F5', one.name, '', one.on, () => use(one)));
     if (!all.length) rows.push(quiet('No speakers or headphones were found.'));
-    rows.push(choice('\uE713', 'Sound settings', '', false, () => send('open', 'ms-settings:sound')));
     return rows;
   };
-  const list = living(() => ask('outputs'), build, resize);
+  const foot = settingsLink('Sound settings', 'ms-settings:sound');
+  const list = living('outputs', () => ask('outputs'), build, foot);
   return list;
 }

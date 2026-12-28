@@ -14,7 +14,7 @@ let track = null;
 let cover = '';
 let timer;
 let parts = {};
-let page; // the panel's inside: the switches, or a list opened from them
+let page; // the panel's inside: the switches, and a list that slides over them
 let changedAt = 0; // a switch or slider you just used isn't moved back by an older reading
 
 function set(what, to) {
@@ -135,7 +135,7 @@ async function hear() {
   const came = !track !== !now;
   track = now || null;
   draw();
-  if (came) parts.resize?.();
+  if (came && !parts.list) parts.resize?.();
 }
 
 /* ---------- the bottom ---------- */
@@ -150,22 +150,39 @@ function battery() {
   return `${share}%${left}`;
 }
 
-// Shows a list in place of the switches, with a way back.
-function swap(name, list) {
+const SLIDE = 260; // milliseconds, a little over the time in panel-quick.css
+
+// Slides a list over the switches, with a way back. The panel keeps its size meanwhile: a window that changes its
+// height while its contents change looks like a jump.
+function slideOver(name, list) {
   const { main, resize } = parts;
   const focus = document.activeElement;
   function back() {
     list.close();
     parts.list = null;
-    page.replaceChildren(...main);
-    resize();
-    focus?.focus();
+    main.inert = false;
+    main.classList.remove('under');
+    view.inert = true;
+    view.classList.add('aside');
+    focus?.focus({ preventScroll: true });
+    setTimeout(() => {
+      view.remove();
+      if (parts.list || !page.isConnected) return;
+      page.style.height = '';
+      resize();
+    }, SLIDE);
   }
   const arrow = button('icon-button', 'Back', [glyph('\uE72B')], back);
+  const head = el('header', {}, arrow, el('h2', { textContent: name }));
+  const view = el('div', { className: 'view list aside' }, head, list.box, list.foot);
   parts.list = list;
-  page.replaceChildren(el('header', {}, arrow, el('h2', { textContent: name })), list.box);
-  resize();
-  arrow.focus();
+  page.style.height = page.offsetHeight + 'px';
+  page.append(view);
+  view.getBoundingClientRect(); // lets the browser place it outside first, or there would be nothing to slide from
+  view.classList.remove('aside');
+  main.classList.add('under');
+  main.inert = true;
+  arrow.focus({ preventScroll: true });
 }
 
 function draw() {
@@ -195,10 +212,10 @@ export const quick = {
       'wifi',
       'Wi-Fi',
       '\uE701',
-      () => swap('Wi-Fi', networks(resize)),
+      () => slideOver('Wi-Fi', networks()),
       () => state.network || 'Not connected',
     );
-    const bluetooth = radio('bluetooth', 'Bluetooth', '\uE702', () => swap('Bluetooth', devices(resize)), deviceNames);
+    const bluetooth = radio('bluetooth', 'Bluetooth', '\uE702', () => slideOver('Bluetooth', devices()), deviceNames);
     const light = slider('brightness', 'Brightness', glyph('\uE706'));
     const sound = slider('volume', 'Volume', loud);
     const music = player();
@@ -220,17 +237,17 @@ export const quick = {
       look();
       hear();
     }, 2500);
-    const sounds = button('icon-button', 'Sound output', [glyph('\uE7F6')], () =>
-      swap('Sound output', outputs(resize)),
-    );
+    const sounds = button('icon-button', 'Sound output', [glyph('\uE7F6')], () => slideOver('Sound output', outputs()));
     const all = button('icon-button', 'Windows settings', [glyph('\uE713')], () => send('open', 'ms-settings:'));
-    parts.main = [
+    parts.main = el(
+      'div',
+      { className: 'view' },
       music.card,
       el('div', { className: 'tiles' }, wifi.tile, bluetooth.tile, ...LINKS.map(link)),
       el('div', { className: 'slides' }, light.row, sound.row),
       el('footer', {}, power, sounds, all),
-    ];
-    page = el('div', {}, ...parts.main);
+    );
+    page = el('div', { className: 'views' }, parts.main);
     return page;
   },
   close() {
