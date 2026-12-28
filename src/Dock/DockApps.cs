@@ -82,7 +82,11 @@ class DockApps
         int comma = icon.IndexOf(',');
         if (comma > 0)
             using (var bytes = new MemoryStream(Convert.FromBase64String(icon.Substring(comma + 1))))
-            using (var picture = new Bitmap(bytes)) app.Icon = new Bitmap(picture);
+            using (var picture = new Bitmap(bytes))
+            {
+                app.Icon = new Bitmap(picture);
+                DockTile.LiftOff(app.Icon);
+            }
         return app;
     }
 
@@ -176,6 +180,7 @@ class DockApps
         {
             if (reading.IsFaulted) Program.Log("dock icon " + reading.Exception.GetBaseException().Message);
             if (reading.IsFaulted || reading.Result == null) return;
+            DockTile.LiftOff(reading.Result);
             icons[source] = reading.Result;
             changed();
         });

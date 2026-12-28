@@ -1,4 +1,4 @@
-// The dock's movement. The icon under the pointer grows and lifts on a spring, its neighbours a little.
+// The dock's movement. The icon under the pointer grows on a spring, its neighbours a little.
 // The bar and everything else on it stay still: a dock that shifts about is unpleasant to look at.
 using System;
 using System.Collections.Generic;
@@ -36,7 +36,7 @@ class SlotMotion
 
 class DockMotion
 {
-    public const float MostSwell = .22f; // how much larger the icon under the pointer gets, within the gap beside it
+    public const float MostSwell = .14f; // how much larger the icon under the pointer gets, so it stays inside the bar
     const float Reach = 1.6f; // how many icons away the swelling ends
     const float JumpLength = .4f, Jumps = 2; // seconds for one jump, and how many
 

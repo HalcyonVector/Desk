@@ -1,5 +1,6 @@
 // Puts a Windows icon on a dark square tile like the ones the page draws, so every app on the dock matches.
 using System;
+using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
@@ -40,6 +41,39 @@ static class DockTile
             tile.Save(bytes, ImageFormat.Png);
             return bytes.ToArray();
         }
+    }
+
+    // Takes the plain dark tile away again, so the dock can stand the icon on a tile of its own shade.
+    // Only what joins up with the edges goes: the same colour inside a logo stays.
+    public static void LiftOff(Bitmap tile)
+    {
+        var data = tile.LockBits(new Rectangle(Point.Empty, tile.Size), ImageLockMode.ReadWrite, PixelFormat.Format32bppPArgb);
+        int width = tile.Width, height = tile.Height;
+        var pixels = new int[width * height];
+        Marshal.Copy(data.Scan0, pixels, 0, pixels.Length);
+        var next = new Stack<int>(new[] { 0, width - 1, pixels.Length - width, pixels.Length - 1 });
+        while (next.Count > 0)
+        {
+            int at = next.Pop();
+            if (!IsTile(pixels[at])) continue;
+            pixels[at] = 0;
+            int x = at % width;
+            if (x > 0) next.Push(at - 1);
+            if (x < width - 1) next.Push(at + 1);
+            if (at >= width) next.Push(at - width);
+            if (at < pixels.Length - width) next.Push(at + width);
+        }
+        Marshal.Copy(pixels, 0, data.Scan0, pixels.Length);
+        tile.UnlockBits(data);
+    }
+
+    // The page's own dark tiles are a gradient a few steps around the same shade.
+    static bool IsTile(int pixel)
+    {
+        const int Near = 7;
+        var color = Color.FromArgb(pixel);
+        return color.A == 255 && Math.Abs(color.R - Dark.R) <= Near && Math.Abs(color.G - Dark.G) <= Near
+            && Math.Abs(color.B - Dark.B) <= Near;
     }
 
     static Bitmap Draw(Bitmap icon, Rectangle drawn, bool shows)

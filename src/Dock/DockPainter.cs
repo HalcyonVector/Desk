@@ -89,17 +89,25 @@ class DockPainter : IDisposable
         if (tipped != null && motion.TipShown > 0) DrawTip(g, middle, layout, motion, tipped);
     }
 
+    // Solid, so nothing behind the dock shows through it.
     void DrawGlass(Graphics g, RectangleF bar)
     {
         var edge = new RectangleF(bar.X + .5f, bar.Y + .5f, bar.Width - 1, bar.Height - 1);
         using (var shape = Rounded(edge, 20 * scale))
-        using (var fill = new SolidBrush(Color.FromArgb(232, glass)))
-        using (var rim = new Pen(Color.FromArgb(36, 255, 255, 255)))
+        using (var fill = new LinearGradientBrush(RectangleF.Inflate(bar, 0, 1), Lighter(glass, .07f), glass, 90f))
+        using (var rim = new Pen(Lighter(glass, .17f)))
         {
             g.FillPath(fill, shape);
             g.DrawPath(rim, shape);
         }
     }
+
+    static Color Lighter(Color color, float share)
+    {
+        return Color.FromArgb(Lift(color.R, share), Lift(color.G, share), Lift(color.B, share));
+    }
+
+    static int Lift(int part, float share) { return (int)(part + (255 - part) * share); }
 
     static Color Fade(Color color, float share) { return Color.FromArgb((int)(color.A * share), color); }
 
@@ -129,30 +137,35 @@ class DockPainter : IDisposable
         }
     }
 
-    // Icons grow upwards from where they stand, like things leaning towards you. Pressing pushes them back in.
+    // Under the pointer an icon grows, but never past the edge of the bar. Pressing pushes it back in.
     void DrawApp(Graphics g, DockLayout layout, DockApp app, SlotMotion motion, RectangleF area)
     {
         float swell = 1 + DockMotion.MostSwell * motion.Swell.Value;
-        float full = layout.Icon * motion.Size.Value * swell, size = full * (1 - .14f * motion.Press.Value);
+        float size = layout.Icon * motion.Size.Value * swell * (1 - .14f * motion.Press.Value);
         float centre = area.X + area.Width / 2;
         if (size < 1) return;
-        float foot = area.Y + (area.Height + layout.Icon) / 2f - (2 + 5 * motion.Swell.Value + 22 * motion.Jump) * scale;
-        var place = new RectangleF(centre - size / 2, foot - (full + size) / 2, size, size);
-        using (var shape = Rounded(place, size * .26f))
-        {
-            if (app.Icon != null)
-            {
-                // The outline is softened by painting with the icon, as clipping to it would leave jagged corners.
-                using (var paint = new TextureBrush(app.Icon))
-                {
-                    paint.TranslateTransform(place.X, place.Y);
-                    paint.ScaleTransform(place.Width / app.Icon.Width, place.Height / app.Icon.Height);
-                    g.FillPath(paint, shape);
-                }
-            }
-            else using (var fill = new SolidBrush(Color.FromArgb(70, 255, 255, 255))) g.FillPath(fill, shape);
-        }
+        float top = area.Y + (area.Height - size) / 2 - (2 + 12 * motion.Jump) * scale;
+        var place = new RectangleF(centre - size / 2, top, size, size);
+        using (var shape = Rounded(place, size * .26f)) DrawIcon(g, app.Icon, place, shape);
         if (app.Windows.Count > 0) DrawMark(g, app, motion, centre, area.Bottom);
+    }
+
+    void DrawIcon(Graphics g, Bitmap icon, RectangleF place, GraphicsPath shape)
+    {
+        bool logo = icon == null || icon.GetPixel(0, 0).A == 0; // not a picture that fills its own tile
+        if (logo)
+            using (var tile = new SolidBrush(Lighter(glass, .13f))) g.FillPath(tile, shape);
+        if (icon == null) return;
+        // Full pictures are cut a little closer, as some come with a pale line around them.
+        float cut = logo ? 0 : place.Width * .045f;
+        var whole = RectangleF.Inflate(place, cut, cut);
+        // The outline is softened by painting with the icon, as clipping to it would leave jagged corners.
+        using (var paint = new TextureBrush(icon, WrapMode.TileFlipXY))
+        {
+            paint.TranslateTransform(whole.X, whole.Y);
+            paint.ScaleTransform(whole.Width / icon.Width, whole.Height / icon.Height);
+            g.FillPath(paint, shape);
+        }
     }
 
     // A dot for an open app, which stretches into a line for the one in use.
@@ -226,11 +239,10 @@ class DockPainter : IDisposable
     void DrawTip(Graphics g, float middle, DockLayout layout, DockMotion motion, DockSlot slot)
     {
         float shown = Math.Max(0, Math.Min(1, motion.TipShown));
-        float over = slot.App == null ? 0 : layout.Icon * DockMotion.MostSwell - 2 * scale; // clear of the swollen icon
         var text = g.MeasureString(motion.TipText, tip, (int)(260 * scale), StringFormat.GenericDefault);
         float width = text.Width + 16 * scale, height = 28 * scale;
         float left = Math.Max(1, Math.Min(middle * 2 - width - 1, middle + motion.Of(slot).X.Value - width / 2));
-        var area = new RectangleF(left, layout.Bar.Y - over - height - (6 - 8 * (1 - motion.TipShown)) * scale, width, height);
+        var area = new RectangleF(left, layout.Bar.Y - height - (6 - 8 * (1 - motion.TipShown)) * scale, width, height);
         using (var shape = Rounded(area, 9 * scale))
         using (var fill = new SolidBrush(Color.FromArgb((int)(245 * shown), glass)))
         using (var rim = new Pen(Color.FromArgb((int)(36 * shown), 255, 255, 255)))
