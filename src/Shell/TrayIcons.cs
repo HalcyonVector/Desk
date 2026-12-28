@@ -21,7 +21,7 @@ class TrayIcon
 class TrayIcons : IDisposable
 {
     const string ClassName = "Shell_TrayWnd";
-    const int CopyData = 0x4A, User = 0x400;
+    const int CopyData = 0x4A, Command = 0x111, User = 0x400;
     const int HasMessage = 1, HasIcon = 2, HasTip = 4, HasState = 8, HasGuid = 0x20;
     // Explorer's own sound, network and battery, which the dock already shows.
     static readonly string[] OnDock =
@@ -97,8 +97,8 @@ class TrayIcons : IDisposable
             catch (Exception problem) { Program.Log("tray " + problem.Message); }
             return IntPtr.Zero;
         }
-        if (message < User) return DefWindowProc(handle, message, a, b);
-        var explorer = Explorers();
+        if (message < User && message != Command) return DefWindowProc(handle, message, a, b);
+        var explorer = Explorers(); // it also takes commands, such as minimizing every window
         return explorer == IntPtr.Zero ? IntPtr.Zero : Pass(explorer, message, a, b);
     }
 

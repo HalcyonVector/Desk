@@ -781,8 +781,12 @@ const deskDock = startDock({
   twentyFour: () => !!state?.settings.clock24,
   changed: () => { if (!state) return; settingsUI.refresh(); widgets.reset(); },
   asks: {
-    add: () => $('#addBtn').click(),
-    settings: () => $('#settingsBtn').click(),
+    add: () => { if (!addSheet.open) $('#addBtn').click(); },
+    settings: (fromWindow) => {
+      if (addSheet.open) addSheet.close();
+      if (fromWindow) openSettings();
+      else $('#settingsBtn').click();
+    },
     open: (id) => dock.querySelector(`.tile[data-id="${id}"]`)?.click(),
     remove: (id) => { const app = findApp(id); if (app) removeApp(app); },
     keep: (app) => laptop.keep(app),

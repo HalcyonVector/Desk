@@ -66,6 +66,7 @@ class DockStage : IDisposable
     // Something looks different: draw it, and keep drawing until everything has moved into place.
     public void Refresh()
     {
+        layout.Slots.Find(slot => slot.Part == DockPart.Status).Label = Status.Tip;
         motion.Aim(layout, Pointer, Status.Active);
         stale = true;
         if (!AnimationsOn()) motion.Finish();

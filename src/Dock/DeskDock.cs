@@ -68,18 +68,15 @@ partial class DeskForm
     void TellPage(string what, object value)
     {
         if (panel != null) panel.CloseUp(false);
+        if (what == "settings") value = !OnDesktop(); // coming from a window, it opens even if it was left open
         if (what == "add" || what == "settings" || what == "open") ShowDesktop();
         Send("dockasks", new Dictionary<string, object> { { "what", what }, { "value", value } });
     }
 
+    static bool OnDesktop() { return DockPresence.IsDesktop(AppWindows.InFront()); }
+
     void ShowDesktop()
     {
-        if (DockPresence.IsDesktop(AppWindows.InFront())) return;
-        try
-        {
-            dynamic shell = Activator.CreateInstance(Type.GetTypeFromProgID("Shell.Application"));
-            shell.MinimizeAll();
-        }
-        catch (Exception problem) { Program.Log("show desktop failed " + problem.Message); }
+        if (!OnDesktop()) WindowsTaskbar.MinimizeAll();
     }
 }

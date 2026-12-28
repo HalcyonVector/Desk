@@ -8,6 +8,7 @@ class DockStatus
 {
     public IntPtr Active; // the window in use
     public string NetworkGlyph = "", VolumeGlyph = "", BatteryGlyph = "";
+    public string Tip = "Wi-Fi, volume and battery";
     public bool BatteryLow;
     public bool NewNotices, NoticesOff;
 
@@ -23,7 +24,7 @@ class DockStatus
         return before != Summary();
     }
 
-    string Summary() { return NetworkGlyph + VolumeGlyph + BatteryGlyph + NewNotices + NoticesOff; }
+    string Summary() { return NetworkGlyph + VolumeGlyph + BatteryGlyph + Tip + NewNotices + NoticesOff; }
 
     static string Network()
     {
@@ -47,6 +48,7 @@ class DockStatus
         if ((power.BatteryChargeStatus & BatteryChargeStatus.NoSystemBattery) != 0) return "";
         int tenth = (int)Math.Round(Math.Max(0, Math.Min(1, power.BatteryLifePercent)) * 10);
         bool charging = power.PowerLineStatus == PowerLineStatus.Online;
+        Tip = "Battery " + Math.Round(power.BatteryLifePercent * 100) + (charging ? "%, plugged in" : "%");
         BatteryLow = !charging && power.BatteryLifePercent <= .2f;
         return ((char)((charging ? 0xEBAB : 0xEBA0) + tenth)).ToString();
     }

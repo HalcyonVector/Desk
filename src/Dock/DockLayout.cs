@@ -37,7 +37,7 @@ class DockLayout
         Add(DockPart.Add, Px(34), "Add apps");
         Add(DockPart.Settings, Px(34), "Desk settings");
         Add(DockPart.HiddenIcons, Px(28), "Hidden icons");
-        Add(DockPart.Status, Px(82), "Wi-Fi, volume and battery");
+        Add(DockPart.Status, Px(82), ""); // named by DockStage, with the battery
         Add(DockPart.Clock, clockWidth, "");
         Add(DockPart.Notices, Px(28), "Notifications and calendar");
         Add(DockPart.Desktop, Px(20), "Show desktop");
