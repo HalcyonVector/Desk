@@ -127,6 +127,9 @@ static class AppWindows
         AttachThreadInput(here, there, true);
         SetForegroundWindow(handle);
         AttachThreadInput(here, there, false);
+        if (GetForegroundWindow() == handle) return;
+        WindowsKey.PressUnused(); // Windows lets the program that pressed a key last come forward
+        SetForegroundWindow(handle);
     }
 
     public static void Minimize(IntPtr handle) { ShowWindowAsync(handle, 6); }

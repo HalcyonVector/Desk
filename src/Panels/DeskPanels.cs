@@ -19,6 +19,7 @@ partial class DeskForm
         var made = panel = new PanelWindow
         {
             PlaceFor = PlacePanel,
+            DockArea = delegate { return dock == null ? Rectangle.Empty : dock.Bar; },
             Setup = PanelSetup,
             OpenChanged = delegate { if (dock != null) dock.CheckShown(); },
         };

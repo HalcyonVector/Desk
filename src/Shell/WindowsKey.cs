@@ -72,12 +72,20 @@ class WindowsKey : IDisposable
         return true;
     }
 
-    static void PressUnused() { Press(Unused); }
+    public static void PressUnused() { Press(Unused); }
 
     public static void Press(byte key)
     {
         keybd_event(key, 0, 0, Ours);
         keybd_event(key, 0, 2, Ours);
+    }
+
+    // A shortcut with the Windows key that goes to Windows itself.
+    public static void PressWith(byte key)
+    {
+        keybd_event(Left, 0, 1, Ours);
+        Press(key);
+        keybd_event(Left, 0, 1 | 2, Ours);
     }
 
     static bool IsDown(int key) { return GetAsyncKeyState(key) < 0; }

@@ -16,20 +16,23 @@ class PanelWindow : Form
     const float ComeIn = .2f, GoAway = .12f; // seconds
     const float Unseen = .06f; // time for the page to be drawn before any of it shows
     const float Rise = 26, Gap = 10; // at 100%
-    const int SameTap = 600; // milliseconds
+    const int SameTap = 900; // milliseconds
+    const int Arriving = 800; // milliseconds in which another window may still take the keyboard back
 
     readonly WebView2 web = new WebView2();
     readonly FrameClock clock;
+    readonly Timer outside = new Timer { Interval = 50 };
     readonly JavaScriptSerializer json = new JavaScriptSerializer { MaxJsonLength = 16 * 1024 * 1024 };
     Rectangle place;
     IntPtr before; // the window you were using
     string pending, lost; // lost: the panel that closed because another window came forward
-    int lostAt;
+    int lostAt, openedAt;
     bool loaded, leaving, closing;
     float time;
 
     public Func<string, Size, Rectangle> PlaceFor; // where a panel of this size goes
     public Func<Dictionary<string, object>> Setup; // what every panel is told when it opens
+    public Func<Rectangle> DockArea; // its buttons close the panel by themselves
     public Action OpenChanged = delegate { };
     public float DisplayScale = 1;
 
@@ -46,6 +49,7 @@ class PanelWindow : Form
         Controls.Add(web);
         var handle = Handle; // exists from the start, so the page can load while it is hidden
         clock = new FrameClock(this, Frame);
+        outside.Tick += delegate { LookOutside(); };
     }
 
     public string Kind { get; private set; }
@@ -133,10 +137,14 @@ class PanelWindow : Form
         time = DockStage.AnimationsOn() ? -Unseen : ComeIn - Unseen;
         Opacity = 0;
         Bounds = place;
+        Pressed(1); // forget the click that opened it
+        Pressed(2);
+        openedAt = Environment.TickCount; // coming forward can already lose the keyboard again
         if (!Visible) Show();
         AppWindows.ComeForward(Handle);
         web.Focus();
         OpenChanged();
+        outside.Start();
         clock.Start();
     }
 
@@ -146,15 +154,37 @@ class PanelWindow : Form
         pending = null;
         if (Kind == null || leaving) return;
         leaving = true;
+        outside.Stop();
         time = DockStage.AnimationsOn() ? 0 : GoAway;
         Send("panel", null);
         if (back && before != IntPtr.Zero) AppWindows.SetForegroundWindow(before);
         clock.Start();
     }
 
+    bool IsArriving { get { return Environment.TickCount - openedAt < Arriving; } }
+
+    void LookOutside()
+    {
+        if (ClickedElsewhere()) CloseUp(false);
+        else if (IsArriving && AppWindows.InFront() != Handle) AppWindows.ComeForward(Handle);
+    }
+
+    // Usually the panel closes because it loses the keyboard. This is for when Windows didn't let it have the keyboard.
+    bool ClickedElsewhere()
+    {
+        if (AppWindows.InFront() == Handle) return false; // asked first: a click can only be asked about once
+        bool clicked = Pressed(1) | Pressed(2); // both are asked, so neither is remembered
+        return clicked && !Bounds.Contains(Cursor.Position) && !DockArea().Contains(Cursor.Position);
+    }
+
+    // Whether a mouse button has gone down since this was last asked.
+    static bool Pressed(int button) { return (GetAsyncKeyState(button) & 0x8001) != 0; }
+
     protected override void OnDeactivate(EventArgs e)
     {
         base.OnDeactivate(e);
+        // Taken by a closing panel of Windows', not by a click of yours: LookOutside gets it back.
+        if (IsOpen && !leaving && IsArriving && !ClickedElsewhere()) return;
         if (Kind != null && !leaving)
         {
             lost = Kind;
@@ -198,11 +228,13 @@ class PanelWindow : Form
     public void TakeDown()
     {
         closing = true;
+        outside.Dispose();
         clock.Dispose();
         web.Dispose();
         Close();
         Dispose();
     }
 
+    [DllImport("user32.dll")] static extern short GetAsyncKeyState(int key);
     [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr window, int what, ref int value, int size);
 }
