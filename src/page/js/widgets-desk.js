@@ -600,7 +600,7 @@ export const deskWidgets = {
     create: () => ({ items: [] }),
     mount(body, w, api) {
       let day = '';
-      live(body, 30000, () => {
+      const draw = () => {
         const today = keyOf(new Date());
         if (day === today) return;
         day = today;
@@ -632,7 +632,14 @@ export const deskWidgets = {
           box.append(ul);
         }
         body.replaceChildren(box);
-      });
+      };
+      live(body, 30000, draw);
+      const again = () => {
+        if (!body.isConnected) return document.removeEventListener('desk-calendar', again);
+        day = ''; // a date was added or taken out, so it is drawn again on the same day
+        draw();
+      };
+      document.addEventListener('desk-calendar', again);
     },
     settings: (w) => [
       {

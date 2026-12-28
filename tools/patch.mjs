@@ -918,6 +918,11 @@ edit('js/app.js', [
   todos: () => [profile(), ...state.profiles.filter((p) => p !== profile())].flatMap((p) => p.widgets || []).filter((w) => w.type === 'todo').map((w) => w.data),
   saveTodos: () => { save(); document.dispatchEvent(new Event('desk-todos')); },
   spent: () => window.desk.money().entries || [],
+  sheets: () => inUse('timetable').map((w) => w.data),
+  saveClasses: () => classesChanged(),
+  countdowns: () => [profile(), ...state.profiles.filter((p) => p !== profile())].flatMap((p) => p.widgets || []).filter((w) => w.type === 'countdown').map((w) => w.data),
+  calendar: () => window.desk.calendar().events,
+  saveDates: () => calendarChanged(),
 });
 let clockShown = false;
 `,

@@ -206,13 +206,16 @@ The dock is a separate window that the program draws itself, so it is there befo
 
 Settings and events are stored in `%LOCALAPPDATA%\Desk`.
 
-Another program on the laptop can add a to-do or a purchase by leaving a small file in the `inbox` folder there, named `<id>.json`, where the id is 8 to 40 small letters, digits or dashes. Desk looks twice a second, adds it, and leaves `<id>.answer` beside it. A file left while Desk is closed waits for the next start, and the same id is never added twice.
+Another program on the laptop can add to-dos, purchases and dates, tick off a to-do or mark a class by leaving a small file in the `inbox` folder there, named `<id>.json`, where the id is 8 to 40 small letters, digits or dashes. Desk looks twice a second, carries it out, and leaves `<id>.answer` beside it. A file left while Desk is closed waits for the next start, and the same id is never carried out twice.
 
 | `kind`  | Also needs                                        | What Desk does                              |
 | ------- | ------------------------------------------------- | ------------------------------------------- |
 | `todo`  | `text`                                            | Adds it to the first To-do widget           |
 | `spend` | `text`, such as `120 lunch`, and `made`, the time in milliseconds | Adds it to Spending, under that day |
-| `undo`  | `of`, the id of an earlier one                    | Takes that one out again                    |
+| `tick` | `text`, the to-do as it is written | Ticks it off, on the list of both modes |
+| `mark` | `classes`, each with `name`, `from` and `date`, and `went`: `true`, `false` or `null` | Answers "Did you go?", or cancels the class when `went` is `null` |
+| `countdown` | `text` and `date`, such as `2027-01-14` | Adds it to the Countdown widget, or to the calendar when there is none |
+| `undo`  | `of`, the id of an earlier one                    | Takes that one back                    |
 
 ---
 

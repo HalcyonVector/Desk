@@ -1,5 +1,5 @@
-// Lets another program on this laptop hand over a to-do or a purchase. It leaves a small file in Desk's folder,
-// the page adds it, and the answer goes into a file beside it. Files left while Desk was closed wait for it.
+// Lets another program on this laptop hand over a to-do, a purchase, a date or a class to mark. It leaves a small
+// file in Desk's folder, the page carries it out, and the answer goes into a file beside it. Files left while Desk was closed wait for it.
 using System;
 using System.Collections.Generic;
 using System.IO;
