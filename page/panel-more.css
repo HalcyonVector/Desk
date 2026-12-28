@@ -188,6 +188,63 @@ input[type='range']::-webkit-slider-thumb {
   border-radius: 8px;
 }
 
+/* ---------- lists opened from quick settings ---------- */
+
+.quick header {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: -4px 0 -8px -4px;
+}
+
+.choices {
+  display: grid;
+  gap: 2px;
+  overflow-y: auto;
+  max-height: calc(var(--room) - 100px);
+  margin: 0 -8px;
+  padding-bottom: 12px;
+}
+
+.choices .quiet {
+  padding: 8px 12px;
+}
+
+.choice {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  min-height: 52px;
+  padding: 0 12px;
+  border-radius: 10px;
+  text-align: left;
+}
+
+.choice:hover {
+  background: var(--face);
+}
+
+.choice:active {
+  background: var(--face-over);
+}
+
+.choice span {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.choice b,
+.choice small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.choice[aria-pressed='true'] .glyph {
+  color: var(--amber);
+}
+
 /* ---------- hidden icons ---------- */
 
 .tray > div {

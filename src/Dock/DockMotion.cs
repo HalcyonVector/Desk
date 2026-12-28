@@ -7,6 +7,7 @@ using System.Drawing;
 class DockPointer
 {
     public DockSlot Over, Pressed, Dragged;
+    public bool Previewing; // pictures of the open windows stand where the name would
     public int DragX; // the middle of the icon being dragged, inside the bar
 }
 
@@ -51,7 +52,7 @@ class DockMotion
         }
         foreach (string key in gone) slots.Remove(key);
         aimWidth = layout.Bar.Width;
-        bool tip = pointer.Over != null && pointer.Dragged == null && pointer.Over.Label.Length > 0;
+        bool tip = pointer.Over != null && pointer.Dragged == null && !pointer.Previewing && pointer.Over.Label.Length > 0;
         aimTip = tip ? 1 : 0;
         if (tip)
         {

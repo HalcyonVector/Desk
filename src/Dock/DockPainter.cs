@@ -240,7 +240,7 @@ class DockPainter : IDisposable
         }
     }
 
-    static GraphicsPath Rounded(RectangleF area, float radius)
+    public static GraphicsPath Rounded(RectangleF area, float radius)
     {
         float corner = Math.Min(radius * 2, Math.Min(area.Width, area.Height));
         var path = new GraphicsPath();

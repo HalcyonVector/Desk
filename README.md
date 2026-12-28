@@ -46,7 +46,7 @@ Measured on one laptop (Windows 11, 1920x1080 at 125% scaling):
 ### Dock in place of the Windows taskbar
 
 - One bar for everything: your apps, the other windows that are open, the clock, and signs for Wi-Fi, volume and battery. Turn it on or off in Settings, from the dock's right-click menu or from the tray icon. Turned off, the Windows taskbar and Desk's own bar both come back.
-- A dot marks an open app and a line marks the one in use. Click to open, switch or minimize, middle-click for another window, drag to reorder, and right-click to close a window or keep an app on the dock. An app with several windows shows a list.
+- A dot marks an open app and a line marks the one in use. Click to open, switch or minimize, middle-click for another window, drag to reorder, and right-click to close a window or keep an app on the dock. Resting on an app shows live pictures of its windows, to choose or close one.
 - Start, hidden icons, quick settings, notifications and Show desktop each have a place on it.
 - Moves out of the way of windows that need the space and of Windows' own search. It comes back when the pointer rests at the bottom edge, and stays away from full-screen videos and games.
 - Icons rise under the pointer, hop while their app starts, and glide when the dock changes. Nothing moves when animations are turned off in Windows.
@@ -54,7 +54,7 @@ Measured on one laptop (Windows 11, 1920x1080 at 125% scaling):
 ### Start, quick settings and notifications
 
 - **Start** opens from the dock or with the Windows key, as wide as the dock. One side is a piece of the current wallpaper with the clock behind its front layer and the next plan from the calendar. The other has a search for apps, Windows settings and recent files, the apps pinned in Windows' own Start, and three recent files. A strip of letters jumps through every app.
-- **Quick settings** (Windows+A) has the network and Bluetooth device in use, volume, brightness, what is playing and the battery.
+- **Quick settings** (Windows+A) has the network and Bluetooth device in use, volume, brightness, what is playing and the battery. Its lists switch to another saved Wi-Fi network in range, or to other speakers or headphones.
 - **Hidden icons** are the small ones other programs keep running with. Clicking and right-clicking them works as on the Windows taskbar.
 - **Notifications** (Windows+N) are grouped by app, above a month with classes and events.
 - Takes its shade from the wallpaper, and changes its apps with Chill and Work.
@@ -176,7 +176,11 @@ Desk/
   build.ps1        builds app/Desk.exe
   lib/             WebView2 libraries
   src/
-    Desk.cs        the desktop window, tray icon, page host and app list
+    Program.cs, Switch.cs  starting Desk, and the tray icon that turns it on and off
+    Desk.cs, DeskPage.cs  the desktop window, and the page it shows
+    Apps.cs        installed apps and their icons
+    Outside.cs     fetching public pages for the widgets
+    Cover.cs, Autostart.cs, Native.cs  small helpers
     FirstPicture.cs  the wallpaper drawn first at sign-in, while the rest loads
     WindowsWallpaper.cs  the option that matches the Windows wallpaper
     Laptop.cs      laptop readings, current track and recent files
@@ -184,6 +188,7 @@ Desk/
     PictureDates.cs  when each picture was taken, for On this day
     TimetableReader.cs  the words and cells in a picture of a timetable
     LaptopControls.cs  volume, brightness, Wi-Fi, Bluetooth, lock and sleep
+    Sound.cs       the volume, and switching between speakers and headphones
     Reminders.cs, ReminderCard.cs  when a reminder is due, and the card that shows it
     Inbox.cs       to-dos and spending left by another program on the laptop
     Dock/          the dock: open windows, drawing, menus and hiding the Windows taskbar
@@ -229,7 +234,7 @@ There is no automated test suite. Each change was checked in the running program
 - Nine reminder timing rules, and a reminder shown within three seconds of its due time with the page unloaded
 - Nine Indian air quality values and nine work-hours cases against expected results
 - The panels with the keyboard and real clicks: opening, closing and switching between them, searching and starting an app, using the dock while Start is open, unpinning, jumping to a letter and changing the volume
-- The dock with real clicks: opening, switching, minimizing, reordering, keeping and removing apps, with normal, maximized and full-screen windows. The program was also ended by force, once with an immediate restart, to see that the Windows taskbar came back or stayed hidden as it should
+- The dock with real clicks: opening, switching, choosing and closing windows from their pictures, minimizing, reordering, keeping and removing apps, with normal, maximized and full-screen windows. The program was also ended by force, once with an immediate restart, to see that the Windows taskbar came back or stayed hidden as it should
 - Scrolling, start time, memory and processor use, as reported in Findings
 - Each new wallpaper by eye, with the clock in place
 
@@ -243,10 +248,11 @@ There is no automated test suite. Each change was checked in the running program
 - Going to sleep from the search bar has not been tried yet.
 - Timings and memory come from one laptop and will differ on others.
 - It relies on how Windows arranges its desktop window, which an update could change.
-- Night light, aeroplane mode, the hotspot and choosing another Wi-Fi network open Windows' own settings, because Windows gives other programs no switch for them.
+- Night light, aeroplane mode, the hotspot and joining a new Wi-Fi network open Windows' own settings.
+- The list of Wi-Fi networks needs location to be on in Windows. Switching the sound output uses a function Windows doesn't document, so an update could break it. It was tested with one output connected.
 - Clicking a notification opens its app, not the exact message. Reading notifications has not been tested with real ones, because they were turned off on the laptop it was built on.
 - Apps pinned in Windows' Start are copied once. After that Desk keeps its own list.
-- The dock has no window previews, cannot be reached with the keyboard, and shows no unread counts. An app that wants attention gets an amber mark.
+- The dock cannot be reached with the keyboard, and shows no unread counts. An app that wants attention gets an amber mark.
 - One screen only; a second monitor keeps the normal desktop.
 - Wallpaper cut-outs are made by colour and brightness, so fine branches can look slightly rough.
 - Google has no official way to read a shared album, so that part reads the public album page and could stop working if Google changes it. Long albums may show only their first few hundred pictures.

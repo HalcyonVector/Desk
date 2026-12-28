@@ -147,6 +147,10 @@ partial class DeskForm
                 break;
             case "quick": return await QuickSettings.Read();
             case "control": await LaptopControls.Set((string)parts["what"], parts["to"] as string); break;
+            case "networks": return await Task.Run(delegate { return WifiNetworks.List(); });
+            case "join": await Task.Run(delegate { WifiNetworks.Join(text); }); break;
+            case "outputs": return Sound.Outputs();
+            case "playthrough": Sound.PlayThrough(text); break;
             case "project":
                 panel.CloseUp(true);
                 Keys.Press(Keys.Windows, (byte)'P');

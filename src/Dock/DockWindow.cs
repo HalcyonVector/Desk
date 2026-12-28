@@ -20,6 +20,7 @@ class DockWindow : Form
     readonly int shellMessage = RegisterWindowMessage("SHELLHOOK");
 
     DockStage stage;
+    DockPreviews previews;
     Point pressed;
     DockSlot dragFrom; // the icon that was pressed, which may turn into dragging it
     bool menuOpen, moved, closing, reading;
@@ -78,6 +79,7 @@ class DockWindow : Form
     {
         base.OnHandleCreated(e);
         stage = new DockStage(this);
+        previews = new DockPreviews(stage, ShowWindow, delegate { CheckShown(); stage.Refresh(); });
         RegisterShellHookWindow(Handle); // tells when an app flashes
         // Foreground, minimized or restored, shown or hidden, and moved to or from another virtual desktop.
         foreach (uint what in new uint[] { 0x0003, 0x0016, 0x0017, 0x8002, 0x8003, 0x8017, 0x8018 })
@@ -112,6 +114,7 @@ class DockWindow : Form
         Pointer.Over = menuOpen ? null : SlotAt(Cursor.Position);
         Pointer.Pressed = null;
         if (Pointer.Dragged != null) Pointer.Dragged = stage.Layout.Slots.Find(slot => slot.App == Pointer.Dragged.App);
+        previews.Refresh();
         stage.Refresh();
     }
 
@@ -190,7 +193,7 @@ class DockWindow : Form
     public void CheckShown()
     {
         if (stage.Layout == null) return;
-        bool inUse = menuOpen || Pointer.Dragged != null || act.PanelOpen();
+        bool inUse = menuOpen || Pointer.Dragged != null || previews.IsOpen || act.PanelOpen();
         bool want = !Peeking && (inUse || presence.Wanted(Status.Active, stage.Bar, stage.Shown));
         beat.Interval = want && DockPresence.IsDesktop(Status.Active) ? Slow : Quick;
         if (want == stage.Shown) return;
@@ -214,6 +217,7 @@ class DockWindow : Form
         if (slot == Pointer.Over || menuOpen) return;
         Pointer.Over = slot;
         if (slot == null) Pointer.Pressed = null;
+        previews.Over(slot);
         stage.Refresh();
     }
 
@@ -235,6 +239,7 @@ class DockWindow : Form
         {
             if (Math.Abs(x - pressed.X) < 6 * stage.Scale) return false;
             moved = true;
+            previews.Close();
             Pointer.Dragged = stage.Layout.Slots.Find(slot => slot.App == dragFrom.App);
         }
         var dragged = Pointer.Dragged;
@@ -278,6 +283,7 @@ class DockWindow : Form
 
     void Press(DockSlot slot)
     {
+        if (slot.App == null || slot.App.Windows.Count < 2) previews.Close();
         switch (slot.Part)
         {
             case DockPart.Start: act.TogglePanel("start"); break;
@@ -296,13 +302,16 @@ class DockWindow : Form
     {
         var app = slot.App;
         if (app.Windows.Count == 0) Launch(slot);
+        else if (app.Windows.Count > 1 && previews.Open(slot)) return;
         else if (app.Windows.Count > 1) Open(new DockMenu(act, stage.Scale).ForWindows(app), Middle(slot), presence.Dismiss);
         else if (app.Windows[0].Handle == AppWindows.InFront()) AppWindows.Minimize(app.Windows[0].Handle);
-        else
-        {
-            AppWindows.Show(app.Windows[0].Handle);
-            presence.Dismiss(); // it goes once that window is in front, if they would overlap
-        }
+        else ShowWindow(app.Windows[0].Handle);
+    }
+
+    void ShowWindow(IntPtr window)
+    {
+        AppWindows.Show(window);
+        presence.Dismiss(); // it goes once that window is in front, if they would overlap
     }
 
     void Launch(DockSlot slot)
@@ -327,6 +336,7 @@ class DockWindow : Form
     void Open(ContextMenuStrip menu, int middle, Action afterChoice = null)
     {
         menuOpen = true;
+        previews.Close();
         Pointer.Over = null;
         stage.Refresh();
         var before = AppWindows.InFront();
@@ -375,6 +385,7 @@ class DockWindow : Form
         settle.Dispose();
         foreach (var hook in hooks) Native.UnhookWinEvent(hook);
         DeregisterShellHookWindow(Handle);
+        previews.Dispose();
         stage.Dispose();
         Close();
         Dispose();

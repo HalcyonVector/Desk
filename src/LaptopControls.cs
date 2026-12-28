@@ -21,7 +21,7 @@ static class LaptopControls
             switch (what)
             {
                 case "volume":
-                    var v = Speaker();
+                    var v = Sound.Volume();
                     float level; bool quiet;
                     v.GetMasterVolumeLevelScalar(out level); v.GetMute(out quiet);
                     muted = quiet; was = (int)Math.Round(level * 100); now = Next((int)was, to);
@@ -29,7 +29,7 @@ static class LaptopControls
                     if (to != null) { Marshal.ThrowExceptionForHR(v.SetMasterVolumeLevelScalar((int)now / 100f, ref none)); if (quiet && (int)now > 0) v.SetMute(false, ref none); }
                     break;
                 case "mute":
-                    var m = Speaker(); bool on; m.GetMute(out on);
+                    var m = Sound.Volume(); bool on; m.GetMute(out on);
                     was = on ? "on" : "off"; now = to ?? was;
                     var no = Guid.Empty;
                     if (to != null) Marshal.ThrowExceptionForHR(m.SetMute(to == "on", ref no));
@@ -73,7 +73,7 @@ static class LaptopControls
         try
         {
             float loud;
-            var speaker = Speaker();
+            var speaker = Sound.Volume();
             speaker.GetMasterVolumeLevelScalar(out loud);
             speaker.GetMute(out muted);
             level = (int)Math.Round(loud * 100);
@@ -122,30 +122,5 @@ static class LaptopControls
         bool classic = GetPwrCapabilities(can) && can[5] != 0;
         if (classic) { if (!Application.SetSuspendState(PowerState.Suspend, false, false)) Program.Log("sleep was refused"); return; }
         using (var hidden = new Control()) DefWindowProcW(hidden.Handle, 0x112, (IntPtr)0xF170, (IntPtr)2);
-    }
-
-    static IAudioEndpointVolume Speaker()
-    {
-        IMMDevice device; object volume;
-        Marshal.ThrowExceptionForHR(((IMMDeviceEnumerator)new MMDeviceEnumerator()).GetDefaultAudioEndpoint(0, 1, out device));
-        var id = typeof(IAudioEndpointVolume).GUID;
-        Marshal.ThrowExceptionForHR(device.Activate(ref id, 23, IntPtr.Zero, out volume));
-        return (IAudioEndpointVolume)volume;
-    }
-
-    [ComImport, Guid("BCDE0395-E52F-467C-8E3D-C4579291692E")] class MMDeviceEnumerator { }
-    [ComImport, Guid("A95664D2-9614-4F35-A746-DE8DB63617E6"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-    interface IMMDeviceEnumerator { [PreserveSig] int EnumAudioEndpoints(int flow, int state, out IntPtr all); [PreserveSig] int GetDefaultAudioEndpoint(int flow, int role, out IMMDevice device); }
-    [ComImport, Guid("D666063F-1587-4E43-81F1-B948E807363F"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-    interface IMMDevice { [PreserveSig] int Activate(ref Guid id, int context, IntPtr nothing, [MarshalAs(UnmanagedType.IUnknown)] out object made); }
-    [ComImport, Guid("5CDF2C82-841E-4546-9722-0CF74078229A"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-    interface IAudioEndpointVolume
-    {
-        [PreserveSig] int RegisterControlChangeNotify(IntPtr n); [PreserveSig] int UnregisterControlChangeNotify(IntPtr n); [PreserveSig] int GetChannelCount(out uint n);
-        [PreserveSig] int SetMasterVolumeLevel(float db, ref Guid by); [PreserveSig] int SetMasterVolumeLevelScalar(float level, ref Guid by);
-        [PreserveSig] int GetMasterVolumeLevel(out float db); [PreserveSig] int GetMasterVolumeLevelScalar(out float level);
-        [PreserveSig] int SetChannelVolumeLevel(uint n, float db, ref Guid by); [PreserveSig] int SetChannelVolumeLevelScalar(uint n, float level, ref Guid by);
-        [PreserveSig] int GetChannelVolumeLevel(uint n, out float db); [PreserveSig] int GetChannelVolumeLevelScalar(uint n, out float level);
-        [PreserveSig] int SetMute([MarshalAs(UnmanagedType.Bool)] bool on, ref Guid by); [PreserveSig] int GetMute([MarshalAs(UnmanagedType.Bool)] out bool on);
     }
 }

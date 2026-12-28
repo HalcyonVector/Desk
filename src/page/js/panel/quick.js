@@ -1,5 +1,6 @@
 // Quick settings: Wi-Fi, Bluetooth, sound, brightness and what is playing.
 import { ask, button, el, glyph, send } from './parts.js';
+import { networks, outputs } from './choose.js';
 
 const LINKS = [
   ['Night light', '\uF08C', () => send('open', 'ms-settings:nightlight')],
@@ -13,6 +14,7 @@ let track = null;
 let cover = '';
 let timer;
 let parts = {};
+let page; // the panel's inside: the switches, or a list opened from them
 let changedAt = 0; // a switch or slider you just used isn't moved back by an older reading
 
 function set(what, to) {
@@ -31,13 +33,13 @@ function deviceNames() {
 /* ---------- switches ---------- */
 
 // A switch, with an arrow beside it to choose the network or device.
-function radio(what, name, sign, address, detail) {
+function radio(what, name, sign, choose, detail) {
   const words = el('span', {}, el('b', { textContent: name }), el('small'));
   const flip = button('flip', name, [glyph(sign), words], () => {
     set(what, state[what] === 'on' ? 'off' : 'on');
     draw();
   });
-  const more = button('choose', `Choose ${name}`, [glyph('\uE76C')], () => send('open', address));
+  const more = button('choose', `Choose ${name}`, [glyph('\uE76C')], choose);
   const tile = el('div', { className: 'tile wide' }, flip, more);
   return {
     tile,
@@ -148,6 +150,24 @@ function battery() {
   return `${share}%${left}`;
 }
 
+// Shows a list in place of the switches, with a way back.
+function swap(name, list) {
+  const { main, resize } = parts;
+  const focus = document.activeElement;
+  function back() {
+    list.close();
+    parts.list = null;
+    page.replaceChildren(...main);
+    resize();
+    focus?.focus();
+  }
+  const arrow = button('icon-button', 'Back', [glyph('\uE72B')], back);
+  parts.list = list;
+  page.replaceChildren(el('header', {}, arrow, el('h2', { textContent: name })), list.box);
+  resize();
+  arrow.focus();
+}
+
 function draw() {
   for (const part of parts.all || []) part.draw();
 }
@@ -171,8 +191,20 @@ export const quick = {
       set('mute', state.mute === 'on' ? 'off' : 'on');
       draw();
     });
-    const wifi = radio('wifi', 'Wi-Fi', '\uE701', 'ms-availablenetworks:', () => state.network || 'Not connected');
-    const bluetooth = radio('bluetooth', 'Bluetooth', '\uE702', 'ms-settings:bluetooth', deviceNames);
+    const wifi = radio(
+      'wifi',
+      'Wi-Fi',
+      '\uE701',
+      () => swap('Wi-Fi', networks(resize)),
+      () => state.network || 'Not connected',
+    );
+    const bluetooth = radio(
+      'bluetooth',
+      'Bluetooth',
+      '\uE702',
+      () => send('open', 'ms-settings:bluetooth'),
+      deviceNames,
+    );
     const light = slider('brightness', 'Brightness', glyph('\uE706'));
     const sound = slider('volume', 'Volume', loud);
     const music = player();
@@ -194,19 +226,22 @@ export const quick = {
       look();
       hear();
     }, 2500);
-    const sounds = button('icon-button', 'Sound output', [glyph('\uE7F6')], () => send('open', 'ms-settings:sound'));
+    const sounds = button('icon-button', 'Sound output', [glyph('\uE7F6')], () =>
+      swap('Sound output', outputs(resize)),
+    );
     const all = button('icon-button', 'Windows settings', [glyph('\uE713')], () => send('open', 'ms-settings:'));
-    return el(
-      'div',
-      {},
+    parts.main = [
       music.card,
       el('div', { className: 'tiles' }, wifi.tile, bluetooth.tile, ...LINKS.map(link)),
       el('div', { className: 'slides' }, light.row, sound.row),
       el('footer', {}, power, sounds, all),
-    );
+    ];
+    page = el('div', {}, ...parts.main);
+    return page;
   },
   close() {
     clearInterval(timer);
+    parts.list?.close();
     parts = {};
   },
 };
