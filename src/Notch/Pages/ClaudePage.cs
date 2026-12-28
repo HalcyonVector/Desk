@@ -8,7 +8,7 @@ class ClaudePage : NotchPage
 {
     const int Most = 5;
     const float Row = 54;
-    static readonly Color Amber = Color.FromArgb(255, 196, 112);
+    static readonly Color Amber = Color.FromArgb(255, 196, 112), AmberPanel = Color.FromArgb(240, 92, 68, 38);
 
     readonly ClaudeWatch watch;
     readonly Action open;
@@ -51,7 +51,7 @@ class ClaudePage : NotchPage
         var state = ClaudeWatch.StateOf(session);
         var color = ColorOf(pen, state);
         bool asks = state == ClaudeState.Asking; // the one that waits for you is the one that stands out
-        pen.Fill(area, 12, asks ? Color.FromArgb(54, Amber) : pen.IsOver(area) ? NotchPen.Soft : NotchPen.Faint);
+        pen.Fill(area, 12, asks ? AmberPanel : pen.IsOver(area) ? NotchPen.Soft : NotchPen.Faint);
         var badge = new RectangleF(area.X + 10, area.Y + 8, 30, 30);
         pen.Fill(badge, 15, Color.FromArgb(asks ? 255 : 46, color));
         pen.Write(GlyphFor(state), pen.Glyph, asks ? NotchPen.Dark : color, badge, NotchPen.Middle);

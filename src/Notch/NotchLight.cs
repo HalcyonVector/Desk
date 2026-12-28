@@ -57,7 +57,7 @@ class NotchLight : IDisposable
 {
     public const float CoverSize = 216; // the cover fills the left side of the notch
     const float Beside = 24; // the notch swings a little past its size
-    const int WallpaperDark = 150, CoverDark = 165; // of 255: white words stay readable on any picture
+    const int WallpaperDark = 192, CoverDark = 182; // of 255: white words stay readable on any picture
 
     readonly Size size;
     readonly float scale;

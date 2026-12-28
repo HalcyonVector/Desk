@@ -8,8 +8,9 @@ using System.Drawing.Text;
 class NotchPen : IDisposable
 {
     public static readonly Color Mint = Color.FromArgb(142, 224, 203), White = Color.White;
-    public static readonly Color Quiet = Color.FromArgb(178, 255, 255, 255), Dark = Color.FromArgb(12, 30, 26);
-    public static readonly Color Faint = Color.FromArgb(18, 255, 255, 255), Soft = Color.FromArgb(34, 255, 255, 255);
+    public static readonly Color Quiet = Color.FromArgb(204, 255, 255, 255), Dark = Color.FromArgb(12, 30, 26);
+    // Panels, and panels under the pointer: nearly solid, so the picture behind never gets into the words.
+    public static readonly Color Faint = Color.FromArgb(232, 40, 42, 50), Soft = Color.FromArgb(240, 66, 69, 80);
     public static readonly Color Red = Color.FromArgb(255, 122, 110), Faded = Color.FromArgb(120, 255, 255, 255);
     public static readonly StringFormat Left = Format(StringAlignment.Near), Middle = Format(StringAlignment.Center);
     public static readonly StringFormat Right = Format(StringAlignment.Far), Paragraph = LinesFormat(StringAlignment.Center);
@@ -133,7 +134,7 @@ class NotchPen : IDisposable
     public void RoundButton(RectangleF area, string glyph, string words, Color back, Color ink)
     {
         Fill(area, area.Width / 2, back);
-        if (IsOver(area)) Fill(area, area.Width / 2, Soft);
+        if (IsOver(area)) Fill(area, area.Width / 2, Color.FromArgb(50, White));
         Write(glyph, BigGlyph, ink, area, Middle);
         Write(words, Small, White, new RectangleF(area.X - 20, area.Bottom + 6, area.Width + 40, 18), Middle);
     }
