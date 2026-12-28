@@ -8,11 +8,15 @@ class WindowsPanels : IDisposable
 {
     const uint CameForward = 3, Uncloaked = 0x8018;
     const byte Escape = 0x1B;
+    const int ExtendedStyle = -20;
+    const long Layered = 0x80000;
     // All in milliseconds.
     const int Appearing = 250; // Windows' panel comes forward before it shows. After this it isn't going to
     const int Patience = 700; // Desk's panel opens after this, even when Windows' is still closing
     const int Settling = 500; // Windows may show its panel once more after closing it
     const int GivingUp = 4000;
+    const int Again = 60; // between two presses of Escape
+    const int Stubborn = 900; // a panel without the keyboard is still open after this
 
     readonly Action<string> opened;
     readonly Native.WinEventProc handler;
@@ -55,7 +59,9 @@ class WindowsPanels : IDisposable
         waiting = true;
         shown = false;
         startedAt = Environment.TickCount;
-        pressedAt = 0;
+        pressedAt = startedAt;
+        if (AppWindows.InFront() == window) pressedAt -= Again;
+        if (found == "notices") SeeThrough(window, true);
         KeepAway();
         closing.Start();
     }
@@ -86,24 +92,33 @@ class WindowsPanels : IDisposable
         if (closed && !waiting && now - closedAt > Settling || since > GivingUp) GiveBack();
     }
 
-    // Notifications close with the shortcut that opened them, whoever has the keyboard. Search listens to Escape.
+    // Escape only ever closes. The shortcut would open a panel again that is still fading out, so it is the last resort.
     void PressClose(int now)
     {
-        bool notices = panel == "notices";
-        if (now - pressedAt < (notices ? 200 : 60)) return;
-        if (!notices && AppWindows.InFront() != hidden) return;
+        bool inFront = AppWindows.InFront() == hidden;
+        if (now - pressedAt < (inFront ? Again : Stubborn)) return;
         pressedAt = now;
-        if (notices) WindowsKey.PressWith((byte)'N');
-        else WindowsKey.Press(Escape);
+        if (inFront) WindowsKey.Press(Escape);
+        else if (panel == "notices") WindowsKey.PressWith((byte)'N');
     }
 
     // Search that was hidden is made visible again once it has closed, or it would stay away when the dock is off.
     void GiveBack()
     {
         closing.Stop();
+        if (panel == "notices" && hidden != IntPtr.Zero) SeeThrough(hidden, false);
         if (hidden != IntPtr.Zero && !Native.IsWindowVisible(hidden)) AppWindows.ShowQuietly(hidden);
         hidden = IntPtr.Zero;
         waiting = false;
+    }
+
+    // Keeps a panel out of sight while it fades out, without hiding it.
+    static void SeeThrough(IntPtr window, bool on)
+    {
+        long style = Native.GetWindowLongPtr(window, ExtendedStyle).ToInt64();
+        if (on) Native.SetWindowLongPtr(window, ExtendedStyle, new IntPtr(style | Layered));
+        Native.SetLayeredWindowAttributes(window, 0, (byte)(on ? 0 : 255), 2);
+        if (!on) Native.SetWindowLongPtr(window, ExtendedStyle, new IntPtr(style & ~Layered));
     }
 
     static string PanelFor(IntPtr window)
