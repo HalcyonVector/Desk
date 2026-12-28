@@ -30,13 +30,18 @@ static class Apps
     public static byte[] Icon(string id, int size) { return IconFrom("shell:AppsFolder\\" + id, size); }
 
     // source: an app in the Start menu's list, or the path of a program
-    public static byte[] IconFrom(string source, int size)
+    public static byte[] IconFrom(string source, int size) { return ImageOf(source, size, 4); } // 4 = icon only
+
+    // What Explorer shows for a file: a small picture of what is in it, or its icon. Always square.
+    public static byte[] PreviewOf(string file, int size) { return ImageOf(file, size, 0x20 | 0x100); }
+
+    static byte[] ImageOf(string source, int size, int kind)
     {
         Native.IShellItemImageFactory f;
         var iid = typeof(Native.IShellItemImageFactory).GUID;
         if (Native.SHCreateItemFromParsingName(source, IntPtr.Zero, ref iid, out f) != 0) return null;
         IntPtr hbm;
-        if (f.GetImage(new Native.SIZE { cx = size, cy = size }, 4, out hbm) != 0) return null; // 4 = icon only
+        if (f.GetImage(new Native.SIZE { cx = size, cy = size }, kind, out hbm) != 0) return null;
         IntPtr dc = Native.GetDC(IntPtr.Zero);
         try
         {

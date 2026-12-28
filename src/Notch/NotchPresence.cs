@@ -2,6 +2,8 @@
 // A maximized window has its tabs or title at the top, so the notch steps aside for it.
 using System;
 using System.Drawing;
+using System.Runtime.InteropServices;
+using System.Text;
 using System.Windows.Forms;
 
 class NotchPresence
@@ -35,11 +37,34 @@ class NotchPresence
             else if (DateTime.Now - awaySince > Linger) called = false;
             return;
         }
-        bool still = Control.MouseButtons == MouseButtons.None;
+        // A window dragged to the top is being maximized, but a file may be on its way to the shelf.
+        bool still = Control.MouseButtons == MouseButtons.None || pointer.Y <= screen.Top + 1 && IsDraggingFiles();
         bool edge = still && pointer.Y <= screen.Top + 1 && pointer.X >= place.Left && pointer.X < place.Right;
         if (!edge) edgeSince = DateTime.MaxValue;
         else if (edgeSince == DateTime.MaxValue) edgeSince = DateTime.Now;
         called = edge && DateTime.Now - edgeSince >= Rest;
         awaySince = DateTime.MaxValue;
     }
+
+    // While something is dragged from one program to another, Windows gives the mouse to a hidden window of this kind.
+    static bool IsDraggingFiles()
+    {
+        var info = new ThreadInfo { Size = Marshal.SizeOf(typeof(ThreadInfo)) };
+        if (!GetGUIThreadInfo(0, ref info) || info.Capture == IntPtr.Zero) return false;
+        var name = new StringBuilder(64);
+        GetClassName(info.Capture, name, name.Capacity);
+        return name.ToString() == "CLIPBRDWNDCLASS";
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    struct ThreadInfo
+    {
+        public int Size, Flags;
+        public IntPtr Active, Focus, Capture, MenuOwner, MoveSize, Caret;
+        public Native.RECT CaretPlace;
+    }
+
+    [DllImport("user32.dll")] static extern bool GetGUIThreadInfo(uint thread, ref ThreadInfo info);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    static extern int GetClassName(IntPtr window, StringBuilder name, int length);
 }

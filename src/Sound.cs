@@ -5,16 +5,20 @@ using System.Runtime.InteropServices;
 
 static class Sound
 {
-    const int Playing = 0, InUse = 1; // sound going out, and devices that are connected
+    const int Playing = 0, Recording = 1, InUse = 1; // sound going out, sound coming in, and devices that are connected
 
-    public static IAudioEndpointVolume Volume()
+    public static IAudioEndpointVolume Volume() { return Part<IAudioEndpointVolume>(Playing); }
+    public static IAudioEndpointVolume Microphone() { return Part<IAudioEndpointVolume>(Recording); }
+    public static T PartOfSpeaker<T>() { return Part<T>(Playing); }
+
+    static T Part<T>(int direction)
     {
         IMMDevice device;
-        object volume;
-        Marshal.ThrowExceptionForHR(Devices().GetDefaultAudioEndpoint(Playing, 1, out device));
-        var id = typeof(IAudioEndpointVolume).GUID;
-        Marshal.ThrowExceptionForHR(device.Activate(ref id, 23, IntPtr.Zero, out volume));
-        return (IAudioEndpointVolume)volume;
+        object part;
+        Marshal.ThrowExceptionForHR(Devices().GetDefaultAudioEndpoint(direction, 1, out device));
+        var id = typeof(T).GUID;
+        Marshal.ThrowExceptionForHR(device.Activate(ref id, 23, IntPtr.Zero, out part));
+        return (T)part;
     }
 
     // Every connected output as { id, name, on }.

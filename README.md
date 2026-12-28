@@ -54,7 +54,12 @@ Measured on one laptop (Windows 11, 1920x1080 at 125% scaling):
 ### Notch at the top of the screen
 
 - A small tab in the middle of the top edge with the time, the cover and progress of what is playing, and the minutes left on a timer.
-- Click it and it swings open: music with its buttons and a line to jump through the track, timers of 5, 15, 25 or 45 minutes, and the next three events and classes. Clicking anywhere else closes it.
+- Click it and it swings open with five tabs, and opens on the last one used. Clicking anywhere else closes it.
+  - **Music**: the cover, the buttons, a line to jump through the track, and the volume.
+  - **The day**: the next three events and classes, and a timer of 5, 15, 25 or 45 minutes.
+  - **Sound**: where the sound plays, a slider and mute button for up to four apps, and a mute button for the microphone. The mouse wheel moves the slider under the pointer.
+  - **Shelf**: drop up to ten files on the notch and drag them out somewhere else later, one by one or all together. Only their places are remembered, and dragging out always makes a copy, so the files stay in their own folder. The five newest downloads are one click away.
+  - **Clipboard**: the last six texts and pictures copied. A click copies one again.
 - Reminders slide into it, and a new song shows its name for a few seconds.
 - Steps aside for a maximized window and comes back when the pointer rests at the top edge. It stays away from full-screen videos and games.
 - Turn it off in Settings, under Dock, from its right-click menu or from the tray icon.
@@ -197,10 +202,12 @@ Desk/
     TimetableReader.cs  the words and cells in a picture of a timetable
     LaptopControls.cs  volume, brightness, Wi-Fi, Bluetooth, lock and sleep
     Sound.cs       the volume, and switching between speakers and headphones
+    AppSounds.cs   how loud each app is
+    ProgramFinder.cs  the app behind a sound, with its name
     Reminders.cs, ReminderCard.cs  when a reminder is due, and the card that shows it
     Inbox.cs       to-dos and spending left by another program on the laptop
     Spring.cs      the springy movement the dock and the notch share
-    Notch/         the notch: its movement, drawing, and what it knows
+    Notch/         the notch: its movement, drawing, what it knows, and a page for each tab
     Dock/          the dock: open windows, drawing, menus and hiding the Windows taskbar
     Panels/        Start, quick settings, hidden icons and notifications
     Shell/         receiving other programs' small icons, the Windows key and touchpad taps
@@ -219,7 +226,7 @@ Start and the other panels share one hidden window with its own small page, whic
 
 The dock is a separate window that the program draws itself, so it is there before the page has loaded. The page keeps the list of apps and hands it over with their icons. While the dock is on, the Windows taskbar is hidden, not removed, and its own setting is written down. A second, idle copy of the program waits for the first one to end, and brings the taskbar back if Desk ever crashes.
 
-The notch is drawn the same way, with no page behind it, so it is there before the browser has started. It keeps the last plan the page sent, and asks Windows for the current track a few seconds later. Its size follows a spring, worked out in steps of 1/240 of a second, so it moves the same at any refresh rate.
+The notch is drawn the same way, with no page behind it, so it is there before the browser has started. It keeps the last plan the page sent, and asks Windows for the current track a few seconds later. Its size follows a spring, worked out in steps of 1/240 of a second, so it moves the same at any refresh rate. Sound levels are read only while a tab that shows them is open. What was copied is kept in memory, is gone when Desk closes, and never includes what a password manager marks as private.
 
 Settings and events are stored in `%LOCALAPPDATA%\Desk`.
 
@@ -267,7 +274,7 @@ There is no automated test suite. Each change was checked in the running program
 - Clicking a notification opens its app, not the exact message. Reading notifications has not been tested with real ones, because they were turned off on the laptop it was built on.
 - Apps pinned in Windows' Start are copied once. After that Desk keeps its own list.
 - The dock cannot be reached with the keyboard, and shows no unread counts. An app that wants attention gets an amber mark.
-- The notch cannot be reached with the keyboard. It added about 1 MB to the program's memory.
+- The notch cannot be reached with the keyboard. Its shelf takes files and folders, but not pictures dragged straight from a web page.
 - One screen only; a second monitor keeps the normal desktop.
 - Wallpaper cut-outs are made by colour and brightness, so fine branches can look slightly rough.
 - Google has no official way to read a shared album, so that part reads the public album page and could stop working if Google changes it. Long albums may show only their first few hundred pictures.

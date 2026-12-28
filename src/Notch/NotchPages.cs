@@ -1,0 +1,133 @@
+// The open notch: a row of tabs over the page that is chosen.
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.Globalization;
+
+class NotchPages : IDisposable
+{
+    public const int Count = 5;
+    public const float Tallest = 352; // sound, with every row it can have
+    const float FirstTab = 192, TabStep = 36, Slide = 14; // how far a page slides in from the side
+    static readonly RectangleF Settings = new RectangleF(508, 10, 30, 28);
+
+    public readonly MusicPage Music;
+    public readonly ShelfPage Shelf;
+    public readonly NotchShelf Files = new NotchShelf();
+    public Action Changed = delegate { }, StepAside = delegate { };
+    readonly NotchSound sound = new NotchSound();
+    readonly NotchClipboard clipboard;
+    readonly NotchPage[] pages;
+    readonly NotchNews news;
+    readonly NotchActions act;
+    int current = -1, before;
+
+    public NotchPages(IntPtr window, NotchActions act, NotchNews news)
+    {
+        this.act = act;
+        this.news = news;
+        clipboard = new NotchClipboard(window);
+        Action aside = delegate { StepAside(); };
+        Action changed = delegate { Changed(); };
+        Music = new MusicPage(news, sound);
+        Shelf = new ShelfPage(Files, aside);
+        var day = new DayPage(news, new NotchActions
+        {
+            TellPage = act.TellPage,
+            OpenCalendar = delegate
+            {
+                aside();
+                act.OpenCalendar();
+            },
+        });
+        pages = new NotchPage[] { Music, day, new MixerPage(sound), Shelf, new ClipboardPage(clipboard, aside) };
+        foreach (var page in pages) page.Changed = changed;
+        sound.Changed = Files.Changed = clipboard.Changed = changed;
+        Files.Remember();
+    }
+
+    public int Current { get { return Math.Max(0, current); } }
+    public NotchPage Page { get { return pages[Current]; } }
+    public int IndexOf(NotchPage page) { return Array.IndexOf(pages, page); }
+    public void SomethingCopied() { clipboard.Look(); }
+
+    // The first time it opens on what is likely wanted, and later on the tab used last.
+    public void Open()
+    {
+        if (current < 0) current = news.Track != null ? 0 : 1;
+        before = current;
+        Page.Opened();
+    }
+
+    public void Choose(int page)
+    {
+        if (page == current) return;
+        before = Current;
+        current = page;
+        Page.Opened();
+        Changed();
+    }
+
+    static RectangleF TabArea(int index) { return new RectangleF(FirstTab + index * TabStep, 8, 32, 32); }
+
+    // What lies on top comes last.
+    public NotchButton ButtonAt(PointF place)
+    {
+        var all = new List<NotchButton>();
+        for (int i = 0; i < Count; i++)
+        {
+            int page = i;
+            all.Add(new NotchButton { Area = TabArea(i), Click = delegate { Choose(page); } });
+        }
+        all.Add(new NotchButton { Area = Settings, Click = OpenSettings });
+        Page.AddButtons(all);
+        return all.FindLast(button => button.Area.Contains(place));
+    }
+
+    void OpenSettings()
+    {
+        StepAside();
+        act.TellPage("settings", null);
+    }
+
+    public void Draw(NotchPen pen, NotchMotion motion)
+    {
+        float open = pen.Strength, left = pen.X;
+        DrawTabs(pen, motion);
+        for (int i = 0; i < Count; i++)
+        {
+            float shown = motion.PageShown(i);
+            if (shown == 0) continue;
+            int side = i == current ? Math.Sign(current - before) : Math.Sign(i - Current);
+            pen.Strength = open * shown;
+            pen.X = left + pen.At(new RectangleF(0, 0, Slide, 0)).Width * side * (1 - shown);
+            pages[i].Draw(pen);
+        }
+        pen.Strength = open;
+        pen.X = left;
+    }
+
+    void DrawTabs(NotchPen pen, NotchMotion motion)
+    {
+        pen.Write(Page.Title, pen.Strong, NotchPen.White, 24, 8, 164, 32);
+        var mark = new RectangleF(FirstTab + motion.Tab * TabStep, 8, 32, 32);
+        pen.Fill(mark, 10, NotchPen.Mint);
+        for (int i = 0; i < Count; i++)
+        {
+            var area = TabArea(i);
+            bool chosen = Math.Abs(motion.Tab - i) < .5f;
+            if (!chosen && pen.IsOver(area)) pen.Fill(area, 10, NotchPen.Soft);
+            pen.Write(pages[i].Glyph, pen.Glyph, chosen ? NotchPen.Dark : NotchPen.Quiet, area, NotchPen.Middle);
+        }
+        string time = DateTime.Now.ToString(news.TwentyFour ? "HH:mm" : "h:mm tt", CultureInfo.InvariantCulture);
+        pen.Write(time.ToLowerInvariant(), pen.Strong, NotchPen.White, new RectangleF(400, 8, 100, 32), NotchPen.Right);
+        pen.IconButton(Settings, "\uE713", pen.Glyph, NotchPen.Quiet);
+    }
+
+    public void Dispose()
+    {
+        sound.Dispose();
+        Files.Dispose();
+        clipboard.Dispose();
+    }
+}

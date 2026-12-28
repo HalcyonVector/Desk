@@ -1,7 +1,6 @@
 // The notch on screen: what it shows now, the pointer, and the clicks. It never takes the keyboard.
 using System;
 using System.Drawing;
-using System.Runtime.InteropServices;
 using System.Windows.Forms;
 using Timer = System.Windows.Forms.Timer;
 
@@ -11,7 +10,7 @@ class NotchActions
     public Action OpenCalendar, TurnOff;
 }
 
-class NotchWindow : Form
+partial class NotchWindow : Form
 {
     const int Room = 24; // around the open notch, for the swing past its size
     static readonly TimeSpan NoticeStays = TimeSpan.FromSeconds(12), NoticeWaits = TimeSpan.FromMinutes(10);
@@ -25,10 +24,10 @@ class NotchWindow : Form
     LayeredSurface surface;
     FrameClock clock;
     NotchPainter painter;
-    NotchButton over;
+    NotchPages pages;
     float scale;
     bool open, hover, visible, stale, menuOpen, reading, started, closing;
-    DateTime readAt = DateTime.Now, trackSince = DateTime.MinValue;
+    DateTime readAt = DateTime.Now, trackSince = DateTime.MinValue, secondAt = DateTime.MinValue;
     string drawn = "";
     // readAt starts now: asking Windows for the player can wait until the notch is on screen.
 
@@ -42,6 +41,7 @@ class NotchWindow : Form
         StartPosition = FormStartPosition.Manual;
         ShowInTaskbar = false;
         AutoScaleMode = AutoScaleMode.None;
+        AllowDrop = true;
         beat.Tick += delegate { Beat(); };
     }
 
@@ -61,6 +61,11 @@ class NotchWindow : Form
         base.OnHandleCreated(e);
         surface = new LayeredSurface(Handle);
         clock = new FrameClock(this, Frame);
+        pages = new NotchPages(Handle, act, news)
+        {
+            Changed = delegate { Refresh(true); },
+            StepAside = delegate { Close(true); },
+        };
         ScreenChanged();
         beat.Start();
         Beat();
@@ -118,7 +123,8 @@ class NotchWindow : Form
     void Refresh(bool must)
     {
         if (clock == null || closing) return;
-        motion.Aim(Face(), PillExtra(), hover, visible);
+        motion.AimPage(pages.Current);
+        motion.Aim(Face(), PillExtra(), pages.Page.Height, hover, visible);
         stale |= must;
         if (!DockStage.AnimationsOn()) motion.Finish();
         clock.Start();
@@ -134,10 +140,9 @@ class NotchWindow : Form
 
     void Draw()
     {
-        var largest = NotchMotion.SizeOf(NotchFace.Open);
-        var size = new Size(2 * (int)((largest.Width / 2 + Room) * scale), (int)((largest.Height + Room) * scale));
+        var size = new Size(2 * (int)((NotchPage.Width / 2 + Room) * scale), (int)((NotchPages.Tallest + Room) * scale));
         var canvas = surface.Canvas(size); // empty when it is gone, so clicks reach what is behind
-        if (!motion.Gone) painter.Draw(canvas, size.Width / 2, motion, news, over);
+        if (!motion.Gone) painter.Draw(canvas, size.Width / 2, motion, news, pages, over);
         surface.ShowAt(new Point(ScreenArea.X + (ScreenArea.Width - size.Width) / 2, ScreenArea.Y));
     }
 
@@ -147,26 +152,36 @@ class NotchWindow : Form
     {
         if (closing) return;
         if (open && !menuOpen && ClickedElsewhere()) Close(false);
+        if (DateTime.Now > closeAt && !hover) Close(false);
         news.Notices.RemoveAll(notice => DateTime.Now - notice.Since > NoticeWaits);
         var face = Face();
         bool wanted = presence.Wanted(Place, visible, menuOpen || face != NotchFace.Pill && face != NotchFace.Track);
         bool changed = wanted != visible || face != motion.Face;
         visible = wanted;
-        if (visible && !reading && (DateTime.Now - readAt).TotalSeconds > (open ? 1 : 3)) ReadTrack();
+        if (visible && !reading && Quiet && (DateTime.Now - readAt).TotalSeconds > (open ? 1 : 3)) ReadTrack();
+        if (open && !Held && (DateTime.Now - secondAt).TotalSeconds > 1)
+        {
+            secondAt = DateTime.Now;
+            pages.Page.EachSecond();
+        }
         string now = Changing();
         bool different = visible && now != drawn;
         drawn = now;
         if (changed || different) Refresh(different);
     }
 
+    // A player that was just told something gets a second before it is asked again.
+    bool Quiet { get { return (DateTime.Now - pages.Music.Touched).TotalSeconds > 1; } }
+
     // The parts that change by themselves: the minute, the timer, and how far the track is.
     string Changing()
     {
+        string minute = DateTime.Now.ToString("HHmm");
+        if (open) return minute + "|" + pages.Page.Moving();
         bool playing = news.Track != null && news.Track.Playing;
-        double step = open ? 1 : 5;
-        string track = playing ? Math.Floor(news.Track.Position / step).ToString() : "";
+        string track = playing ? Math.Floor(news.Track.Position / 5).ToString() : "";
         string timer = news.TimerRunning ? Math.Ceiling((news.TimerEnd - DateTime.Now).TotalSeconds).ToString() : "";
-        return DateTime.Now.ToString("HHmm") + "|" + timer + "|" + track;
+        return minute + "|" + timer + "|" + track;
     }
 
     async void ReadTrack()
@@ -205,49 +220,7 @@ class NotchWindow : Form
         Refresh(true);
     }
 
-    /* ---------- the pointer ---------- */
-
-    // The place on the notch, in units at 100%.
-    PointF OnNotch()
-    {
-        var pointer = Cursor.Position;
-        return new PointF((pointer.X - Place.X) / scale, (pointer.Y - Place.Y) / scale);
-    }
-
-    NotchButton ButtonHere()
-    {
-        var place = OnNotch();
-        if (open) return NotchButtons.For(news).Find(button => button.Area.Contains(place));
-        bool dismiss = motion.Face == NotchFace.Notice && NotchButtons.Dismiss.Area.Contains(place);
-        return dismiss ? NotchButtons.Dismiss : null;
-    }
-
-    protected override void OnMouseMove(MouseEventArgs e)
-    {
-        var before = over;
-        bool was = hover;
-        hover = true;
-        over = ButtonHere();
-        Cursor = open && over == null ? Cursors.Default : Cursors.Hand;
-        bool same = before == null ? over == null : over != null && before.Area == over.Area;
-        if (!same || !was) Refresh(true);
-    }
-
-    protected override void OnMouseLeave(EventArgs e)
-    {
-        hover = false;
-        over = null;
-        Refresh(true);
-    }
-
-    protected override void OnMouseUp(MouseEventArgs e)
-    {
-        if (e.Button == MouseButtons.Right) OpenMenu();
-        else if (e.Button != MouseButtons.Left) return;
-        else if (open) Press(ButtonHere());
-        else if (news.Notices.Count > 0) AnswerNotice(ButtonHere() == null);
-        else Open();
-    }
+    /* ---------- opening and closing ---------- */
 
     void Open()
     {
@@ -256,12 +229,15 @@ class NotchWindow : Form
         readAt = DateTime.MinValue; // look at the player right away
         Pressed(1); // forget the click that opened it
         over = null;
+        pages.Open();
+        motion.JumpToPage(pages.Current);
         Refresh(true);
     }
 
     void Close(bool stepAside)
     {
         open = false;
+        closeAt = DateTime.MaxValue;
         over = null;
         if (stepAside) presence.Dismiss();
         Refresh(true);
@@ -276,61 +252,6 @@ class NotchWindow : Form
         Refresh(true);
     }
 
-    async void Press(NotchButton button)
-    {
-        if (button == null) return;
-        switch (button.Part)
-        {
-            case NotchPart.Timer: act.TellPage("timer", button.Minutes); return;
-            case NotchPart.StopTimer: act.TellPage("timer", 0); return;
-            case NotchPart.Plan:
-                Close(true);
-                act.OpenCalendar();
-                return;
-        }
-        var track = news.Track;
-        if (track == null) return;
-        string key = button.Part == NotchPart.Previous ? "prev" : button.Part == NotchPart.Next ? "next" : "toggle";
-        if (button.Part == NotchPart.Line)
-        {
-            float share = Math.Max(0, Math.Min(1, (OnNotch().X - NotchButtons.Line.X) / NotchButtons.Line.Width));
-            track.At = share * track.Length;
-            track.ReadAt = DateTime.Now;
-            key = "seek " + track.At.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture);
-        }
-        else if (key == "toggle") // shown at once: some players take a moment to say so
-        {
-            track.At = track.Position;
-            track.ReadAt = DateTime.Now;
-            track.Playing = !track.Playing;
-        }
-        readAt = DateTime.Now; // give the player a second before asking it again
-        Refresh(true);
-        try { await Media.Press(track.App, key); }
-        catch (Exception problem) { Program.Log("notch press " + problem.Message); }
-    }
-
-    void OpenMenu()
-    {
-        menuOpen = true;
-        var before = AppWindows.InFront();
-        var menu = new DockMenu(null, scale).ForNotch(act);
-        menu.Closed += delegate
-        {
-            menuOpen = false;
-            Pressed(1);
-            if (AppWindows.InFront() == Handle) AppWindows.SetForegroundWindow(before);
-            BeginInvoke((Action)menu.Dispose);
-        };
-        AppWindows.SetForegroundWindow(Handle); // or the menu would stay when you click elsewhere
-        menu.Show(new Point(Cursor.Position.X, Place.Bottom + (int)(6 * scale)), ToolStripDropDownDirection.BelowRight);
-    }
-
-    bool ClickedElsewhere() { return (Pressed(1) || Pressed(2)) && !Place.Contains(Cursor.Position); }
-
-    // Whether a mouse button has gone down since this was last asked.
-    static bool Pressed(int button) { return (GetAsyncKeyState(button) & 0x8001) != 0; }
-
     /* ---------- messages and closing ---------- */
 
     protected override void WndProc(ref Message m)
@@ -340,6 +261,7 @@ class NotchWindow : Form
             m.Result = (IntPtr)3;
             return;
         }
+        if (m.Msg == NotchClipboard.Message && pages != null) pages.SomethingCopied();
         base.WndProc(ref m);
     }
 
@@ -356,9 +278,8 @@ class NotchWindow : Form
         clock.Dispose();
         surface.Dispose();
         painter.Dispose();
+        pages.Dispose();
         Close();
         Dispose();
     }
-
-    [DllImport("user32.dll")] static extern short GetAsyncKeyState(int key);
 }
