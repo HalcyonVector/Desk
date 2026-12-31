@@ -51,6 +51,9 @@ class LayeredSurface : IDisposable
         Put(corner, Math.Max(1, Math.Min(size.Height, size.Height - cut)), cut < size.Height);
     }
 
+    // Other programs can keep a window on top too. The one that was put there last covers the rest.
+    public void Raise() { Native.SetWindowPos(window, IntPtr.Zero, 0, 0, 0, 0, 0x13); } // same place, not activated
+
     public void ShowAt(Point corner) { Put(corner, size.Height, true); }
 
     void Put(Point corner, int height, bool visible)

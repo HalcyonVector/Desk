@@ -83,6 +83,7 @@ class DockStage : IDisposable
     public void Slide(bool show)
     {
         shown = show;
+        if (show) surface.Raise();
         slideFrom = cut;
         slideTime = AnimationsOn() ? 0 : 1;
         clock.Start();

@@ -160,6 +160,7 @@ partial class NotchWindow : Form
         var face = Face();
         bool wanted = presence.Wanted(Place, visible, menuOpen || face != NotchFace.Pill && face != NotchFace.Track);
         bool changed = wanted != visible || face != motion.Face;
+        if (wanted && !visible) surface.Raise();
         visible = wanted;
         if (visible && !reading && Quiet && (DateTime.Now - readAt).TotalSeconds > (open ? 1 : 3)) ReadTrack();
         if (open && !Held && (DateTime.Now - secondAt).TotalSeconds > 1)
