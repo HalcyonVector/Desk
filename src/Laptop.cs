@@ -193,7 +193,7 @@ static class Recent
         finally { Marshal.ReleaseComObject(shell); }
     }
 
-    static bool Openable(string path)
+    public static bool Openable(string path)
     {
         if (path.Length < 4 || path.StartsWith(@"\\")) return false; // Windows can hang looking for network folders
         return Directory.Exists(path) || (File.Exists(path) && !Programs.Contains(Path.GetExtension(path).ToLowerInvariant()));

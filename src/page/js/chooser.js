@@ -6,10 +6,10 @@ const GROUPS = [
     ['calendar', 'agenda', 'todo', 'money', 'countdown', 'timetable', 'habits', 'pomodoro', 'year', 'photos'],
   ],
   ['outside', 'Outside', ['forecast', 'air', 'sky', 'worldclock']],
-  ['laptop', 'This laptop', ['nowplaying', 'laptop', 'recent', 'folder']],
+  ['laptop', 'This laptop', ['nowplaying', 'laptop', 'recent', 'glassfolder', 'folder']],
   ['notes', 'Notes and code', ['notes', 'capture', 'github']],
 ];
-const MANY = ['todo', 'capture', 'folder', 'worldclock', 'forecast', 'countdown']; // ones people keep two of
+const MANY = ['todo', 'capture', 'folder', 'glassfolder', 'worldclock', 'forecast', 'countdown']; // ones people keep two of
 
 // layer.add(type, saved) puts a widget on screen and returns it, or nothing when there is no room.
 export function renderChooser(box, { types, profile, modeName, layer, save, show }) {

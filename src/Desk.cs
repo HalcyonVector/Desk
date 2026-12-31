@@ -193,6 +193,11 @@ partial class DeskForm : Form
                     var one = new string[0];
                     try { one = await Pictures.Choose(true); } finally { Send("folder", one); }
                     break;
+                case "pickpeek":
+                    var card = new string[0];
+                    try { card = await FolderPeek.Choose(); } finally { Send("peekfolder", card); }
+                    break;
+                case "openpeek": await Sta<object>(delegate { FolderPeek.Open(value as string ?? ""); return null; }); break;
                 case "openfolder": Send("openfolder", await Sta<object>(delegate { return Recent.OpenFolder(value as string ?? ""); })); break;
                 case "timetable": Send("timetable", await TimetableReader.Read(value as string, this)); break;
                 case "control": { var c = value as Dictionary<string, object>; if (c != null) Send("control", await LaptopControls.Set(c["what"] as string, c["to"] as string)); break; }

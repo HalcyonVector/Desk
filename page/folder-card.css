@@ -1,0 +1,189 @@
+/* The glass folder. A back with a tab, up to three sheets standing in it, and a front that tips open.
+   Nothing here is blurred live: the front takes soft patches of colour from the files instead,
+   because the page is drawn on the processor. */
+.widget.type-glassfolder.theme-own:has(.fc) {
+  background: transparent;
+  border-color: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: none;
+}
+.widget.type-glassfolder .w-body {
+  padding: 6px;
+}
+.fc {
+  --file-1: 150 190 205;
+  --file-2: var(--file-1);
+  --file-3: var(--file-2);
+  --edge: rgba(255, 255, 255, 0.42);
+  position: relative;
+  width: 100%;
+  height: 100%;
+  max-width: 230px;
+  margin: 0 auto;
+  perspective: 620px;
+}
+.size-4x4 .fc {
+  max-width: none;
+}
+
+/* the back, and its tab */
+.fc-back {
+  position: absolute;
+  inset: 22% 3% 0;
+  border-radius: 4px 14px 14px;
+  border: 1px solid var(--edge);
+  background: linear-gradient(rgb(var(--file-2) / 0.5), rgb(var(--shade) / 0.72));
+}
+.fc-back::before {
+  content: '';
+  position: absolute;
+  left: -1px;
+  bottom: 100%;
+  width: 40%;
+  height: 11px;
+  border-radius: 9px 9px 0 0;
+  border: 1px solid var(--edge);
+  border-bottom: 0;
+  background: rgb(var(--file-2) / 0.5);
+}
+
+/* the files */
+.fc-files {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.fc-files li {
+  --aside: 0%;
+  --turn: 0deg;
+  --lift: 0%;
+  position: absolute;
+  left: 33%;
+  top: 14%;
+  width: 34%;
+  height: 50%;
+  transform: translate(calc(var(--aside) * 0.72), calc(16% + var(--lift))) rotate(calc(var(--turn) * 0.35));
+  transition: transform 0.34s cubic-bezier(0.2, 0.9, 0.25, 1);
+}
+.fc-files li:nth-child(1) {
+  z-index: 1;
+}
+.fc-files li:nth-child(2) {
+  --aside: -84%;
+  --turn: -10deg;
+  --lift: 7%;
+}
+.fc-files li:nth-child(3) {
+  --aside: 84%;
+  --turn: 10deg;
+  --lift: 7%;
+}
+.fc-sheet {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  overflow: hidden;
+  border: 2px solid rgba(255, 255, 255, 0.92);
+  border-radius: 8px;
+  background: #e9eef0;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.28);
+  cursor: pointer;
+}
+span.fc-sheet {
+  cursor: default;
+}
+.fc-sheet canvas {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.fc-sheet.fc-icon canvas {
+  width: 74%;
+  height: 74%;
+  object-fit: contain;
+}
+.fc-ending {
+  font-size: 12px;
+  font-weight: 600;
+  color: #35454c;
+}
+
+/* the front */
+.fc-front {
+  position: absolute;
+  z-index: 2;
+  inset: 48% 3% 0;
+  display: flex;
+  align-items: flex-end;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--edge);
+  border-radius: 14px;
+  background:
+    radial-gradient(circle at 12% 0%, rgb(var(--file-2) / 0.85), transparent 62%),
+    radial-gradient(circle at 88% 0%, rgb(var(--file-3) / 0.85), transparent 62%),
+    linear-gradient(rgb(var(--file-1) / 0.82), rgb(var(--file-1) / 0.6)), rgb(var(--shade) / 0.5);
+  box-shadow:
+    0 6px 18px rgba(0, 0, 0, 0.24),
+    inset 0 1px 0 rgba(255, 255, 255, 0.4);
+  color: #fff;
+  text-align: left;
+  cursor: pointer;
+  transform-origin: bottom;
+  transition: transform 0.34s cubic-bezier(0.2, 0.9, 0.25, 1);
+}
+.fc-label {
+  display: block;
+  width: 100%;
+  padding: 7px 11px 8px;
+  background: linear-gradient(rgb(var(--shade) / 0.56), rgb(var(--shade) / 0.82) 55%);
+}
+.fc-label b,
+.fc-label small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fc-label b {
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.fc-label small {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.78);
+}
+
+/* pointing at it, or reaching it with the keyboard */
+.fc:is(:hover, :focus-within) .fc-front {
+  transform: rotateX(-16deg);
+}
+.fc:is(:hover, :focus-within) .fc-files li {
+  transform: translate(var(--aside), calc(var(--lift) - 14%)) rotate(var(--turn));
+}
+.fc:is(:hover, :focus-within) .fc-files li:nth-child(2) {
+  transition-delay: 0.03s;
+}
+.fc:is(:hover, :focus-within) .fc-files li:nth-child(3) {
+  transition-delay: 0.06s;
+}
+.fc .fc-files li:is(:hover, :focus-within) {
+  z-index: 1;
+  transform: translate(var(--aside), calc(var(--lift) - 24%)) rotate(calc(var(--turn) * 0.5));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fc-front,
+  .fc-files li {
+    transition: none;
+  }
+  .fc:is(:hover, :focus-within) .fc-front {
+    transform: none;
+  }
+}

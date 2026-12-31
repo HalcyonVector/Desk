@@ -16,7 +16,7 @@ static class Pictures
     const int Most = 5000;
     static readonly string file = Path.Combine(Program.Data, "picture-folders.txt");
     static readonly string[] kinds = { ".jpg", ".jpeg", ".png", ".bmp" };
-    static readonly SemaphoreSlim one = new SemaphoreSlim(1); // one large picture in memory at a time
+    static readonly SemaphoreSlim turn = new SemaphoreSlim(1); // one large picture in memory at a time
     static int choosing;
 
     static string[] Folders() { return File.Exists(file) ? File.ReadAllLines(file) : new string[0]; }
@@ -64,9 +64,9 @@ static class Pictures
     {
         if (!Picked(path) || !kinds.Contains(Path.GetExtension(path).ToLowerInvariant())) throw new UnauthorizedAccessException("picture is not in a picked folder");
         w = Math.Max(64, Math.Min(1600, w)); h = Math.Max(64, Math.Min(1600, h));
-        await one.WaitAsync();
+        await turn.WaitAsync();
         try { return await Task.Run(delegate { return Shrink(path, w, h); }); }
-        finally { one.Release(); }
+        finally { turn.Release(); }
     }
 
     static byte[] Shrink(string path, int w, int h)
@@ -101,8 +101,8 @@ static class Pictures
         }
     }
 
-    // The Windows folder window. For pictures it allows several folders and remembers them; for a class it picks one.
-    public static Task<string[]> Choose(bool forClass = false)
+    // The Windows folder window. For pictures it allows several folders and remembers them; otherwise it picks one.
+    public static Task<string[]> Choose(bool one = false, string title = "Choose the folder for this class")
     {
         if (Interlocked.Exchange(ref choosing, 1) == 1) return Task.FromResult(new string[0]);
         var t = new TaskCompletionSource<string[]>();
@@ -110,8 +110,8 @@ static class Pictures
         {
             try
             {
-                var got = Ask(forClass);
-                if (!forClass) File.WriteAllLines(file, Folders().Concat(got).Distinct(StringComparer.OrdinalIgnoreCase));
+                var got = Ask(one, title);
+                if (!one) File.WriteAllLines(file, Folders().Concat(got).Distinct(StringComparer.OrdinalIgnoreCase));
                 t.SetResult(got);
             }
             catch (Exception x) { t.SetException(x); }
@@ -123,7 +123,7 @@ static class Pictures
         return t.Task;
     }
 
-    static string[] Ask(bool one)
+    static string[] Ask(bool one, string title)
     {
         var d = (IFileOpenDialog)Activator.CreateInstance(Type.GetTypeFromCLSID(new Guid("DC1C5A9C-E88A-4dde-A5A1-60F82A20AEF7")));
         try
@@ -131,7 +131,7 @@ static class Pictures
             uint o;
             d.GetOptions(out o);
             d.SetOptions(o | 0x20 | (one ? 0u : 0x200u) | 0x40 | 0x800); // folders, several, on this laptop, must exist
-            d.SetTitle(one ? "Choose the folder for this class" : "Choose picture folders (hold Ctrl for several)");
+            d.SetTitle(one ? title : "Choose picture folders (hold Ctrl for several)");
             d.SetOkButtonLabel(one ? "Use folder" : "Use folders");
             // Desk sits below every other window, so bring this one to the front once it is open.
             using (var soon = new System.Windows.Forms.Timer { Interval = 50 })

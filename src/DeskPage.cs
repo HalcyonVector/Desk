@@ -112,10 +112,13 @@ partial class DeskForm
         return env.CreateWebResourceResponse(new MemoryStream(body ?? new byte[0]), code, code == 200 ? "OK" : "Error", headers + "\r\nX-Content-Type-Options: nosniff");
     }
 
+    // Addresses that are questions to Desk rather than files.
+    static readonly string[] Asked = { "/__fetch", "/__icon", "/__photos", "/__photodays", "/__photo", "/__peek", "/__peekpicture" };
+
     async void OnRequest(object o, CoreWebView2WebResourceRequestedEventArgs e)
     {
         var u = new Uri(e.Request.Uri);
-        if (u.AbsolutePath != "/__fetch" && u.AbsolutePath != "/__icon" && u.AbsolutePath != "/__photos" && u.AbsolutePath != "/__photodays" && u.AbsolutePath != "/__photo")
+        if (Array.IndexOf(Asked, u.AbsolutePath) < 0)
         {
             string file = null;
             try { file = LocalFile(u.AbsolutePath); } catch (ArgumentException) { }
@@ -147,6 +150,16 @@ partial class DeskForm
             {
                 var days = await Task.Run(delegate { return PictureDates.On(Query(u, "d"), int.Parse(Query(u, "m")), int.Parse(Query(u, "n"))); });
                 e.Response = Reply(System.Text.Encoding.UTF8.GetBytes(Json.Serialize(days)), 200, "Content-Type: application/json");
+            }
+            else if (u.AbsolutePath == "/__peek")
+            {
+                var inside = await Task.Run(delegate { return FolderPeek.Look(Query(u, "d")); });
+                e.Response = Reply(System.Text.Encoding.UTF8.GetBytes(Json.Serialize(inside)), 200, "Content-Type: application/json\r\nCache-Control: no-store");
+            }
+            else if (u.AbsolutePath == "/__peekpicture")
+            {
+                var picture = await Sta(delegate { return FolderPeek.Preview(Query(u, "f")); });
+                e.Response = Reply(picture, picture == null ? 404 : 200, "Content-Type: image/png\r\nCache-Control: no-store");
             }
             else if (u.AbsolutePath == "/__photo")
                 e.Response = Reply(await Pictures.Read(Query(u, "f"), int.Parse(Query(u, "w")), int.Parse(Query(u, "h"))), 200, "Content-Type: image/jpeg\r\nCache-Control: no-store");

@@ -19,6 +19,7 @@ import { uiConfirm } from './ui-dialog.js';
 import { extraWidgets } from './widgets-more.js';
 import { deskWidgets } from './widgets-desk.js';
 import { photosWidget } from './photos.js';
+import { folderCard } from './folder-card.js';
 import { calendarWidget } from './calendar.js';
 import { moneyWidget } from './money.js';
 import { bottomEdge } from './room.js';
@@ -650,7 +651,7 @@ export const WIDGET_TYPES = {
 };
 
 
-Object.assign(WIDGET_TYPES, extraWidgets, deskWidgets, { calendar: calendarWidget, photos: photosWidget, money: moneyWidget });
+Object.assign(WIDGET_TYPES, extraWidgets, deskWidgets, { calendar: calendarWidget, photos: photosWidget, glassfolder: folderCard, money: moneyWidget });
 
 /* ---------------- world clock helpers ---------------- */
 
@@ -1584,7 +1585,7 @@ export function createWidgetLayer({ layer, getList, save, getBounds, getSettings
   function enableDrag(el, w) {
     el.addEventListener('pointerdown', (e) => {
       if (e.button !== 0) return;
-      const onPicture = !!e.target.closest('.gp');
+      const onPicture = !!e.target.closest('.gp, .fc');
       if (!onPicture && e.target.closest('button, a, input, textarea, select, label, [contenteditable="true"]')) return;
       const r = el.getBoundingClientRect();
       const x = e.clientX - r.left, y = e.clientY - r.top;

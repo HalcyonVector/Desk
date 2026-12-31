@@ -89,7 +89,7 @@ class NotchShelf : IDisposable
             .OrderByDescending(file => file.CreationTimeUtc).Take(5).Select(file => file.FullName).ToList();
     }
 
-    static bool IsUnfinished(string extension)
+    public static bool IsUnfinished(string extension)
     {
         return new[] { ".crdownload", ".part", ".tmp", ".partial" }.Contains(extension.ToLowerInvariant());
     }

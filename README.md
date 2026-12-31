@@ -121,6 +121,7 @@ Measured on one laptop (Windows 11, 1920x1080 at 125% scaling):
 
 - A photo widget that takes turns through any number of folders on the laptop, a shared Google Photos album, or both, and always shows the whole picture.
 - **On this day:** mixes in pictures from your folders taken on today's date in earlier years, with the year in the corner.
+- **Glass folder:** the three newest things in a folder stand in a glass folder tinted by their colours, and rise when you point at it. Clicking one opens it, or finds it in its folder if it is a program. What's inside can be hidden.
 - Right-click the temperature, or a weather, air or sun widget, to change its location.
 - **Home and college:** set two towns and the weather, air, sun times and wallpaper follow whichever one the laptop is near. The laptop's location is compared on the laptop and never saved.
 
@@ -227,6 +228,7 @@ Desk/
     Life/          the moving part of the wallpaper: rain, snow, fog, lights and the rest
     Laptop.cs      laptop readings, current track and recent files
     Pictures.cs    the folder window, and pictures shrunk to the widget's size
+    FolderPeek.cs  the newest files of a folder and a small picture of each, for the glass folder
     PictureDates.cs  when each picture was taken, for On this day
     TimetableReader.cs  the words and cells in a picture of a timetable
     LaptopControls.cs  volume, brightness, Wi-Fi, Bluetooth, lock and sleep
@@ -245,7 +247,7 @@ Desk/
     Tint.cs        the colour taken from the wallpaper, for the dock and the notch
   tools/patch.mjs  turns BetterTab into Desk's page
   page/            the generated page
-  tests/           automatic checks of the matchday and moving wallpaper rules
+  tests/           automatic checks of the matchday, moving wallpaper and glass folder rules
 ```
 
 ---
@@ -327,6 +329,7 @@ Another program on the laptop can add to-dos, purchases and dates, tick off a to
 - Google has no official way to read a shared album, so that part reads the public album page and could stop working if Google changes it. Long albums may show only their first few hundred pictures.
 - Folder pictures can be JPEG, PNG or BMP. HEIC, WebP and online-only OneDrive files are skipped.
 - On this day needs a date saved by the camera or written in the file name, so pictures without either are never picked, and shared albums are not included. The first look through a large folder takes a while: 2,500 pictures took 24 seconds, and 0.1 seconds after that.
+- The glass folder looks again once a minute, shows only the top level of its folder, and gives online-only OneDrive files a plain sheet without a picture.
 - Finding which town the laptop is in needs Windows location to be on, and a stay more than 120 km from both leaves the last one showing.
 - The search bar understands short English phrases. A search that looks like a purchase, such as a bus number, is added as one unless you press Shift+Enter, and can be undone.
 - Spending is kept only on this laptop, is typed in by hand and has no backup.

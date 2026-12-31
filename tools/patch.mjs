@@ -31,7 +31,7 @@ edit('newtab.html', [
   ],
   [
     '<link rel="stylesheet" href="styles.css">',
-    '<link rel="stylesheet" href="styles.css">\n  <link rel="stylesheet" href="desk.css">\n  <link rel="stylesheet" href="theme.css">',
+    '<link rel="stylesheet" href="styles.css">\n  <link rel="stylesheet" href="desk.css">\n  <link rel="stylesheet" href="folder-card.css">\n  <link rel="stylesheet" href="theme.css">',
   ],
   ['data-act="open-new">Open in new tab<', 'data-act="open-new" hidden>Open website<'],
   ['aria-label="Add to your new tab"', 'aria-label="Add to your desktop"'],
@@ -223,11 +223,11 @@ boot().catch(showRecovery);`,
 edit('js/widgets.js', [
   [
     "import { extraWidgets } from './widgets-more.js';",
-    "import { extraWidgets } from './widgets-more.js';\nimport { deskWidgets } from './widgets-desk.js';\nimport { photosWidget } from './photos.js';\nimport { calendarWidget } from './calendar.js';\nimport { moneyWidget } from './money.js';",
+    "import { extraWidgets } from './widgets-more.js';\nimport { deskWidgets } from './widgets-desk.js';\nimport { photosWidget } from './photos.js';\nimport { folderCard } from './folder-card.js';\nimport { calendarWidget } from './calendar.js';\nimport { moneyWidget } from './money.js';",
   ],
   [
     'Object.assign(WIDGET_TYPES, extraWidgets);',
-    'Object.assign(WIDGET_TYPES, extraWidgets, deskWidgets, { calendar: calendarWidget, photos: photosWidget, money: moneyWidget });',
+    'Object.assign(WIDGET_TYPES, extraWidgets, deskWidgets, { calendar: calendarWidget, photos: photosWidget, glassfolder: folderCard, money: moneyWidget });',
   ],
   // Putting an element back where it already is restarts its animations, which made pictures blink.
   [
@@ -997,7 +997,7 @@ const deskDock = startDock({
 edit('js/widgets.js', [
   [
     '      if (e.target.closest(\'button, a, input, textarea, select, label, [contenteditable="true"]\')) return;\n      const r = el',
-    "      const onPicture = !!e.target.closest('.gp');\n      if (!onPicture && e.target.closest('button, a, input, textarea, select, label, [contenteditable=\"true\"]')) return;\n      const r = el",
+    "      const onPicture = !!e.target.closest('.gp, .fc');\n      if (!onPicture && e.target.closest('button, a, input, textarea, select, label, [contenteditable=\"true\"]')) return;\n      const r = el",
   ],
   ['if (!onHead && !onEdge) { holdToLift', 'if (!onHead && !onEdge && !onPicture) { holdToLift'],
   // Shifted as a finished picture, not laid out and drawn again for every step
