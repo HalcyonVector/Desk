@@ -34,7 +34,7 @@ export function startNotch({ twentyFour, fmt, changed }) {
     setting: {
       type: 'toggle',
       label: 'Notch at the top of the screen',
-      hint: 'Music, a timer, what is next, the sound of each app, a shelf for files and the clipboard. Reminders appear in it too',
+      hint: 'Music, a timer, what is next, the sound of each app, a shelf for files, the clipboard and Manchester United. Reminders appear in it too',
       get: () => on,
       set: (value) => window.desk.send('notchon', !!value),
     },

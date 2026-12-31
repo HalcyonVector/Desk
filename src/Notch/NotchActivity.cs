@@ -26,6 +26,8 @@ partial class NotchPages
             claudeLooked = DateTime.Now;
             claude.Look();
         }
+        united.Look();
+        headphones.Look();
         if (call.Look()) Changed();
         if (call.On) sound.Read(); // whether you are muted shows beside the time
     }
@@ -39,8 +41,17 @@ partial class NotchPages
             bool muted = sound.Microphone != null && sound.Microphone.Muted;
             return new NotchBadge { Words = Spent(call.Since), Color = muted ? NotchPen.Red : NotchPen.White };
         }
-        if (!news.TimerRunning) return null;
+        if (!news.TimerRunning)
+        {
+            var match = united.Live;
+            return match == null ? null : new NotchBadge { Words = match.Score, Color = NotchPen.White };
+        }
         return new NotchBadge { Words = NotchPage.Length(news.TimerEnd - DateTime.Now), Color = NotchPen.Mint };
+    }
+
+    void Tell(string title, string note, string glyph)
+    {
+        Say(new NotchNotice { Title = title, Note = note, Glyph = glyph });
     }
 
     static string Spent(DateTime since) { return NotchPage.Length(DateTime.Now - since); }

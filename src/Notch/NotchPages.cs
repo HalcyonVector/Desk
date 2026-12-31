@@ -6,7 +6,7 @@ using System.Globalization;
 
 partial class NotchPages : IDisposable
 {
-    public const int Count = 8;
+    public const int Count = 9;
     public const float Tallest = 352; // sound, with every row it can have
     const float TabStep = 31, TabSize = 29, Slide = 14; // how far a page slides in from the side
     const float FirstTab = (NotchPage.Width - (Count - 1) * TabStep - TabSize) / 2; // the row is centered
@@ -23,6 +23,8 @@ partial class NotchPages : IDisposable
     readonly RecorderLink recorder;
     readonly DiscordCall call = new DiscordCall();
     readonly ClaudeWatch claude = new ClaudeWatch();
+    readonly UnitedMatches united = new UnitedMatches();
+    readonly HeadphoneWatch headphones = new HeadphoneWatch();
     readonly NotchPage[] pages;
     readonly NotchNews news;
     readonly NotchActions act;
@@ -53,10 +55,13 @@ partial class NotchPages : IDisposable
         {
             Music, day, new MixerPage(sound), Shelf, new ClipboardPage(clipboard, aside),
             new DiscordPage(call, sound, OpenDiscord), new RecordPage(recorder, aside),
-            new ClaudePage(claude, OpenClaude),
+            new ClaudePage(claude, OpenClaude), new UnitedPage(united, news),
         };
         foreach (var page in pages) page.Changed = changed;
-        sound.Changed = Files.Changed = clipboard.Changed = lyrics.Changed = recorder.Changed = claude.Changed = changed;
+        sound.Changed = Files.Changed = clipboard.Changed = lyrics.Changed = recorder.Changed = changed;
+        claude.Changed = united.Changed = changed;
+        united.Say = delegate(string title, string note) { Tell(title, note, "\uE7C1"); };
+        headphones.Say = delegate(string title, string note) { Tell(title, note, "\uE7F6"); };
         Files.Remember();
     }
 
