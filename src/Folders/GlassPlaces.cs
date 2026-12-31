@@ -23,6 +23,35 @@ static class GlassPlaces
         return !kept.Select(Environment.GetFolderPath).Any(root => (path + "\\").StartsWith(root + "\\", StringComparison.OrdinalIgnoreCase));
     }
 
+    // The folders Windows makes for you, each with the symbol that tells it apart from the others.
+    static Dictionary<string, string> own;
+    static Dictionary<string, string> Own
+    {
+        get
+        {
+            if (own != null) return own;
+            var places = new[]
+            {
+                Tuple.Create(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "\uE7F4"),
+                Tuple.Create(NotchShelf.DownloadsFolder(), "\uE896"),
+                Tuple.Create(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "\uE8A5"),
+                Tuple.Create(Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), "\uE91B"),
+                Tuple.Create(Environment.GetFolderPath(Environment.SpecialFolder.MyMusic), "\uE8D6"),
+                Tuple.Create(Environment.GetFolderPath(Environment.SpecialFolder.MyVideos), "\uE714"),
+            };
+            var found = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var place in places) if (!string.IsNullOrEmpty(place.Item1)) found[place.Item1.TrimEnd('\\')] = place.Item2;
+            return own = found;
+        }
+    }
+
+    // A Segoe Fluent Icons letter, or null for an ordinary folder.
+    public static string SymbolOf(string folder)
+    {
+        string symbol;
+        return Own.TryGetValue(folder, out symbol) ? symbol : null;
+    }
+
     // Your own folders in Windows, and every other drive built into the laptop.
     static string[] roots;
     static string[] Roots
@@ -30,22 +59,16 @@ static class GlassPlaces
         get
         {
             if (roots != null) return roots;
-            var own = new[]
-            {
-                Environment.SpecialFolder.DesktopDirectory, Environment.SpecialFolder.MyDocuments, Environment.SpecialFolder.MyPictures,
-                Environment.SpecialFolder.MyMusic, Environment.SpecialFolder.MyVideos,
-            };
             string windows = Path.GetPathRoot(Environment.SystemDirectory);
             var drives = DriveInfo.GetDrives().Where(drive => drive.DriveType == DriveType.Fixed && drive.IsReady).Select(drive => drive.Name);
-            return own.Select(Environment.GetFolderPath).Concat(new[] { NotchShelf.DownloadsFolder() })
-                .Concat(drives.Where(name => !name.Equals(windows, StringComparison.OrdinalIgnoreCase))).Where(path => path.Length > 0).ToArray();
+            return roots = Own.Keys.Concat(drives.Where(name => !name.Equals(windows, StringComparison.OrdinalIgnoreCase))).ToArray();
         }
     }
 
-    // The folders in those places and the ones inside them. A code project counts, but nothing inside it.
+    // Those places, the folders in them and the ones inside those. A code project counts, but nothing inside it.
     public static List<string> All()
     {
-        var found = new List<string>();
+        var found = Roots.Where(place => SymbolOf(place) != null && Directory.Exists(place)).ToList();
         foreach (string root in Roots.Where(place => !GitNote.IsProject(place)))
         {
             foreach (string outer in Inside(root))

@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text;
+using Microsoft.Win32.SafeHandles;
 
 class FolderChange
 {
@@ -36,6 +37,8 @@ class FolderChange
     }
 
     public static bool IsByDesk(string folder) { return Mentions(folder, GlassFolderIcon.Place); }
+
+    public static bool HasWindowsIcon(string folder) { return Mentions(folder, "imageres.dll"); }
 
     static bool Mentions(string folder, string words)
     {
@@ -110,11 +113,23 @@ class FolderChange
             text = reader.ReadToEnd();
             encoding = reader.CurrentEncoding;
         }
-        var lines = text.Split(new[] { "\r\n" }, StringSplitOptions.None);
-        var kept = lines.Where(line => line.IndexOf(Path.GetFileName(Icon), StringComparison.OrdinalIgnoreCase) < 0);
+        string earlier = EarlierIcon();
+        var lines = text.Split(new[] { "\r\n" }, StringSplitOptions.None).Select(line => IsOurs(line) ? earlier : line);
+        var kept = lines.Where(line => line != null);
         File.SetAttributes(file, FileAttributes.Normal);
         File.WriteAllText(file, string.Join("\r\n", kept), encoding);
         File.SetAttributes(file, marks);
+    }
+
+    bool IsOurs(string line) { return line.IndexOf(Path.GetFileName(Icon), StringComparison.OrdinalIgnoreCase) >= 0; }
+
+    // The line that gave the folder its icon before, or null.
+    string EarlierIcon()
+    {
+        if (Before == null) return null;
+        using (var reader = new StreamReader(new MemoryStream(Convert.FromBase64String(Before)), Encoding.Default, true))
+            return reader.ReadToEnd().Split(new[] { "\r\n" }, StringSplitOptions.None)
+                .FirstOrDefault(line => line.StartsWith("IconResource", StringComparison.OrdinalIgnoreCase));
     }
 
     // So a folder doesn't jump to the top of a list sorted by date.
@@ -122,10 +137,18 @@ class FolderChange
     {
         var date = Directory.GetLastWriteTimeUtc(folder);
         try { change(); }
-        finally
+        finally { SetDate(folder, date); }
+    }
+
+    // Asks for nothing but the date, so it also works while another program has the folder open,
+    // as is always the case for Videos and the desktop. Directory.SetLastWriteTimeUtc asks for more and is refused.
+    static void SetDate(string folder, DateTime date)
+    {
+        const uint OnlyDetails = 0x100, ShareAll = 7, Existing = 3, Folder = 0x02000000;
+        using (var handle = CreateFile(folder, OnlyDetails, ShareAll, IntPtr.Zero, Existing, Folder, IntPtr.Zero))
         {
-            try { Directory.SetLastWriteTimeUtc(folder, date); }
-            catch (IOException) { } // open in another program: only its date is lost
+            long written = date.ToFileTimeUtc();
+            if (!handle.IsInvalid) SetFileTime(handle, IntPtr.Zero, IntPtr.Zero, ref written);
         }
     }
 
@@ -148,6 +171,10 @@ class FolderChange
         public int LogoLength;
     }
 
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
+    static extern SafeFileHandle CreateFile(string path, uint access, uint share, IntPtr security, uint how, uint flags, IntPtr template);
+    [DllImport("kernel32.dll")]
+    static extern bool SetFileTime(SafeFileHandle file, IntPtr created, IntPtr read, ref long written);
     [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
     static extern int SHGetSetFolderCustomSettings(ref CustomSettings settings, string folder, int what);
     [DllImport("shell32.dll", CharSet = CharSet.Unicode)]

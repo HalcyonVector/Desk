@@ -18,14 +18,14 @@ static class GlassFolderIcon
 
     public static string Place { get { return Path.Combine(Program.Data, "folder-icons"); } }
 
-    // pictures: PNG files, newest first. Null stands for a file without one.
-    public static string Draw(byte[][] pictures)
+    // pictures: PNG files, newest first. Null stands for a file without one. symbol: shown on the front, or null.
+    public static string Draw(byte[][] pictures, string symbol)
     {
         Directory.CreateDirectory(Place);
         // A new name each time, because Windows remembers icons by their name.
         string file = Path.Combine(Place, Guid.NewGuid().ToString("N") + ".ico");
         var images = pictures.Select(Open).ToArray();
-        try { File.WriteAllBytes(file, Pack(Sizes.Select(size => Png(size, images)).ToArray())); }
+        try { File.WriteAllBytes(file, Pack(Sizes.Select(size => Png(size, images, symbol)).ToArray())); }
         finally { foreach (var image in images) if (image != null) image.Dispose(); }
         return file;
     }
@@ -34,7 +34,7 @@ static class GlassFolderIcon
     static readonly Lazy<Bitmap> explorer = new Lazy<Bitmap>(delegate
     {
         var sheets = new[] { Color.FromArgb(255, 201, 72), Color.FromArgb(64, 156, 240), Color.FromArgb(120, 214, 226) }.Select(Blank).ToArray();
-        try { return Open(Png((int)Whole, sheets)); }
+        try { return Open(Png((int)Whole, sheets, null)); }
         finally { foreach (var sheet in sheets) sheet.Dispose(); }
     });
     public static Bitmap Explorer { get { return explorer.Value; } }
@@ -54,7 +54,7 @@ static class GlassFolderIcon
         using (var image = Image.FromStream(stream)) return new Bitmap(image);
     }
 
-    static byte[] Png(int size, Bitmap[] images)
+    static byte[] Png(int size, Bitmap[] images, string symbol)
     {
         using (var canvas = new Bitmap(size, size, PixelFormat.Format32bppArgb))
         using (var g = Graphics.FromImage(canvas))
@@ -64,7 +64,9 @@ static class GlassFolderIcon
             g.InterpolationMode = InterpolationMode.HighQualityBicubic;
             g.PixelOffsetMode = PixelOffsetMode.HighQuality;
             g.ScaleTransform(size / Whole, size / Whole);
-            Paint(g, images, Math.Max(2.4f, Whole / size));
+            float line = Math.Max(2.4f, Whole / size);
+            Paint(g, images, line);
+            if (symbol != null) Symbol(g, symbol, IsPale(canvas), line);
             canvas.Save(stream, ImageFormat.Png);
             return stream.ToArray();
         }
@@ -82,6 +84,37 @@ static class GlassFolderIcon
         }
         Sheets(g, images, line);
         using (var front = Rounded(FrontArea, 24)) Front(g, front, images, main, line);
+    }
+
+    // Whether the glass front came out light, so the symbol on it has to be dark.
+    static bool IsPale(Bitmap canvas)
+    {
+        const int Across = 8;
+        const float Pale = .62f;
+        float step = canvas.Width / (float)Across, middle = canvas.Height * (FrontArea.Top + FrontArea.Height / 2) / Whole;
+        return Enumerable.Range(1, Across - 1).Average(i => canvas.GetPixel((int)(i * step), (int)middle).GetBrightness()) > Pale;
+    }
+
+    static FontFamily SymbolFont()
+    {
+        try { return new FontFamily("Segoe Fluent Icons"); }
+        catch (ArgumentException) { return new FontFamily("Segoe MDL2 Assets"); } // Windows 10, with the same letters
+    }
+
+    static void Symbol(Graphics g, string symbol, bool onPale, float line)
+    {
+        var ink = onPale ? Color.FromArgb(38, 62, 80) : Color.White;
+        var around = onPale ? Color.FromArgb(150, Color.White) : Color.FromArgb(120, 10, 24, 34);
+        using (var fluent = SymbolFont())
+        using (var centred = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
+        using (var shape = new GraphicsPath())
+        using (var fill = new SolidBrush(ink))
+        using (var edge = new Pen(around, 5 + line * 2) { LineJoin = LineJoin.Round })
+        {
+            shape.AddString(symbol, fluent, 0, 84, FrontArea, centred);
+            g.DrawPath(edge, shape);
+            g.FillPath(fill, shape);
+        }
     }
 
     static void Sheets(Graphics g, Bitmap[] images, float line)
