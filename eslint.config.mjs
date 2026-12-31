@@ -9,7 +9,7 @@ export default [
     files: ['src/page/js/**/*.js'],
     languageOptions: { globals: globals.browser },
   },
-  { files: ['tools/*.mjs'], languageOptions: { globals: globals.node } },
+  { files: ['tools/*.mjs', 'tests/*.mjs'], languageOptions: { globals: globals.node } },
   {
     rules: {
       'no-unused-vars': ['error', { args: 'none', caughtErrors: 'none' }],

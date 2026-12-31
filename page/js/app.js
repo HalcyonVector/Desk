@@ -26,6 +26,9 @@ import { startMorning } from './morning.js';
 import { startReminders, DEFAULTS as REMIND } from './reminders.js';
 import { startInbox } from './inbox.js';
 import { coloursFor, wear } from './theme.js';
+import { bringToLife, stopLife } from './alive.js';
+import { startMatchday, matchLook, skipMatch, refreshMatch } from './matchday.js';
+import { isMarvel, marvelMode, suitColours, suitOf, SUIT_CHOICES, openRing } from './marvel.js';
 import { gather, deal, warm } from './shuffle.js';
 import { TURNS, turnOf, turnHint, setTurn, turnDue, nextPicture, show as showTurn, planNext, tellPictures, withTick } from './turns.js';
 import { sayLength } from './commands.js';
@@ -93,7 +96,7 @@ const watchKey = (id) => 'watch:' + id;
 // restores that picture's clock instead of carrying the last one over.
 const CLOCK_KEYS = ['clock24', 'clockMini', 'clockScale', 'clockWeight', 'clockColor', 'clockCustom', 'clockFade'];
 const activeOf = (st) => st.profiles.find((p) => p.id === st.activeProfile);
-const wallKey = (p) => p?.wallpaper || 'builtin';
+const wallKey = (p) => matchLook()?.picture || p?.wallpaper || 'builtin';
 function clockDefaults(id) {
   const b = BUILTINS[id];
   const d = {};
@@ -377,7 +380,8 @@ function sceneOf(p, when = new Date()) { // never the same picture as another mo
 let ownPictures = null; // read once, after the first picture is up
 function picturesFor(p) { // never the same picture as another mode
   const taken = state.profiles.filter((o) => o !== p).map((o) => o.wallpaper || 'builtin');
-  return [...BUILTIN_ORDER, ...(ownPictures || [])].filter((id) => !taken.includes(id));
+  const own = ownPictures || [];
+  return (isMarvel(p) && own.length ? own : [...BUILTIN_ORDER, ...own]).filter((id) => !taken.includes(id));
 }
 function syncScene(p) { // the mode that is about to show
   if (p.wallAuto) p.wallpaper = sceneOf(p);
@@ -388,6 +392,7 @@ function turnPicture({ unseen = document.hidden } = {}) {
   const p = profile();
   const id = nextPicture(p, picturesFor(p));
   if (switching || id === p.wallpaper) return;
+  if (!unseen) skipMatch();
   stashClock();
   p.wallAuto = false;
   showTurn(p, id, picturesFor(p));
@@ -401,10 +406,19 @@ async function tellDesk() {
   const p = profile(), planned = p.wallNext;
   const next = planNext(p, picturesFor(p));
   if (p.wallNext !== planned) save();
-  tellPictures(p.wallpaper || 'builtin', next, {
+  const dressed = matchLook()?.picture;
+  tellPictures(dressed || p.wallpaper || 'builtin', dressed ? null : next, {
     builtin: (id) => BUILTINS[id]?.bg,
     load: async (id) => (await getWallpaper(id))?.bg,
   }).catch(() => {}); // the picture on the page doesn't depend on it
+}
+let dressed = null; // the matchday picture that is up
+function matchChanged() {
+  const picture = matchLook()?.picture || null;
+  if (picture === dressed || !booted) return;
+  dressed = picture;
+  loadClock();
+  applyWallpaper(null, { rise: true });
 }
 let dockDay = new Date().toDateString();
 function followClock(now) {
@@ -558,6 +572,7 @@ async function switchMode(id) {
   const prev = state.activeProfile;
   stashClock();
   state.activeProfile = id;
+  ringNext = !matchLook() && state.profiles.some((p) => isMarvel(p) && [prev, id].includes(p.id));
   syncScene(profile());
   if (state.settings.splitModes) swapSettings(state, prev, id);
   loadClock();
@@ -571,7 +586,7 @@ async function switchMode(id) {
   document.body.classList.add('clock-out');
   const fromW = dock.getBoundingClientRect().width;
   dockStack.classList.add('mode-out');
-  const next = BUILTINS[profile().wallpaper] || {};
+  const next = BUILTINS[wallKey(profile())] || {};
   warm(next.bg, next.fg);
   await Promise.all([gather(widgetLayer), wait(220)]);
   lastMinute = '';
@@ -1646,6 +1661,24 @@ const SETTINGS = [
         get: () => !state.settings.ownColours,
         set: (v) => { state.settings.ownColours = !v; save(); followWallpaper(); },
       },
+      {
+        type: 'segment', label: 'Suit', options: SUIT_CHOICES, when: () => isMarvel(profile()),
+        hint: 'The colours of widgets, the dock and the notch in this mode',
+        get: () => suitOf(profile()),
+        set: (v) => { profile().suit = v; save(); followWallpaper(); },
+      },
+      {
+        type: 'toggle', label: 'Moving wallpaper',
+        hint: 'Rain, snow, fog, stars and city lights that move a little, and the weather outside. Rests while a window covers the desktop',
+        get: () => !state.settings.wallStill,
+        set: (v) => { state.settings.wallStill = !v; save(); liven(); },
+      },
+      {
+        type: 'toggle', label: 'Matchday',
+        hint: 'Old Trafford, red glass and a countdown when Manchester United play. Needs the notch, which follows the matches',
+        get: () => !state.settings.matchOff,
+        set: (v) => { state.settings.matchOff = !v; state.settings.matchSkip = null; save(); refreshMatch(); },
+      },
       { type: 'slider', key: 'wallBlur', label: 'Wallpaper blur', advanced: true, min: 0, max: 20, step: 1, format: (v) => (+v ? String(v) : 'Off'), onChange: () => applyTypeStyle() },
     ],
   },
@@ -1988,6 +2021,19 @@ function renderModeList() {
     box.querySelector('.mode-row:last-of-type input')?.select();
   });
   box.append(add);
+  if (full || state.profiles.some(isMarvel)) return;
+  const marvel = document.createElement('button');
+  marvel.type = 'button';
+  marvel.className = 'btn sm ghost';
+  marvel.textContent = 'Add Marvel mode';
+  marvel.title = 'Uses the photos you add yourself';
+  marvel.addEventListener('click', () => {
+    const mode = marvelMode(ownPictures || []);
+    state.profiles.push(mode);
+    if (state.settings.splitModes) state.modeSettings[mode.id] = { ...state.settings };
+    save(); renderProfiles(); settingsUI.refresh();
+  });
+  box.append(marvel);
 }
 
 /* ============================ wallpaper ============================ */
@@ -2002,7 +2048,6 @@ const BUILTINS = {
   alpenglow: { name: 'Alpenglow', by: 'Samuel Zeller', bg: 'assets/wallpaper-alpenglow.jpg', fg: 'assets/wallpaper-alpenglow-fg.webp', thumb: 'assets/wallpaper-alpenglow-thumb.jpg', clockTop: 12, clockFade: 20 },
   matterhorn: { name: 'Matterhorn', by: 'Andras Toth', bg: 'assets/wallpaper-matterhorn.jpg', fg: 'assets/wallpaper-matterhorn-fg.webp', thumb: 'assets/wallpaper-matterhorn-thumb.jpg', clockTop: 8, clockFade: 10 },
   ridges: { name: 'Blue ridges', by: 'Luca Zanon', bg: 'assets/wallpaper-ridges.jpg', thumb: 'assets/wallpaper-ridges-thumb.jpg', clockTop: 8, clockFade: 45 },
-  dune: { name: 'Dune', by: 'Luca Zanon', bg: 'assets/wallpaper-dune.jpg', fg: 'assets/wallpaper-dune-fg.webp', thumb: 'assets/wallpaper-dune-thumb.jpg', clockTop: 14, clockFade: 15 },
   ember: { name: 'Ember', by: 'Nitish Meena', bg: 'assets/wallpaper-ember.jpg', fg: 'assets/wallpaper-ember-fg.webp', thumb: 'assets/wallpaper-ember-thumb.jpg', clockTop: 14, clockFade: 20 },
   skyline: { name: 'Skyline', by: 'Hide Obara', bg: 'assets/wallpaper-skyline.jpg', fg: 'assets/wallpaper-skyline-fg.webp', thumb: 'assets/wallpaper-skyline-thumb.jpg', clockTop: 9, clockFade: 15 },
   aurora: { name: 'Northern Lights', by: 'Nelly Volkovich', bg: 'assets/wallpaper-aurora.jpg', fg: 'assets/wallpaper-aurora-fg.webp', thumb: 'assets/wallpaper-aurora-thumb.jpg', clockTop: 9, clockFade: 0 },
@@ -2024,13 +2069,18 @@ const BUILTINS = {
   hooghly: { name: 'Hooghly sunset', by: 'Subhajit Jana', bg: 'assets/wallpaper-hooghly.jpg', thumb: 'assets/wallpaper-hooghly-thumb.jpg', clockTop: 8, clockFade: 0 },
   setu: { name: 'Vidyasagar Setu', by: 'ABHISHEK CHAKRABORTY', bg: 'assets/wallpaper-setu.jpg', thumb: 'assets/wallpaper-setu-thumb.jpg', clockTop: 6, clockFade: 0 },
   howrahnight: { name: 'Howrah at night', by: 'Akhil N', bg: 'assets/wallpaper-howrahnight.jpg', thumb: 'assets/wallpaper-howrahnight-thumb.jpg', clockTop: 7, clockFade: 0 },
-  taxi: { name: 'Yellow taxi', by: 'Arindam Saha', bg: 'assets/wallpaper-taxi.jpg', thumb: 'assets/wallpaper-taxi-thumb.jpg', clockTop: 7, clockFade: 0 },
+  taxi: { name: 'Yellow taxi', by: 'Tojo Basu', bg: 'assets/wallpaper-taxi.jpg', thumb: 'assets/wallpaper-taxi-thumb.jpg', clockTop: 7, clockFade: 0 },
   trams: { name: 'Tram depot', by: 'Alan', bg: 'assets/wallpaper-trams.jpg', thumb: 'assets/wallpaper-trams-thumb.jpg', clockTop: 8, clockFade: 0 },
   durga: { name: 'Durga', by: 'SUSHMITA NAG', bg: 'assets/wallpaper-durga.jpg', thumb: 'assets/wallpaper-durga-thumb.jpg', clockTop: 8, clockFade: 0 },
   racer: { name: 'Racer', by: 'Aman Pal', bg: 'assets/wallpaper-racer.jpg', thumb: 'assets/wallpaper-racer-thumb.jpg', clockTop: 7, clockFade: 0 },
   camp: { name: 'Himalayan camp', by: 'Eugene Ga', bg: 'assets/wallpaper-camp.jpg', thumb: 'assets/wallpaper-camp-thumb.jpg', clockTop: 6, clockFade: 0 },
   startrails: { name: 'Star trails', by: 'Prince Patel', bg: 'assets/wallpaper-startrails.jpg', thumb: 'assets/wallpaper-startrails-thumb.jpg', clockTop: 10, clockFade: 0 },
   neonrain: { name: 'Neon rain', by: 'masahiro miyagi', bg: 'assets/wallpaper-neonrain.jpg', thumb: 'assets/wallpaper-neonrain-thumb.jpg', clockTop: 6, clockFade: 0 },
+  glacier: { name: 'Himalayan glacier', by: 'Eugene Ga', bg: 'assets/wallpaper-glacier.jpg', thumb: 'assets/wallpaper-glacier-thumb.jpg', clockTop: 7, clockFade: 0 },
+  cliffs: { name: 'Sea cliffs', by: 'Andrea Ferrario', bg: 'assets/wallpaper-cliffs.jpg', thumb: 'assets/wallpaper-cliffs-thumb.jpg', clockTop: 7, clockFade: 0 },
+  shinjuku: { name: 'Wet Shinjuku', by: 'Pat Krupa', bg: 'assets/wallpaper-shinjuku.jpg', thumb: 'assets/wallpaper-shinjuku-thumb.jpg', clockTop: 8, clockFade: 0 },
+  palms: { name: 'Red palms', by: 'Manas Manikoth', bg: 'assets/wallpaper-palms.jpg', thumb: 'assets/wallpaper-palms-thumb.jpg', clockTop: 8, clockFade: 0 },
+  tram: { name: 'Night tram', by: 'Thomas Foster', bg: 'assets/wallpaper-tram.jpg', thumb: 'assets/wallpaper-tram-thumb.jpg', clockTop: 7, clockFade: 0 },
   nebula: { name: 'Carina Nebula', by: 'NASA Hubble Space Telescope', bg: 'assets/wallpaper-nebula.jpg', thumb: 'assets/wallpaper-nebula-thumb.jpg', clockTop: 12, clockFade: 0 },
 };
 const BUILTIN_ORDER = ['dusk', 'glen', 'mist', 'builtin', ...Object.keys(BUILTINS).filter((k) => BUILTINS[k].by)];
@@ -2073,6 +2123,19 @@ function applyClockTop(v = currentClockTop()) {
 addEventListener('resize', () => applyClockTop());
 const wallBg = $('#wallBg'), wallFg = $('#wallFg');
 let shownWall = null;
+let ringNext = false; // the next picture comes through the ring of sparks
+const LIFE_WAITS = 2500; // after the start, so moving pictures never slow it
+let outside = null; // the weather code, once it is known
+function liven() {
+  if (!shownWall) return;
+  bringToLife(wallBg, shownWall, {
+    code: state.settings.weatherOn ? outside : null,
+    glow: isMarvel(profile()),
+    life: currentWallRec?.life,
+    on: !state.settings.wallStill,
+  });
+}
+addEventListener('resize', () => { clearTimeout(liven.t); liven.t = setTimeout(liven, 400); });
 let wallUrls = [];
 
 const loadImg = (el, src) => new Promise((resolve) => {
@@ -2110,7 +2173,7 @@ function readWallBrightness() {
 // other, and lifted to a readable brightness.
 let wallPalette = [];
 function followWallpaper() {
-  wear(state.settings.ownColours ? null : coloursFor(wallPalette));
+  wear(matchLook()?.colours || suitColours(profile()) || (state.settings.ownColours ? null : coloursFor(wallPalette)));
 }
 function readWallPalette() {
   wallPalette = pictureColors(wallBg);
@@ -2248,9 +2311,9 @@ function replayClockEntrance() {
   time.style.animation = '';
 }
 
-function flatWall() {
+function flatWall(alpha) {
   const c = document.createElement('canvas'), W = (c.width = Math.round(innerWidth * devicePixelRatio)), H = (c.height = Math.round(innerHeight * devicePixelRatio));
-  const g = c.getContext('2d', { alpha: false });
+  const g = c.getContext('2d', { alpha });
   for (const im of [wallBg, wallFg]) {
     if (im.classList.contains('none') || !im.naturalWidth) continue;
     const k = Math.max(W / im.naturalWidth, H / im.naturalHeight), w = im.naturalWidth * k, h = im.naturalHeight * k;
@@ -2264,7 +2327,9 @@ function flatWall() {
 // onShow runs as soon as the new picture starts showing; the promise settles once the blend is done.
 // rise: wallpaper choice only. The clock keeps its old look until the crossfade, then rises in.
 async function applyWallpaper(onShow, { rise = false } = {}) {
-  let id = profile().wallpaper || 'builtin';
+  let id = wallKey(profile());
+  const throughRing = ringNext;
+  ringNext = false;
   tellDesk();
   let pick = BUILTINS[id] || BUILTINS.builtin, urls = [];
   let rec = null;
@@ -2285,8 +2350,9 @@ async function applyWallpaper(onShow, { rise = false } = {}) {
   if (id === shownWall) { urls.forEach(URL.revokeObjectURL); applyClockTop(); onShow?.(); return; }
   const first = shownWall === null;
   shownWall = id;
+  stopLife();
   // A copy of the old picture stays on top while the new one loads underneath, then fades away.
-  const ghosts = first ? [] : [flatWall()];
+  const ghosts = first ? [] : [flatWall(throughRing)];
   if (first) wallFg.classList.remove('ready');
   const fgSrc = pick.fg || (pick.mask ? pick.bg : null);
   wallFg.style.webkitMaskImage = wallFg.style.maskImage = pick.mask ? `url("${pick.mask}")` : '';
@@ -2310,12 +2376,13 @@ async function applyWallpaper(onShow, { rise = false } = {}) {
       onShow?.();
     }
     wallBg.classList.add('ready'); wallFg.classList.add('ready');
-    ghosts.forEach((g) => g.classList.remove('ready'));
+    if (!throughRing) ghosts.forEach((g) => g.classList.remove('ready'));
   });
-  await wait(first ? 0 : 600);
+  await (throughRing && ghosts.length ? openRing(ghosts[0]) : wait(first ? 0 : 600));
   ghosts.forEach((g) => g.remove());
   wallUrls.forEach(URL.revokeObjectURL);
   wallUrls = urls;
+  setTimeout(liven, first ? LIFE_WAITS : 0);
 }
 
 // Keep the clock you set on this picture. The next picture fades in, and its clock rises
@@ -2371,6 +2438,7 @@ async function renderWallGrid() {
     }
     b.addEventListener('click', () => {
       profile().wallTurnedAt = Date.now();
+      skipMatch();
       if (profile().wallAuto) { profile().wallAuto = false; save(); settingsUI.refresh(); }
       useWallpaper(it.id);
       grid.querySelectorAll('.wall-item').forEach((el) => el.setAttribute('aria-checked', String((profile().wallpaper || 'builtin') === it.id && el === b)));
@@ -2442,6 +2510,9 @@ async function weatherCoords() {
 }
 
 function paintWeather(w) {
+  const before = outside;
+  outside = w && state.settings.weatherOn ? w.code : null;
+  if (outside !== before) liven();
   if (!w || !state.settings.weatherOn) { wxEl.hidden = true; return; }
   $('#wxIcon').innerHTML = iconSvg(w.code, w.isDay);
   $('#wxTemp').textContent = `${Math.round(w.temp)}°${w.unit === 'fahrenheit' ? 'F' : 'C'}`;
@@ -2850,6 +2921,10 @@ async function boot() {
   const firstNotes = !got.state?.notesAdded; // Notes was just added to the bar: keep that
   const firstRun = !got.state?.profiles;
   state = normalize(got.state?.profiles ? got.state : freshState());
+  for (const p of state.profiles) {
+    if (p.wallpaper === 'dune') p.wallpaper = 'glacier';
+    if (p.wallNext === 'dune') delete p.wallNext;
+  }
   if (!state.sceneDefault) { // Chill's picture follows the day from now on, unless you had picked your own
     const chill = state.profiles.find((p) => p.id === 'chill');
     if (chill?.wallpaper === 'dusk') chill.wallAuto = true;
@@ -2880,6 +2955,7 @@ async function boot() {
   await renderContinue().catch(() => {});
   showWidgetsFirst();
   refreshWeather();
+  startMatchday({ settings: () => state.settings, save, changed: matchChanged });
   setTimeout(showClockFirst, 1500); // a wallpaper that never loads still gets its clock
   setTimeout(showWidgetsFirst, 1500); // and widgets show even if something above got stuck
   if (firstRun) firstDesktop();

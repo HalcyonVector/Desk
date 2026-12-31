@@ -8,6 +8,7 @@ class NotchActions
 {
     public Action<string, object> TellPage;
     public Action OpenCalendar, TurnOff;
+    public Action<object> Matchday = delegate { }; // the match the page dresses up for, or nothing
 }
 
 partial class NotchWindow : Form

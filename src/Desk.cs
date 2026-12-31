@@ -96,6 +96,7 @@ partial class DeskForm : Form
         var at = new Native.POINT { X = area.X, Y = area.Y };
         Native.ScreenToClient(Native.GetParent(Handle), ref at);
         Native.SetWindowPos(Handle, FirstPicture.Window, at.X, at.Y, area.Width, area.Height, 0x10); // top of the desktop's children, not activated
+        PlaceLife();
     }
 
     protected override async void OnLoad(EventArgs e)
@@ -138,6 +139,7 @@ partial class DeskForm : Form
         quitting = true;
         FirstPicture.Hide();
         watch.Stop();
+        EndLife();
         HideDock();
         HideNotch();
         notchNews.Dispose();
@@ -199,6 +201,9 @@ partial class DeskForm : Form
                 case "dockon": SwitchDock((bool)value); break;
                 case "notch": SetNotch(value); break;
                 case "notch?": Send("notchstate", NotchOn); break;
+                case "life": SetLife(value); break;
+                case "lifeout": LeaveOutOfLife(value); break;
+                case "match?": Send("match", matchday); break;
                 case "notchon": SwitchNotch((bool)value); break;
                 case "agenda": if (panel != null) panel.Send("agenda", value); break;
                 case "reminders": reminders.Set(value); break;
@@ -272,6 +277,7 @@ partial class DeskForm : Form
         if (now && !covered && (DateTime.Now - hiddenSince).TotalSeconds < 4) return; // wake at once, but rest only when it lasts
         if (now == covered) return;
         covered = now;
+        if (life != null) life.ShowIt(!covered);
         Send("covered", covered); // the page goes quiet but stays drawn, so a wrong guess here can never empty the desktop
         web.CoreWebView2.MemoryUsageTargetLevel = covered ? CoreWebView2MemoryUsageTargetLevel.Low : CoreWebView2MemoryUsageTargetLevel.Normal;
     }

@@ -15,6 +15,7 @@ class NotchBadge
 partial class NotchPages
 {
     public Action<NotchNotice> Say = delegate { };
+    string matchday = "";
     DateTime looked = DateTime.MinValue, claudeLooked = DateTime.MinValue;
 
     public void LookAround()
@@ -27,9 +28,20 @@ partial class NotchPages
             claude.Look();
         }
         united.Look();
+        TellMatchday();
         headphones.Look();
         if (call.Look()) Changed();
         if (call.On) sound.Read(); // whether you are muted shows beside the time
+    }
+
+    // Only when something about the match has changed.
+    void TellMatchday()
+    {
+        var match = united.ForPage(DateTime.Now);
+        string state = match == null ? "" : string.Join("|", match.Values);
+        if (state == matchday) return;
+        matchday = state;
+        act.Matchday(match);
     }
 
     // Only one fits, so the one you would least like to forget wins.

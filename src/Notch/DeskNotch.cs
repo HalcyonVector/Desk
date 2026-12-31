@@ -7,6 +7,7 @@ partial class DeskForm
     static readonly string NotchFile = Path.Combine(Program.Data, "notch.txt");
     readonly NotchNews notchNews = new NotchNews();
     NotchWindow notch;
+    object matchday;
 
     public bool NotchOn { get { return notch != null; } }
 
@@ -31,6 +32,7 @@ partial class DeskForm
         {
             TellPage = TellPage,
             OpenCalendar = OpenCalendar,
+            Matchday = TakeMatch,
             TurnOff = delegate { BeginInvoke((Action)delegate { SwitchNotch(false); }); },
         }, notchNews);
         notch.Show();
@@ -43,6 +45,14 @@ partial class DeskForm
         var old = notch;
         notch = null;
         old.TakeDown();
+        TakeMatch(null); // the notch is what follows the matches
+    }
+
+    // Kept, because the page can be ready later than the match.
+    void TakeMatch(object match)
+    {
+        matchday = match;
+        Send("match", matchday);
     }
 
     // The page's plan, timer or clock style changed.

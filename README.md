@@ -27,6 +27,7 @@ Measured on one laptop (Windows 11, 1920x1080 at 125% scaling):
 - **Frosted glass was the slowest thing on the screen.** Scrolling the widget chooser ran at 26 frames a second, with single steps freezing for up to 132 ms. Switching effects off one at a time showed that the live blur behind the window was the whole cause. With a solid tint the same scroll runs at 144 frames a second, and the worst frame is 7 ms.
 - **Hidden work can freeze visible work.** The chooser also stalled for about 600 ms roughly a second after opening. It was drawing a placeholder icon for each of 249 installed apps, on a tab that was not open. Drawing only the icons in view removed the stall.
 - **A web page as a desktop fits in about 155 MB.** That is the private working set of all seven processes with widgets on, using 0.33% of the processor over 15 seconds.
+- **A moving wallpaper is only cheap when it moves slowly.** Drawn by the page, falling rain used 73% of one processor core and a storm 94%. Handing the drawing to Windows' own compositor brought Desk down to between 2 and 5%, but the graphics chip then worked at 44% for rain, because it redrew at the full rate of the screen. Letting everything follow one clock that turns 12 to 30 times a second cut that to 13% for rain and 2 to 3% for mist and city lights.
 - **It is ready in 1.1 to 1.5 seconds** from starting the program to a drawn page. That is with Windows already running. Right after a restart it is slower, because everything else is starting too: one measured restart took 33 seconds. So the program now draws the saved wallpaper first, 0.1 seconds after it starts, and keeps it up until the page is finished behind it.
 - **Repeating calendar events are easy to lose.** A calendar feed lists a weekly class once, with a rule. Reading only the listed dates hid every repeat after the first. The rules are now expanded, including skipped dates, moved dates and months too short for the 31st.
 - **Two background scans at once broke each other.** Windows shares its app-list objects between threads, so opening the chooser twice quickly left the second list loading forever. The scans now take turns.
@@ -137,11 +138,24 @@ Measured on one laptop (Windows 11, 1920x1080 at 125% scaling):
 
 ### Wallpapers
 
-- Thirty-seven pictures, or your own. Where the clock would cover a peak or a skyline, that part is cut out so the clock sits behind it.
-- Among them: Old Trafford at sunset, a floodlit ground, two cars at night, a castle under storm clouds, lightning over a city, Manhattan, Tokyo, Mount Fuji, a torii by the sea, the Carina Nebula, and Kolkata with the Howrah Bridge, the Victoria Memorial, a yellow taxi, the trams and Durga.
+- Forty-one pictures, or your own. Where the clock would cover a peak or a skyline, that part is cut out so the clock sits behind it.
+- Among them: Old Trafford at sunset, a floodlit ground, two cars at night, a castle under storm clouds, lightning over a city, Manhattan, Tokyo, Mount Fuji, a torii by the sea, a Himalayan glacier under the stars, sea cliffs, wet Shinjuku, a tram at night, the Carina Nebula, and Kolkata with the Howrah Bridge, the Victoria Memorial, a yellow taxi, the trams and Durga.
+- **They move a little.** Stars and city lights twinkle where they are in the picture, mist drifts through the valley, and rain, snow, petals or embers fall. When it rains, snows, storms or is foggy outside, the wallpaper shows that instead. Widgets stay dry, and everything rests while a window covers the desktop.
 - **Colours follow the wallpaper.** Buttons, marks and the glass of the widgets, the dock and the notch take theirs from the main colour of the picture. This can be turned off.
-- **Changes by itself**, like the lock screen: every hour, every day, with the daylight, or each time you unlock or start the laptop. Every picture gets its turn before one comes back, you can leave some out, and both modes never show the same one.
+- **Changes by itself**, like the lock screen: every hour, every day, with the daylight, or each time you unlock or start the laptop. Every picture gets its turn before one comes back, you can leave some out, and no two modes show the same one.
 - **Never slows the start.** The next start's picture is chosen and prepared ahead, and the change on unlocking happens while the screen is still locked.
+
+### Matchday
+
+- From twelve hours before Manchester United play, the desktop becomes Old Trafford with red glass, and a scoreboard counts down to kick-off. During the match it shows the score and the minute, and afterwards the result.
+- A goal or a win fills the screen for five seconds, with paper falling in the club's colours.
+- The cross on the board, or choosing another picture, brings the usual desktop back until the next match. It can be turned off.
+
+### Marvel mode
+
+- A third mode, added from Settings, that shows only the photos you add yourself. None are included.
+- You enter and leave it through a ring of sparks that opens in the old picture and grows until the new one fills the screen.
+- Embers rise in front of the photos. Its colours follow each photo, or one of four suits: Iron, Mischief, Vibranium or TVA.
 
 ---
 
@@ -156,7 +170,7 @@ Measured on one laptop (Windows 11, 1920x1080 at 125% scaling):
 | [ESPN](https://www.espn.com/soccer/team/_/id/360) | REST (JSON) | No | Manchester United's matches, scores and place in the table. The service is public but not documented |
 | Windows | Local | No | Installed apps, recent files, battery, memory and the current track |
 | Claude Code | Local files | No | The state, name and folder of each session |
-| [Unsplash](https://unsplash.com/license) | Bundled photos | No | 33 wallpapers, credited in [PHOTO-CREDITS.txt](src/page/PHOTO-CREDITS.txt) |
+| [Unsplash](https://unsplash.com/license) | Bundled photos | No | 37 wallpapers, credited in [PHOTO-CREDITS.txt](src/page/PHOTO-CREDITS.txt) |
 
 ---
 
@@ -211,6 +225,7 @@ Desk/
     DeskPoster.cs    the picture behind the page, and the one prepared for the next start
     FirstPicture.cs  the wallpaper drawn first at sign-in, while the rest loads
     WindowsWallpaper.cs  the option that matches the Windows wallpaper
+    Life/          the moving part of the wallpaper: rain, snow, fog, lights and the rest
     Laptop.cs      laptop readings, current track and recent files
     Pictures.cs    the folder window, and pictures shrunk to the widget's size
     PictureDates.cs  when each picture was taken, for On this day
@@ -231,6 +246,7 @@ Desk/
     Tint.cs        the colour taken from the wallpaper, for the dock and the notch
   tools/patch.mjs  turns BetterTab into Desk's page
   page/            the generated page
+  tests/           automatic checks of the matchday and moving wallpaper rules
 ```
 
 ---
@@ -246,6 +262,8 @@ The dock is a separate window that the program draws itself, so it is there befo
 The notch is drawn the same way, with no page behind it, so it is there before the browser has started. It keeps the last plan the page sent, and asks Windows for the current track a few seconds later. Its size follows a spring, worked out in steps of 1/240 of a second, so it moves the same at any refresh rate. The picture behind the tabs is prepared once for each wallpaper and cover, darkened enough for white words to stay readable on it. Sound levels are read only while a tab that shows them is open. What was copied is kept in memory, is gone when Desk closes, and never includes what a password manager marks as private.
 
 A recording runs as a second copy of the program. The pictures stay on the graphics chip until they are coded, sound that is missing while the laptop is quiet is filled with silence so the two stay together, and the recorder ends by itself if Desk does. Claude's state comes from the files Claude Code writes for each session: Desk reads only what was added since the last look, and keeps the kind of the last line, the session's name and its folder. A Discord call is noticed because Windows notes which apps are using the microphone. None of the three needs an account, a key or a change in the other program.
+
+The moving part of the wallpaper is a clear window above the page that clicks pass through. The page picks what should move, finds the lights in the picture and says where the widgets are, and those places are cut out of the window. Each drop or light has a formula that Windows' compositor works out from one shared clock, which Desk turns only as often as the scene needs. While a window covers the desktop the clock stands still.
 
 Settings and events are stored in `%LOCALAPPDATA%\Desk`.
 
@@ -264,7 +282,7 @@ Another program on the laptop can add to-dos, purchases and dates, tick off a to
 
 ## Validation
 
-There is no automated test suite. Each change was checked in the running program with scripted clicks, typing and wheel scrolling:
+`npm test` checks the matchday and moving wallpaper rules. It covers the countdown, which goals are celebrated, which weather gives which scene, and finding lights in a picture. Everything else was checked in the running program with scripted clicks, typing and wheel scrolling:
 
 - Seven repeating-event rules and nine ways of typing an event against expected results
 - Seventy-eight typed phrases for sums, timers, reminders, spending and ordinary searches, eighteen more for amounts and dates, and seventy-six for class changes, class folders and laptop controls, plus one hundred and fifty checks for questions
@@ -276,6 +294,8 @@ There is no automated test suite. Each change was checked in the running program
 - The notch with real clicks: opening and closing, pausing, skipping and moving within a track, starting and stopping a timer, a reminder, and a full-screen window. Moving between its tabs, changing one app's volume with the wheel, dropping a file on it over a maximized window and dragging it out again, and copying an older text again. Rules for a full shelf, deleted files and private clipboard contents. Five rules for what counts as coming up
 - Scrolling, start time, memory and processor use, as reported in Findings
 - The match reader against real answers for 31 played and 23 coming matches, and made-up cases for a goal, a goal taken back, full time and Desk starting during a match
+- Matchday with a made-up match, before kick-off, during it and after a goal, and the hours in which it is shown
+- The moving wallpapers from photos of the real desktop, with processor and graphics use measured with and without them
 - The card shuffle as a film of its frames, and with animations turned off
 - Each new wallpaper by eye, with the clock and widgets in place
 
@@ -288,6 +308,8 @@ There is no automated test suite. Each change was checked in the running program
 - Attendance counts each class as one, however long it is, and a class left unanswered for a week counts for nothing.
 - Going to sleep from the search bar has not been tried yet.
 - Timings and memory come from one laptop and will differ on others.
+- Matchday has not been through a real match yet. It needs the notch to be on, because that is what follows the matches, and scores can arrive a minute or so late.
+- Rain and snow use more of the graphics chip than the other scenes, so on battery it can be worth turning Moving wallpaper off.
 - It relies on how Windows arranges its desktop window, which an update could change.
 - Night light, aeroplane mode, the hotspot, pairing a new Bluetooth device and Wi-Fi networks that need an account open Windows' own settings.
 - Bluetooth devices without sound, such as keyboards and phones, can't be connected from the list. They connect by themselves.

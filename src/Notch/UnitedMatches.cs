@@ -28,6 +28,7 @@ class UnitedMatches
     static readonly TimeSpan ListLasts = TimeSpan.FromHours(12), Retry = TimeSpan.FromMinutes(10);
     static readonly TimeSpan LiveEvery = TimeSpan.FromSeconds(45), Longest = TimeSpan.FromHours(4);
     static readonly TimeSpan Before = TimeSpan.FromMinutes(15);
+    static readonly TimeSpan Matchday = TimeSpan.FromHours(12); // late matches there are early in the morning here
     static readonly string OffFile = Path.Combine(Program.Data, "united.txt");
 
     public Action Changed = delegate { };
@@ -48,6 +49,20 @@ class UnitedMatches
     public List<UnitedMatch> Last(int most)
     {
         return all.Where(match => match.Over).Reverse().Take(most).Reverse().ToList();
+    }
+
+    // The match the page dresses up for, from half a day before it until some time after.
+    public Dictionary<string, object> ForPage(DateTime now)
+    {
+        var match = all.Find(one => one.Start - now < Matchday && now - one.Start < Longest);
+        if (match == null) return null;
+        var start = match.Start.ToUniversalTime() - new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        return new Dictionary<string, object>
+        {
+            { "id", match.Id }, { "home", match.Home }, { "opponent", match.Opponent }, { "league", match.League },
+            { "venue", match.Venue }, { "start", (long)start.TotalMilliseconds }, { "playing", match.Playing },
+            { "over", match.Over }, { "clock", match.Clock }, { "ours", match.Ours }, { "theirs", match.Theirs },
+        };
     }
 
     public void SwitchTelling()
