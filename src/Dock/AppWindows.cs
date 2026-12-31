@@ -136,6 +136,7 @@ static class AppWindows
     public static void Hide(IntPtr handle) { ShowWindowAsync(handle, 0); }
     public static void ShowQuietly(IntPtr handle) { ShowWindowAsync(handle, 8); } // without bringing it forward
     public static void Close(IntPtr handle) { PostMessage(handle, 0x10, IntPtr.Zero, IntPtr.Zero); }
+    public static IntPtr At(Point screen) { return WindowFromPoint(screen); }
     public static bool IsMaximized(IntPtr handle) { return IsZoomed(handle); }
 
     // What you see of a window, without the invisible edge Windows adds for resizing.
@@ -169,6 +170,7 @@ static class AppWindows
     [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
     [DllImport("user32.dll")] static extern bool AttachThreadInput(uint one, uint other, bool join);
     [DllImport("kernel32.dll")] static extern uint GetCurrentThreadId();
+    [DllImport("user32.dll")] static extern IntPtr WindowFromPoint(Point screen);
     [DllImport("user32.dll")] static extern bool IsZoomed(IntPtr handle);
     [DllImport("user32.dll")] static extern bool PostMessage(IntPtr handle, uint message, IntPtr a, IntPtr b);
     [DllImport("kernel32.dll")] static extern IntPtr OpenProcess(int access, bool inherit, uint process);

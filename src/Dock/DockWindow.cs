@@ -286,11 +286,18 @@ class DockWindow : Form
     // Whether this point of the screen is on a button that opens one of Desk's panels.
     public bool OpensPanel(Point screen)
     {
-        if (!Bounds.Contains(screen)) return false;
+        if (AppWindows.At(screen) != Handle) return false; // Bounds lags behind while the dock slides
         var slot = SlotAt(screen);
         if (slot == null) return false;
-        return slot.Part == DockPart.Start || slot.Part == DockPart.HiddenIcons || slot.Part == DockPart.Status
-            || slot.Part == DockPart.Notices;
+        switch (slot.Part)
+        {
+            case DockPart.Start:
+            case DockPart.HiddenIcons:
+            case DockPart.Status:
+            case DockPart.Clock:
+            case DockPart.Notices: return true;
+            default: return false;
+        }
     }
 
     void Press(DockSlot slot)
