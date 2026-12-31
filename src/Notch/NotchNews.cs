@@ -19,6 +19,7 @@ class NotchNotice
 {
     public string Title, Note;
     public string Glyph = "\uEA8F";
+    public Color Colour; // empty: the wallpaper's
     public Action Clicked;
     public Func<bool> Seen = delegate { return false; }; // no longer news, because you are looking at it
     public DateTime Since = DateTime.Now;

@@ -106,6 +106,7 @@ partial class DeskForm : Form
         Program.Mark("window");
         StartDock();
         StartNotch();
+        StartAlerts();
         foreach (uint ev in new uint[] { 0x0003, 0x0016, 0x0017 }) // foreground, minimize start / end
             hooks.Add(Native.SetWinEventHook(ev, ev, IntPtr.Zero, winEvent, 0, 0, 0));
         try { await StartWeb(); }
@@ -143,6 +144,7 @@ partial class DeskForm : Form
         HideDock();
         HideNotch();
         notchNews.Dispose();
+        if (alerts != null) alerts.Dispose();
         reminders.Dispose();
         inbox.Dispose();
         ReminderCard.CloseAll();
@@ -219,6 +221,8 @@ partial class DeskForm : Form
                 case "inbox?": inbox.Open(); break;
                 case "inboxdone": inbox.Answer(value); break;
                 case "tryreminder": Remind("Lab in 10 min", "2:00 pm to 3:00 pm, Room 204. This is only an example."); break;
+                case "alerts": Send("alerts", AnswerAlerts(value)); break;
+                case "tryalert": TryAlert(); break;
                 case "tint": TakeTint(value as string); break;
                 case "poster": TakePoster((Dictionary<string, object>)value); break;
                 case "ownpicture?": Send("ownpicture", HasOwn(value)); break;

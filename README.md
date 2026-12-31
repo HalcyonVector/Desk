@@ -138,6 +138,14 @@ Measured on one laptop (Windows 11, 1920x1080 at 125% scaling):
 - Shown in the notch, or on a small card in the corner when the notch is off, before each calendar event and class, 5 to 60 minutes ahead, and at 9 am for all-day events and countdown dates.
 - Appears over other windows without taking the keyboard, even when Windows notifications are off. Clicking it opens the calendar.
 
+### Alerts
+
+- Low battery at 20, 10 and 5 percent, with the time left and when Windows will hibernate, and a note once the battery is full.
+- Connected Bluetooth devices from 20 percent, if they report their battery.
+- The internet going away for half a minute, and coming back.
+- A drive with less than 10 GB left, and a Windows update waiting for a restart.
+- They show in the notch, or on a card in the corner, even when Windows notifications are off. The battery at 10 and 5 percent also shows over films and games, with a sound; the rest wait. Each kind has its own switch.
+
 ### Wallpapers
 
 - Forty-one pictures, or your own. Where the clock would cover a peak or a skyline, that part is cut out so the clock sits behind it.
@@ -238,6 +246,7 @@ Desk/
     Recording/     recording the screen and the laptop's sound, in a program of its own
     ProgramFinder.cs  the app behind a sound, with its name
     Reminders.cs, ReminderCard.cs  when a reminder is due, and the card that shows it
+    Alerts/        when the battery, internet, storage or an update is worth telling
     Inbox.cs       to-dos and spending left by another program on the laptop
     Spring.cs      the springy movement the dock and the notch share
     Notch/         the notch: its movement, drawing, what it knows, and a page for each tab
@@ -337,6 +346,7 @@ Another program on the laptop can add to-dos, purchases and dates, tick off a to
 - Spending is kept only on this laptop, is typed in by hand and has no backup.
 - The air advice on the morning card is a short summary of the scale's bands from a weather model, not medical advice.
 - Reminders need Desk to be on, and wait while you are presenting or in a full-screen game.
+- The timing of alerts was tested with made-up readings, not by draining the battery or cutting the connection. A game that takes the whole screen for itself can still cover the card, so only the sound is certain there. A battery that is set to stop charging early never counts as full.
 - A calendar link gives read access to anyone who has it. Desk keeps it on the laptop, but does not encrypt it.
 
 ---

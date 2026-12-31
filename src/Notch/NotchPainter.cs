@@ -134,15 +134,16 @@ class NotchPainter : IDisposable
     {
         if (news.Notices.Count == 0) return;
         var notice = news.Notices[news.Notices.Count - 1];
+        var colour = notice.Colour.IsEmpty ? NotchPen.Mint : notice.Colour;
         if (!full)
         {
-            pen.Write(notice.Glyph, pen.Glyph, NotchPen.Mint, new RectangleF(12, 0, 24, 34), NotchPen.Middle);
+            pen.Write(notice.Glyph, pen.Glyph, colour, new RectangleF(12, 0, 24, 34), NotchPen.Middle);
             pen.Write(notice.Title, pen.Strong, NotchPen.White, 40, 0, 246, 34);
             return;
         }
         var bell = new RectangleF(20, 20, 44, 44);
-        pen.Fill(bell, 14, Color.FromArgb(40, NotchPen.Mint));
-        pen.Write(notice.Glyph, pen.BigGlyph, NotchPen.Mint, bell, NotchPen.Middle);
+        pen.Fill(bell, 14, Color.FromArgb(40, colour));
+        pen.Write(notice.Glyph, pen.BigGlyph, colour, bell, NotchPen.Middle);
         pen.IconButton(Dismiss.Area, "\uE8BB", pen.SmallGlyph, NotchPen.Quiet);
         string note = notice.Note.Replace("\n", ", ");
         bool two = note.Length > 0;

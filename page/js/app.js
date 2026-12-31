@@ -30,6 +30,7 @@ import { bringToLife, stopLife } from './alive.js';
 import { startMatchday, matchLook, skipMatch, refreshMatch } from './matchday.js';
 import { openRing } from './portal.js';
 import { glassFolders } from './glass-folders.js';
+import { alertSettings } from './alerts.js';
 import { gather, deal, warm } from './shuffle.js';
 import { TURNS, turnOf, turnHint, setTurn, turnDue, nextPicture, show as showTurn, planNext, tellPictures, withTick } from './turns.js';
 import { sayLength } from './commands.js';
@@ -1877,6 +1878,7 @@ const SETTINGS = [
       { type: 'buttons', label: 'See what one looks like', buttons: [{ label: 'Show an example', onClick: () => window.desk.send('tryreminder') }] },
     ],
   },
+  alertSettings(() => settingsUI.refresh()),
   glassFolders(() => settingsUI.refresh()),
   laptopSettings(ICON.widgets, () => settingsUI.refresh(), { get: () => state.settings.laptopFirst !== false, set: (v) => { state.settings.laptopFirst = v; save(); deskDock.update(); } }),
   {

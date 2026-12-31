@@ -1,5 +1,5 @@
 // The card in the bottom right corner. Desk draws its own, so reminders still appear when
-// Windows notifications are off. It never takes the keyboard away from what you are doing.
+// Windows notifications are off. Alerts about the laptop use it too. It never takes the keyboard away from what you are doing.
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -11,7 +11,9 @@ class ReminderCard : Form
     static readonly List<ReminderCard> open = new List<ReminderCard>();
     public static int Clear = 48; // room kept at the bottom of the screen for the taskbar or the dock
     static readonly Color Back = Color.FromArgb(16, 25, 28), Mint = Color.FromArgb(142, 224, 203);
-    readonly Timer life = new Timer { Interval = 10 * 60 * 1000 }; // gone by itself after ten minutes
+    static readonly TimeSpan Stays = TimeSpan.FromMinutes(10);
+    readonly DateTime since = DateTime.Now;
+    readonly Timer life = new Timer { Interval = 1000 };
     readonly float scale;
     readonly Font big, small, mark;
 
@@ -21,16 +23,17 @@ class ReminderCard : Form
     // Presenting, or in a full-screen game that nothing can be drawn over: wait.
     public static bool MustWait { get { int s; return SHQueryUserNotificationState(out s) == 0 && (s == 3 || s == 4); } }
 
-    public static void Pop(string title, string note, Action clicked)
+    // over: gives true once it is no longer news, and then the card leaves by itself.
+    public static void Pop(string title, string note, Action clicked, Color colour = default(Color), Func<bool> over = null)
     {
         if (open.Count >= 4) open[0].Close();
-        new ReminderCard(title, note, clicked).Show();
+        new ReminderCard(title, note, clicked, colour.IsEmpty ? Mint : colour, over ?? delegate { return false; }).Show();
         Program.Log("reminder shown");
     }
 
     public static void CloseAll() { foreach (var c in open.ToArray()) c.Close(); }
 
-    ReminderCard(string title, string note, Action clicked)
+    ReminderCard(string title, string note, Action clicked, Color colour, Func<bool> over)
     {
         using (var g = Graphics.FromHwnd(IntPtr.Zero)) scale = g.DpiX / 96f;
         Text = "Desk reminder";
@@ -53,17 +56,17 @@ class ReminderCard : Form
         int h2 = note.Length == 0 ? 0 : Math.Min(TextRenderer.MeasureText(note, small, new Size(text, 0), flags).Height, Px(96));
         Size = new Size(w, Px(18) + h1 + (h2 > 0 ? Px(4) + h2 : 0) + Px(18));
 
-        var bar = new Panel { BackColor = Mint, Bounds = new Rectangle(0, 0, Px(4), Height) };
+        var bar = new Panel { BackColor = colour, Bounds = new Rectangle(0, 0, Px(4), Height) };
         var a = Line(title, big, Color.White, new Rectangle(left, Px(18), text, h1));
         var b = Line(note, small, Color.FromArgb(196, 206, 208), new Rectangle(left, Px(22) + h1, text, h2));
-        var x = new Button { Text = "\u00d7", AccessibleName = "Close reminder", Font = mark, FlatStyle = FlatStyle.Flat, ForeColor = Color.White, BackColor = Back, TabStop = false, Bounds = new Rectangle(w - Px(44), Px(8), Px(36), Px(36)), Cursor = Cursors.Hand };
+        var x = new Button { Text = "\u00d7", AccessibleName = "Close", Font = mark, FlatStyle = FlatStyle.Flat, ForeColor = Color.White, BackColor = Back, TabStop = false, Bounds = new Rectangle(w - Px(44), Px(8), Px(36), Px(36)), Cursor = Cursors.Hand };
         x.FlatAppearance.BorderSize = 0;
         x.FlatAppearance.MouseOverBackColor = Color.FromArgb(38, 50, 54);
         x.FlatAppearance.MouseDownBackColor = Color.FromArgb(52, 66, 70);
         x.Click += delegate { Close(); };
         Controls.AddRange(new Control[] { bar, a, b, x });
         foreach (Control c in new Control[] { this, bar, a, b }) { c.Cursor = Cursors.Hand; c.Click += delegate { Close(); clicked(); }; }
-        life.Tick += delegate { Close(); };
+        life.Tick += delegate { if (DateTime.Now - since > Stays || over()) Close(); };
         life.Start();
         open.Add(this);
         Arrange();
