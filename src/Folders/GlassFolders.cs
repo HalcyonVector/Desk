@@ -30,7 +30,7 @@ static class GlassFolders
     static readonly TimeSpan AfterStart = TimeSpan.FromSeconds(25), Every = TimeSpan.FromMinutes(10);
     static readonly string SavedFile = Path.Combine(Program.Data, "glass-folders.json");
     static readonly SemaphoreSlim turn = new SemaphoreSlim(1);
-    const string Look = "2|"; // change it when the drawing changes, so every icon is drawn again once
+    const string Look = "3|"; // change it when the drawing changes, so every icon is drawn again once
     static Timer timer;
     static GlassFolderList list;
 
@@ -144,7 +144,7 @@ static class GlassFolders
         {
             if (List.LeftOut.Contains(path, StringComparer.OrdinalIgnoreCase) || List.Folders.Any(folder => Same(folder.Path, path))) continue;
             FolderChange change = null;
-            bool own = GlassPlaces.SymbolOf(path) != null;
+            bool own = GlassPlaces.MarkOf(path) != null;
             if (own && !FolderChange.HasWindowsIcon(path)) continue; // you gave it another icon, or what it was isn't known
             if (FolderChange.IsByDesk(path)) change = Inherited(path);
             else if (!own && FolderChange.HasOwnIcon(path)) continue; // it already has a look of its own
@@ -196,10 +196,15 @@ static class GlassFolders
                 folder.Problem = "This folder isn't there now.";
                 return;
             }
-            var newest = FolderPeek.NewestIn(folder.Path);
+            // A project keeps its cover, so new files in it change nothing.
+            string cover = ProjectCover.Of(folder.Path);
+            var newest = cover != null ? new FileSystemInfo[] { new FileInfo(cover) } : FolderPeek.NewestIn(folder.Path);
             string now = Look + string.Join("|", newest.Select(item => item.Name + "?" + FolderPeek.CameAt(item).Ticks));
             if (folder.Change != null && folder.Newest == now && folder.Change.IsInPlace(folder.Path)) return;
-            string icon = GlassFolderIcon.Draw(newest.Select(item => FolderPeek.Picture(item.FullName)).ToArray(), GlassPlaces.SymbolOf(folder.Path));
+            var pictures = newest.Select(item => FolderPeek.Picture(item.FullName)).ToArray();
+            string icon = cover != null
+                ? GlassFolderIcon.Draw(folder.Path, pictures[0], new byte[0][])
+                : GlassFolderIcon.Draw(folder.Path, null, pictures);
             // Saved before the folder is touched, so it can be put back whatever happens next.
             if (folder.Change == null) folder.Change = FolderChange.Remember(folder.Path);
             Save();
