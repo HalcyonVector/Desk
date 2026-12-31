@@ -30,7 +30,7 @@ static class GlassFolders
     static readonly TimeSpan AfterStart = TimeSpan.FromSeconds(25), Every = TimeSpan.FromMinutes(10);
     static readonly string SavedFile = Path.Combine(Program.Data, "glass-folders.json");
     static readonly SemaphoreSlim turn = new SemaphoreSlim(1);
-    const string Look = "3|"; // change it when the drawing changes, so every icon is drawn again once
+    const string Look = "4|"; // change it when the drawing changes, so every icon is drawn again once
     static Timer timer;
     static GlassFolderList list;
 
@@ -208,6 +208,8 @@ static class GlassFolders
             // Saved before the folder is touched, so it can be put back whatever happens next.
             if (folder.Change == null) folder.Change = FolderChange.Remember(folder.Path);
             Save();
+            var own = GlassPlaces.MarkOf(folder.Path);
+            if (own != null) SidebarIcon.Wear(own.Classes, icon); // first, as the next line tells File Explorer to look again
             folder.Change.Wear(folder.Path, icon);
             folder.Newest = now;
             folder.Problem = null;
@@ -233,6 +235,8 @@ static class GlassFolders
                 if (driveIsThere) folder.Change = null; // deleted or moved
                 return driveIsThere;
             }
+            var own = GlassPlaces.MarkOf(folder.Path);
+            if (own != null) SidebarIcon.TakeOff(own.Classes);
             folder.Change.Undo(folder.Path);
             folder.Change = null;
             folder.Problem = null;

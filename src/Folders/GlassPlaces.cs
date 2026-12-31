@@ -9,6 +9,7 @@ class FolderMark
 {
     public string Symbol; // a Segoe Fluent Icons letter
     public Color Colour;
+    public string[] Classes; // the ids Windows knows it by, in its own list of folders and under This PC
 }
 
 static class GlassPlaces
@@ -31,6 +32,7 @@ static class GlassPlaces
     }
 
     // The folders Windows makes for you, each with the symbol and roughly the colour it has in Windows.
+    delegate void AddMark(string path, string symbol, Color colour, params string[] classes);
     static Dictionary<string, FolderMark> own;
     static Dictionary<string, FolderMark> Own
     {
@@ -38,16 +40,22 @@ static class GlassPlaces
         {
             if (own != null) return own;
             var found = new Dictionary<string, FolderMark>(StringComparer.OrdinalIgnoreCase);
-            Action<string, string, Color> add = (path, symbol, colour) =>
+            AddMark add = (path, symbol, colour, classes) =>
             {
-                if (!string.IsNullOrEmpty(path)) found[path.TrimEnd('\\')] = new FolderMark { Symbol = symbol, Colour = colour };
+                if (!string.IsNullOrEmpty(path)) found[path.TrimEnd('\\')] = new FolderMark { Symbol = symbol, Colour = colour, Classes = classes };
             };
-            add(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "\uE7F4", Color.FromArgb(34, 166, 200));
-            add(NotchShelf.DownloadsFolder(), "\uE896", Color.FromArgb(26, 168, 124));
-            add(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "\uE8A5", Color.FromArgb(104, 132, 168));
-            add(Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), "\uE91B", Color.FromArgb(40, 124, 224));
-            add(Environment.GetFolderPath(Environment.SpecialFolder.MyMusic), "\uE8D6", Color.FromArgb(232, 104, 84));
-            add(Environment.GetFolderPath(Environment.SpecialFolder.MyVideos), "\uE714", Color.FromArgb(142, 84, 212));
+            add(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "\uE7F4", Color.FromArgb(34, 166, 200),
+                "{B4BFCC3A-DB2C-424C-B029-7FE99A87C641}");
+            add(NotchShelf.DownloadsFolder(), "\uE896", Color.FromArgb(26, 168, 124),
+                "{374DE290-123F-4565-9164-39C4925E467B}", "{088E3905-0323-4B02-9826-5D99428E115F}");
+            add(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "\uE8A5", Color.FromArgb(104, 132, 168),
+                "{A8CDFF1C-4878-43BE-B5FD-F8091C1C60D0}", "{D3162B92-9365-467A-956B-92703ACA08AF}");
+            add(Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), "\uE91B", Color.FromArgb(40, 124, 224),
+                "{3ADD1653-EB32-4CB0-BBD7-DFA0ABB5ACCA}", "{24AD3AD4-A569-4530-98E1-AB02F9417AA8}");
+            add(Environment.GetFolderPath(Environment.SpecialFolder.MyMusic), "\uE8D6", Color.FromArgb(232, 104, 84),
+                "{1CF1260C-4DD0-4EBB-811F-33C572699FDE}", "{3DFDF296-DBEC-4FB4-81D1-6A3438BCF4DE}");
+            add(Environment.GetFolderPath(Environment.SpecialFolder.MyVideos), "\uE714", Color.FromArgb(142, 84, 212),
+                "{A0953C92-50DC-43BF-BE83-3742FED03C9C}", "{F86FA3AB-70D2-4FC7-9C99-FCBF05467F3A}");
             return own = found;
         }
     }
