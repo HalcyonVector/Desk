@@ -8,7 +8,7 @@ Built with C# (Windows Forms, WebView2) and vanilla JavaScript, adapted from [Be
 
 ![Work mode: a large clock behind a mountain peak, with a month calendar and today's events, habits, an exam countdown and a class timetable around it, and the app dock below](docs/screenshots/work.jpg)
 
-![The Iron Castle theme: green lightning behind a dark castle and the clock, with a record player, two paper notes, a to-do list and today's events, all in the colours of the scene](docs/screenshots/themes.jpg)
+![The Fuji wallpaper: the clock behind the snowy peak at sunrise, with a record player, two paper notes, a to-do list, the calendar and the weather in shades taken from the photo](docs/screenshots/themes.jpg)
 
 <sub>Events, classes, notes, music and habits in the screenshots are sample data.</sub>
 
@@ -137,9 +137,9 @@ Measured on one laptop (Windows 11, 1920x1080 at 125% scaling):
 
 ### Wallpapers
 
-- Eleven scenes drawn for Desk, twelve pictures, or your own. In most, the skyline is cut out so the clock sits behind it.
-- The scenes: a castle in a storm, a glowing reactor, a web over the rooftops, a rainbow bridge, a match night, the green and gold of Newton Heath, a night drive, a mountain pass, a summer train, a torii in a lake and the Howrah Bridge at sunset.
-- **Colours follow the wallpaper.** Buttons, marks and the glass of the widgets, the dock and the notch take theirs from the scene, or from the main colour of a photo. This can be turned off.
+- Twenty-six pictures, or your own. Where the clock would cover a peak or a skyline, that part is cut out so the clock sits behind it.
+- Among them: Old Trafford at sunset, a floodlit ground, two cars at night, a castle under storm clouds, lightning over a city, Manhattan, Tokyo, Mount Fuji, a torii by the sea, the Howrah Bridge and the Carina Nebula.
+- **Colours follow the wallpaper.** Buttons, marks and the glass of the widgets, the dock and the notch take theirs from the main colour of the picture. This can be turned off.
 - Can follow the time of day, and avoids showing the same picture in both modes.
 
 ---
@@ -155,8 +155,7 @@ Measured on one laptop (Windows 11, 1920x1080 at 125% scaling):
 | [ESPN](https://www.espn.com/soccer/team/_/id/360) | REST (JSON) | No | Manchester United's matches, scores and place in the table. The service is public but not documented |
 | Windows | Local | No | Installed apps, recent files, battery, memory and the current track |
 | Claude Code | Local files | No | The state, name and folder of each session |
-| [Unsplash](https://unsplash.com/license) | Bundled photos | No | Eight wallpapers, credited in [PHOTO-CREDITS.txt](src/page/PHOTO-CREDITS.txt) |
-| [draw-wallpapers.mjs](tools/draw-wallpapers.mjs) | Drawn by code | No | Eleven wallpapers, each from its own file in `tools/scenes` |
+| [Unsplash](https://unsplash.com/license) | Bundled photos | No | 22 wallpapers, credited in [PHOTO-CREDITS.txt](src/page/PHOTO-CREDITS.txt) |
 
 ---
 
@@ -194,12 +193,6 @@ git -C ..\better-tab checkout 1d361968599aec90b6241ccbe61409eccb7eb6bc
 node tools/patch.mjs ..\better-tab page src/page
 ```
 
-To draw a scene again after changing its file in `tools/scenes`, with Microsoft Edge installed:
-
-```powershell
-node tools/draw-wallpapers.mjs castle
-```
-
 ---
 
 ## Project Structure
@@ -235,7 +228,6 @@ Desk/
     page/          Desk's own widgets, calendar, styles and photos
     Tint.cs        the colour taken from the wallpaper, for the dock and the notch
   tools/patch.mjs  turns BetterTab into Desk's page
-  tools/draw-wallpapers.mjs, tools/scenes/  the wallpapers drawn for Desk
   page/            the generated page
 ```
 
@@ -283,7 +275,7 @@ There is no automated test suite. Each change was checked in the running program
 - Scrolling, start time, memory and processor use, as reported in Findings
 - The match reader against real answers for 31 played and 23 coming matches, and made-up cases for a goal, a goal taken back, full time and Desk starting during a match
 - The card shuffle as a film of its frames, and with animations turned off
-- Each new wallpaper by eye, with the clock in place, and the contrast of its colours by calculation
+- Each new wallpaper by eye, with the clock and widgets in place
 
 ---
 

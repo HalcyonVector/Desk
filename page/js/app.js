@@ -25,7 +25,7 @@ import { fmtTime } from './timefmt.js';
 import { startMorning } from './morning.js';
 import { startReminders, DEFAULTS as REMIND } from './reminders.js';
 import { startInbox } from './inbox.js';
-import { drawnWallpapers, coloursFor, wear } from './theme.js';
+import { coloursFor, wear } from './theme.js';
 import { gather, deal, warm } from './shuffle.js';
 import { sayLength } from './commands.js';
 import { startDock } from './dock.js';
@@ -1971,7 +1971,20 @@ const BUILTINS = {
   skyline: { name: 'Skyline', by: 'Hide Obara', bg: 'assets/wallpaper-skyline.jpg', fg: 'assets/wallpaper-skyline-fg.webp', thumb: 'assets/wallpaper-skyline-thumb.jpg', clockTop: 9, clockFade: 15 },
   aurora: { name: 'Northern Lights', by: 'Nelly Volkovich', bg: 'assets/wallpaper-aurora.jpg', fg: 'assets/wallpaper-aurora-fg.webp', thumb: 'assets/wallpaper-aurora-thumb.jpg', clockTop: 9, clockFade: 0 },
   milkyway: { name: 'Milky Way', by: 'Greg Rakozy', bg: 'assets/wallpaper-milkyway.jpg', fg: 'assets/wallpaper-milkyway-fg.webp', thumb: 'assets/wallpaper-milkyway-thumb.jpg', clockTop: 16, clockFade: 0 },
-  ...drawnWallpapers(),
+  trafford: { name: 'Old Trafford', by: 'Mark mc neill', bg: 'assets/wallpaper-trafford.jpg', thumb: 'assets/wallpaper-trafford-thumb.jpg', clockTop: 7, clockFade: 0 },
+  floodlights: { name: 'Floodlights', by: 'Bart Ros', bg: 'assets/wallpaper-floodlights.jpg', thumb: 'assets/wallpaper-floodlights-thumb.jpg', clockTop: 9, clockFade: 0 },
+  fog: { name: 'Fog lights', by: 'Samuele Errico Piccarini', bg: 'assets/wallpaper-fog.jpg', thumb: 'assets/wallpaper-fog-thumb.jpg', clockTop: 12, clockFade: 0 },
+  taillights: { name: 'Tail lights', by: 'Gabriel Gurrola', bg: 'assets/wallpaper-taillights.jpg', thumb: 'assets/wallpaper-taillights-thumb.jpg', clockTop: 8, clockFade: 0 },
+  castle: { name: 'Storm castle', by: 'Rob Jackson', bg: 'assets/wallpaper-castle.jpg', fg: 'assets/wallpaper-castle-fg.webp', thumb: 'assets/wallpaper-castle-thumb.jpg', clockTop: 8, clockFade: 0 },
+  loch: { name: 'Castle on the loch', by: 'LoboStudio Hamburg', bg: 'assets/wallpaper-loch.jpg', thumb: 'assets/wallpaper-loch-thumb.jpg', clockTop: 8, clockFade: 0 },
+  storm: { name: 'Lightning', by: 'Krzysztof Kotkowicz', bg: 'assets/wallpaper-storm.jpg', thumb: 'assets/wallpaper-storm-thumb.jpg', clockTop: 12, clockFade: 0 },
+  manhattan: { name: 'Manhattan', by: 'Zac Ong', bg: 'assets/wallpaper-manhattan.jpg', thumb: 'assets/wallpaper-manhattan-thumb.jpg', clockTop: 14, clockFade: 0 },
+  tokyo: { name: 'Tokyo neon', by: 'Frank Okay', bg: 'assets/wallpaper-tokyo.jpg', thumb: 'assets/wallpaper-tokyo-thumb.jpg', clockTop: 9, clockFade: 0 },
+  fuji: { name: 'Fuji', by: 'Aditya Anjagi', bg: 'assets/wallpaper-fuji.jpg', fg: 'assets/wallpaper-fuji-fg.webp', thumb: 'assets/wallpaper-fuji-thumb.jpg', clockTop: 7, clockFade: 0 },
+  pagoda: { name: 'Pagoda', by: 'Max Bender', bg: 'assets/wallpaper-pagoda.jpg', thumb: 'assets/wallpaper-pagoda-thumb.jpg', clockTop: 12, clockFade: 0 },
+  torii: { name: 'Torii at sunset', by: 'Kouji Tsuru', bg: 'assets/wallpaper-torii.jpg', thumb: 'assets/wallpaper-torii-thumb.jpg', clockTop: 8, clockFade: 0 },
+  howrah: { name: 'Howrah Bridge', by: 'Paras Verma', bg: 'assets/wallpaper-howrah.jpg', thumb: 'assets/wallpaper-howrah-thumb.jpg', clockTop: 14, clockFade: 0 },
+  nebula: { name: 'Carina Nebula', by: 'NASA Hubble Space Telescope', bg: 'assets/wallpaper-nebula.jpg', thumb: 'assets/wallpaper-nebula-thumb.jpg', clockTop: 12, clockFade: 0 },
 };
 const DEFAULT_CLOCK_TOP = 14; // vh
 let currentWallRec = null;    // the saved record of the wallpaper on screen (null = built-in)
@@ -2049,7 +2062,7 @@ function readWallBrightness() {
 // other, and lifted to a readable brightness.
 let wallPalette = [];
 function followWallpaper() {
-  wear(state.settings.ownColours ? null : coloursFor(shownWall, wallPalette));
+  wear(state.settings.ownColours ? null : coloursFor(wallPalette));
 }
 function readWallPalette() {
   wallPalette = pictureColors(wallBg);
@@ -2274,7 +2287,7 @@ async function renderWallGrid() {
   thumbUrls.forEach(URL.revokeObjectURL); thumbUrls = [];
   let mine = [];
   try { mine = await listWallpapers(); } catch { /* storage unavailable */ }
-  const items = [...['dusk', 'glen', 'mist', 'builtin', ...Object.keys(BUILTINS).filter((k) => BUILTINS[k].by || BUILTINS[k].drawn)].map((id) => ({ id, by: BUILTINS[id].by, drawn: BUILTINS[id].drawn, name: BUILTINS[id].name, thumb: BUILTINS[id].thumb })),
+  const items = [...['dusk', 'glen', 'mist', 'builtin', ...Object.keys(BUILTINS).filter((k) => BUILTINS[k].by)].map((id) => ({ id, by: BUILTINS[id].by, name: BUILTINS[id].name, thumb: BUILTINS[id].thumb })),
     ...mine.map((w) => { const u = URL.createObjectURL(w.thumb); thumbUrls.push(u); return { id: w.id, name: w.name, thumb: u, mine: true, clockFade: w.clockFade }; })];
   grid.innerHTML = '';
   for (const it of items) {
@@ -2283,7 +2296,7 @@ async function renderWallGrid() {
     b.className = 'wall-item';
     b.setAttribute('role', 'radio');
     b.setAttribute('aria-checked', String((profile().wallpaper || 'builtin') === it.id));
-    b.title = it.by ? `${it.name}, photo by ${it.by} on Unsplash` : it.drawn ? `${it.name}, drawn for Desk` : it.name;
+    b.title = it.by ? `${it.name}, photo by ${it.by} on Unsplash` : it.name;
     const im = document.createElement('img'); im.src = it.thumb; im.alt = '';
     const nm = document.createElement('span'); nm.className = 'wi-name'; nm.textContent = it.name;
     b.append(im, nm);

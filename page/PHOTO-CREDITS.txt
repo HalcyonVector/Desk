@@ -1,6 +1,3 @@
-The other wallpapers offered under their own names (Iron Castle to Howrah Evening) are original scenes drawn for Desk
-by tools/draw-wallpapers.mjs. They use no official art, crests or logos.
-
 Photos from Unsplash (https://unsplash.com/license)
 
 Alpenglow: Samuel Zeller, https://unsplash.com/photos/9RqA6tnT0gA
@@ -11,3 +8,17 @@ Ember: Nitish Meena, https://unsplash.com/photos/RbbdzZBKRDY
 Skyline: Hide Obara, https://unsplash.com/photos/2p1HOcpi14U
 Northern Lights: Nelly Volkovich, https://unsplash.com/photos/ZSMgNjYrHRM
 Milky Way: Greg Rakozy, https://unsplash.com/photos/0LU4vO5iFpM
+Old Trafford: Mark mc neill, https://unsplash.com/photos/qahbn44Lczo
+Floodlights: Bart Ros, https://unsplash.com/photos/Q0EpA2CsOZI
+Fog lights: Samuele Errico Piccarini, https://unsplash.com/photos/xipq_ItleeY
+Tail lights: Gabriel Gurrola, https://unsplash.com/photos/u6BPMXgURuI (number plate blurred)
+Storm castle: Rob Jackson, https://unsplash.com/photos/_6HuhLHZ1v8
+Castle on the loch: LoboStudio Hamburg, https://unsplash.com/photos/E-3GL4-7P5k
+Lightning: Krzysztof Kotkowicz, https://unsplash.com/photos/ovVv2Hqli9I
+Manhattan: Zac Ong, https://unsplash.com/photos/JHN1-mpgXjo
+Tokyo neon: Frank Okay, https://unsplash.com/photos/YHv853wYrac
+Fuji: Aditya Anjagi, https://unsplash.com/photos/KZSDCocsOEE
+Pagoda: Max Bender, https://unsplash.com/photos/FuxYvi-hcWQ
+Torii at sunset: Kouji Tsuru, https://unsplash.com/photos/lYAO6o-FsPY
+Howrah Bridge: Paras Verma, https://unsplash.com/photos/KucspYX1Ft0
+Carina Nebula: NASA Hubble Space Telescope, https://unsplash.com/photos/YtYqU7fElHo

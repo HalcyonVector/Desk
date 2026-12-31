@@ -523,6 +523,20 @@ edit('js/app.js', [
   skyline: { name: 'Skyline', by: 'Hide Obara', bg: 'assets/wallpaper-skyline.jpg', fg: 'assets/wallpaper-skyline-fg.webp', thumb: 'assets/wallpaper-skyline-thumb.jpg', clockTop: 9, clockFade: 15 },
   aurora: { name: 'Northern Lights', by: 'Nelly Volkovich', bg: 'assets/wallpaper-aurora.jpg', fg: 'assets/wallpaper-aurora-fg.webp', thumb: 'assets/wallpaper-aurora-thumb.jpg', clockTop: 9, clockFade: 0 },
   milkyway: { name: 'Milky Way', by: 'Greg Rakozy', bg: 'assets/wallpaper-milkyway.jpg', fg: 'assets/wallpaper-milkyway-fg.webp', thumb: 'assets/wallpaper-milkyway-thumb.jpg', clockTop: 16, clockFade: 0 },
+  trafford: { name: 'Old Trafford', by: 'Mark mc neill', bg: 'assets/wallpaper-trafford.jpg', thumb: 'assets/wallpaper-trafford-thumb.jpg', clockTop: 7, clockFade: 0 },
+  floodlights: { name: 'Floodlights', by: 'Bart Ros', bg: 'assets/wallpaper-floodlights.jpg', thumb: 'assets/wallpaper-floodlights-thumb.jpg', clockTop: 9, clockFade: 0 },
+  fog: { name: 'Fog lights', by: 'Samuele Errico Piccarini', bg: 'assets/wallpaper-fog.jpg', thumb: 'assets/wallpaper-fog-thumb.jpg', clockTop: 12, clockFade: 0 },
+  taillights: { name: 'Tail lights', by: 'Gabriel Gurrola', bg: 'assets/wallpaper-taillights.jpg', thumb: 'assets/wallpaper-taillights-thumb.jpg', clockTop: 8, clockFade: 0 },
+  castle: { name: 'Storm castle', by: 'Rob Jackson', bg: 'assets/wallpaper-castle.jpg', fg: 'assets/wallpaper-castle-fg.webp', thumb: 'assets/wallpaper-castle-thumb.jpg', clockTop: 8, clockFade: 0 },
+  loch: { name: 'Castle on the loch', by: 'LoboStudio Hamburg', bg: 'assets/wallpaper-loch.jpg', thumb: 'assets/wallpaper-loch-thumb.jpg', clockTop: 8, clockFade: 0 },
+  storm: { name: 'Lightning', by: 'Krzysztof Kotkowicz', bg: 'assets/wallpaper-storm.jpg', thumb: 'assets/wallpaper-storm-thumb.jpg', clockTop: 12, clockFade: 0 },
+  manhattan: { name: 'Manhattan', by: 'Zac Ong', bg: 'assets/wallpaper-manhattan.jpg', thumb: 'assets/wallpaper-manhattan-thumb.jpg', clockTop: 14, clockFade: 0 },
+  tokyo: { name: 'Tokyo neon', by: 'Frank Okay', bg: 'assets/wallpaper-tokyo.jpg', thumb: 'assets/wallpaper-tokyo-thumb.jpg', clockTop: 9, clockFade: 0 },
+  fuji: { name: 'Fuji', by: 'Aditya Anjagi', bg: 'assets/wallpaper-fuji.jpg', fg: 'assets/wallpaper-fuji-fg.webp', thumb: 'assets/wallpaper-fuji-thumb.jpg', clockTop: 7, clockFade: 0 },
+  pagoda: { name: 'Pagoda', by: 'Max Bender', bg: 'assets/wallpaper-pagoda.jpg', thumb: 'assets/wallpaper-pagoda-thumb.jpg', clockTop: 12, clockFade: 0 },
+  torii: { name: 'Torii at sunset', by: 'Kouji Tsuru', bg: 'assets/wallpaper-torii.jpg', thumb: 'assets/wallpaper-torii-thumb.jpg', clockTop: 8, clockFade: 0 },
+  howrah: { name: 'Howrah Bridge', by: 'Paras Verma', bg: 'assets/wallpaper-howrah.jpg', thumb: 'assets/wallpaper-howrah-thumb.jpg', clockTop: 14, clockFade: 0 },
+  nebula: { name: 'Carina Nebula', by: 'NASA Hubble Space Telescope', bg: 'assets/wallpaper-nebula.jpg', thumb: 'assets/wallpaper-nebula-thumb.jpg', clockTop: 12, clockFade: 0 },
 };`,
   ],
   [
@@ -988,25 +1002,16 @@ edit('js/icons.js', [
   ],
 ]);
 
-// Desk's own wallpapers, and colours that follow the wallpaper: see src/page/js/theme.js.
+// Colours that follow the wallpaper: see src/page/js/theme.js.
 edit('js/app.js', [
   [
     "import { startInbox } from './inbox.js';",
-    "import { startInbox } from './inbox.js';\nimport { drawnWallpapers, coloursFor, wear } from './theme.js';\nimport { gather, deal, warm } from './shuffle.js';",
-  ],
-  ['clockTop: 16, clockFade: 0 },\n};', 'clockTop: 16, clockFade: 0 },\n  ...drawnWallpapers(),\n};'],
-  [
-    '...Object.keys(BUILTINS).filter((k) => BUILTINS[k].by)].map((id) => ({ id, by: BUILTINS[id].by,',
-    '...Object.keys(BUILTINS).filter((k) => BUILTINS[k].by || BUILTINS[k].drawn)].map((id) => ({ id, by: BUILTINS[id].by, drawn: BUILTINS[id].drawn,',
-  ],
-  [
-    'photo by ${it.by} on Unsplash` : it.name;',
-    'photo by ${it.by} on Unsplash` : it.drawn ? `${it.name}, drawn for Desk` : it.name;',
+    "import { startInbox } from './inbox.js';\nimport { coloursFor, wear } from './theme.js';\nimport { gather, deal, warm } from './shuffle.js';",
   ],
   [
     'function readWallPalette() {\n  wallPalette = pictureColors(wallBg);\n',
     `function followWallpaper() {
-  wear(state.settings.ownColours ? null : coloursFor(shownWall, wallPalette));
+  wear(state.settings.ownColours ? null : coloursFor(wallPalette));
 }
 function readWallPalette() {
   wallPalette = pictureColors(wallBg);
