@@ -32,7 +32,7 @@ class PanelWindow : Form
 
     public Func<string, Size, Rectangle> PlaceFor; // where a panel of this size goes
     public Func<Dictionary<string, object>> Setup; // what every panel is told when it opens
-    public Func<Rectangle> DockArea; // its buttons close the panel by themselves
+    public Func<Point, bool> OnPanelButton; // the dock's own buttons for panels open and close them by themselves
     public Action OpenChanged = delegate { };
     public float DisplayScale = 1;
 
@@ -169,12 +169,11 @@ class PanelWindow : Form
         else if (IsArriving && AppWindows.InFront() != Handle) AppWindows.ComeForward(Handle);
     }
 
-    // Usually the panel closes because it loses the keyboard. This is for when Windows didn't let it have the keyboard.
+    // The panel also closes when it loses the keyboard, but the dock, its previews and the notch never take that.
     bool ClickedElsewhere()
     {
-        if (AppWindows.InFront() == Handle) return false; // asked first: a click can only be asked about once
         bool clicked = Pressed(1) | Pressed(2); // both are asked, so neither is remembered
-        return clicked && !Bounds.Contains(Cursor.Position) && !DockArea().Contains(Cursor.Position);
+        return clicked && !Bounds.Contains(Cursor.Position) && !OnPanelButton(Cursor.Position);
     }
 
     // Whether a mouse button has gone down since this was last asked.

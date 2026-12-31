@@ -175,6 +175,32 @@ function list(title, rows, empty, most = 4) {
 }
 
 // get: { on, seen, setSeen, unit, place, scale, hasTodo, todos, classes, feedUrl }
+// What lies behind the card: the wallpaper, blurred once into a small picture and stretched over the screen.
+// A live blur looked the same, but took about 110 ms every time anything on the page was redrawn.
+function softWallpaper() {
+  const veil = el('canvas', 'mc-veil');
+  const wallpaper = document.getElementById('wallBg');
+  veil.width = 160;
+  veil.height = 90;
+  const paint = () => {
+    if (!wallpaper.naturalWidth) return;
+    const scale = Math.max(veil.width / wallpaper.naturalWidth, veil.height / wallpaper.naturalHeight);
+    const width = wallpaper.naturalWidth * scale;
+    const height = wallpaper.naturalHeight * scale;
+    const brush = veil.getContext('2d');
+    brush.filter = 'blur(3px) brightness(0.55)';
+    // A little larger than the canvas, so the blur has no pale edge.
+    brush.drawImage(wallpaper, (veil.width - width) / 2 - 8, (veil.height - height) / 2 - 8, width + 16, height + 16);
+  };
+  paint();
+  // The wallpaper can change while the card is up.
+  wallpaper.addEventListener('load', function repaint() {
+    if (veil.isConnected) paint();
+    else wallpaper.removeEventListener('load', repaint);
+  });
+  return veil;
+}
+
 export function startMorning(get) {
   let card = null,
     veil = null,
@@ -210,7 +236,7 @@ export function startMorning(get) {
     card.tabIndex = -1;
     card.addEventListener('click', close);
     // Everything else goes out of focus until the card is closed, so it is the only thing to read.
-    veil = el('div', 'mc-veil');
+    veil = softWallpaper();
     veil.addEventListener('click', close);
     document.body.append(veil, card);
     const draw = () => {

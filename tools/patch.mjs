@@ -724,7 +724,8 @@ edit('js/search.js', [
     if (document.hidden) return;
     const t = desk.timer.get(), left = t ? t.end - Date.now() : 0;
     if (t && left <= 0) desk.timer.set(null, true);
-    if (!root.classList.contains('open')) input.placeholder = left > 0 ? \`Timer \${clockLeft(left)}\` : 'Search';
+    const hint = left > 0 ? \`Timer \${clockLeft(left)}\` : 'Search';
+    if (!root.classList.contains('open')) { if (input.placeholder !== hint) input.placeholder = hint; } // writing it again redraws the screen
     else if (cmd?.live) { if (left > 0) line.querySelector('b').textContent = \`\${clockLeft(left)} left\`; else clearLine(); }
   }
   setInterval(tickTimer, 1000);

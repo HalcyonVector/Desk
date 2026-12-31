@@ -283,6 +283,16 @@ class DockWindow : Form
         else if (e.Button == MouseButtons.Left && slot != null) Press(slot);
     }
 
+    // Whether this point of the screen is on a button that opens one of Desk's panels.
+    public bool OpensPanel(Point screen)
+    {
+        if (!Bounds.Contains(screen)) return false;
+        var slot = SlotAt(screen);
+        if (slot == null) return false;
+        return slot.Part == DockPart.Start || slot.Part == DockPart.HiddenIcons || slot.Part == DockPart.Status
+            || slot.Part == DockPart.Notices;
+    }
+
     void Press(DockSlot slot)
     {
         if (slot.App == null || slot.App.Windows.Count < 2) previews.Close();
