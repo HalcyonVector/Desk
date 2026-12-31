@@ -137,8 +137,8 @@ Measured on one laptop (Windows 11, 1920x1080 at 125% scaling):
 
 ### Wallpapers
 
-- Twenty-six pictures, or your own. Where the clock would cover a peak or a skyline, that part is cut out so the clock sits behind it.
-- Among them: Old Trafford at sunset, a floodlit ground, two cars at night, a castle under storm clouds, lightning over a city, Manhattan, Tokyo, Mount Fuji, a torii by the sea, the Howrah Bridge and the Carina Nebula.
+- Thirty-seven pictures, or your own. Where the clock would cover a peak or a skyline, that part is cut out so the clock sits behind it.
+- Among them: Old Trafford at sunset, a floodlit ground, two cars at night, a castle under storm clouds, lightning over a city, Manhattan, Tokyo, Mount Fuji, a torii by the sea, the Carina Nebula, and Kolkata with the Howrah Bridge, the Victoria Memorial, a yellow taxi, the trams and Durga.
 - **Colours follow the wallpaper.** Buttons, marks and the glass of the widgets, the dock and the notch take theirs from the main colour of the picture. This can be turned off.
 - Can follow the time of day, and avoids showing the same picture in both modes.
 
@@ -155,7 +155,7 @@ Measured on one laptop (Windows 11, 1920x1080 at 125% scaling):
 | [ESPN](https://www.espn.com/soccer/team/_/id/360) | REST (JSON) | No | Manchester United's matches, scores and place in the table. The service is public but not documented |
 | Windows | Local | No | Installed apps, recent files, battery, memory and the current track |
 | Claude Code | Local files | No | The state, name and folder of each session |
-| [Unsplash](https://unsplash.com/license) | Bundled photos | No | 22 wallpapers, credited in [PHOTO-CREDITS.txt](src/page/PHOTO-CREDITS.txt) |
+| [Unsplash](https://unsplash.com/license) | Bundled photos | No | 33 wallpapers, credited in [PHOTO-CREDITS.txt](src/page/PHOTO-CREDITS.txt) |
 
 ---
 
