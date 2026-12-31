@@ -1,34 +1,5 @@
-// Marvel mode: a mode like the others that takes only your own photos, can wear a suit's colours, and is entered
-// through a ring of sparks.
-export const MARVEL = 'marvel';
-
-// accent: buttons, marks and lines. second: small details. shade: the glass, as red, green and blue.
-const SUITS = {
-  iron: { label: 'Iron', accent: '#ffcf7d', second: '#ff8b78', shade: [38, 8, 9] },
-  loki: { label: 'Mischief', accent: '#a5e6b0', second: '#f0cf7a', shade: [7, 24, 15] },
-  panther: { label: 'Vibranium', accent: '#d0b8ff', second: '#9fd8ff', shade: [15, 10, 28] },
-  doom: { label: 'Doom', accent: '#f2d48a', second: '#e8e6df', shade: [22, 21, 20] },
-  tva: { label: 'TVA', accent: '#ffb877', second: '#ffe0b0', shade: [32, 17, 7] },
-};
-export const SUIT_CHOICES = [
-  { value: 'picture', label: 'Picture' }, // like every other mode: the colours of the photo
-  ...Object.entries(SUITS).map(([value, { label }]) => ({ value, label })),
-];
-
-export const suitOf = (mode) => mode.suit || 'picture';
-export const isMarvel = (mode) => mode.id === MARVEL;
-export const suitColours = (mode) => (isMarvel(mode) ? SUITS[suitOf(mode)] || null : null);
-
-export const marvelMode = (pictures) => ({
-  id: MARVEL,
-  name: 'Marvel',
-  apps: [],
-  widgets: [],
-  wallpaper: pictures[0] || 'builtin',
-  wallTurn: 'unlock',
-});
-
-/* ---------- the ring of sparks ---------- */
+// The portal: a ring of sparks opens in the old picture and grows until the new one fills the screen.
+// Desk uses it whenever one of your own photos comes or goes.
 
 const OPENS = 1050;
 const SPARKS = 190;

@@ -62,7 +62,7 @@ export function weatherScene(code) {
   return null;
 }
 
-// `glow`: a mode whose pictures get sparks. `life`: what one of your own pictures asks for.
+// `glow`: one of your own photos, which get sparks and no weather. `life`: what one of your own pictures asks for.
 export function sceneOf(picture, { code = null, glow = false, life } = {}) {
   if (LIVES[life]) return LIVES[life];
   const outside = code === null || glow || INDOORS.has(picture) ? null : weatherScene(code);

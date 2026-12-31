@@ -15,7 +15,7 @@ test('weather codes become the right scene', () => {
   assert.equal(weatherScene(0), null);
 });
 
-test('weather outside comes first, except indoors and in Marvel mode', () => {
+test('weather outside comes first, except indoors and in your own photos', () => {
   assert.deepEqual(kinds(sceneOf('tokyo', { code: 61 })), ['rain']);
   assert.deepEqual(kinds(sceneOf('tokyo', { code: 0 })), ['lights']);
   assert.deepEqual(kinds(sceneOf('durga', { code: 61 })), ['embers']);

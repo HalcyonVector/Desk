@@ -1101,20 +1101,22 @@ function readWallPalette() {
   ],
   ["  requestAnimationFrame(() => widgetLayer.classList.remove('mode-out'));\n", '  deal(widgetLayer);\n'],
 ]);
-// The wallpaper that moves, matchday, and Marvel mode: see alive.js, matchday.js and marvel.js in src/page/js.
+// The wallpaper that moves, matchday, and the portal: see alive.js, matchday.js and portal.js in src/page/js.
 edit('js/app.js', [
   [
     "import { coloursFor, wear } from './theme.js';",
-    "import { coloursFor, wear } from './theme.js';\nimport { bringToLife, stopLife } from './alive.js';\nimport { startMatchday, matchLook, skipMatch, refreshMatch } from './matchday.js';\nimport { isMarvel, marvelMode, suitColours, suitOf, SUIT_CHOICES, openRing } from './marvel.js';",
+    "import { coloursFor, wear } from './theme.js';\nimport { bringToLife, stopLife } from './alive.js';\nimport { startMatchday, matchLook, skipMatch, refreshMatch } from './matchday.js';\nimport { openRing } from './portal.js';",
   ],
   // On a matchday every mode shows the same picture, and keeps its own for afterwards.
   [
     "const wallKey = (p) => p?.wallpaper || 'builtin';",
     "const wallKey = (p) => matchLook()?.picture || p?.wallpaper || 'builtin';",
   ],
+  ["  let id = profile().wallpaper || 'builtin';\n  tellDesk();", '  let id = wallKey(profile());\n  tellDesk();'],
+  // One of your own photos comes or goes through the portal.
   [
-    "  let id = profile().wallpaper || 'builtin';\n  tellDesk();",
-    '  let id = wallKey(profile());\n  const throughRing = ringNext;\n  ringNext = false;\n  tellDesk();',
+    '  currentWallRec = rec;\n',
+    '  const throughRing = Boolean(rec || currentWallRec) && !matchLook();\n  currentWallRec = rec;\n',
   ],
   // The ring cuts a hole in this copy, so then it has to be able to be see-through.
   ['function flatWall() {', 'function flatWall(alpha) {'],
@@ -1135,14 +1137,13 @@ edit('js/app.js', [
   [
     'let shownWall = null;\n',
     `let shownWall = null;
-let ringNext = false; // the next picture comes through the ring of sparks
 const LIFE_WAITS = 2500; // after the start, so moving pictures never slow it
 let outside = null; // the weather code, once it is known
 function liven() {
   if (!shownWall) return;
   bringToLife(wallBg, shownWall, {
     code: state.settings.weatherOn ? outside : null,
-    glow: isMarvel(profile()),
+    glow: Boolean(currentWallRec),
     life: currentWallRec?.life,
     on: !state.settings.wallStill,
   });
@@ -1156,11 +1157,7 @@ addEventListener('resize', () => { clearTimeout(liven.t); liven.t = setTimeout(l
   ],
   [
     '  wear(state.settings.ownColours ? null : coloursFor(wallPalette));',
-    '  wear(matchLook()?.colours || suitColours(profile()) || (state.settings.ownColours ? null : coloursFor(wallPalette)));',
-  ],
-  [
-    '  const prev = state.activeProfile;\n  stashClock();\n  state.activeProfile = id;\n',
-    '  const prev = state.activeProfile;\n  stashClock();\n  state.activeProfile = id;\n  ringNext = !matchLook() && state.profiles.some((p) => isMarvel(p) && [prev, id].includes(p.id));\n',
+    '  wear(matchLook()?.colours || (state.settings.ownColours ? null : coloursFor(wallPalette)));',
   ],
   ['  const next = BUILTINS[profile().wallpaper] || {};\n', '  const next = BUILTINS[wallKey(profile())] || {};\n'],
   // Picking another picture on a matchday ends it.
@@ -1176,10 +1173,6 @@ addEventListener('resize', () => { clearTimeout(liven.t); liven.t = setTimeout(l
   [
     "  tellPictures(p.wallpaper || 'builtin', next, {",
     "  const dressed = matchLook()?.picture;\n  tellPictures(dressed || p.wallpaper || 'builtin', dressed ? null : next, {",
-  ],
-  [
-    '  return [...BUILTIN_ORDER, ...(ownPictures || [])].filter((id) => !taken.includes(id));',
-    '  const own = ownPictures || [];\n  return (isMarvel(p) && own.length ? own : [...BUILTIN_ORDER, ...own]).filter((id) => !taken.includes(id));',
   ],
   [
     '  setTimeout(showClockFirst',
@@ -1201,12 +1194,6 @@ let dockDay = new Date().toDateString();
   [
     "      { type: 'slider', key: 'wallBlur',",
     `      {
-        type: 'segment', label: 'Suit', options: SUIT_CHOICES, when: () => isMarvel(profile()),
-        hint: 'The colours of widgets, the dock and the notch in this mode',
-        get: () => suitOf(profile()),
-        set: (v) => { profile().suit = v; save(); followWallpaper(); },
-      },
-      {
         type: 'toggle', label: 'Moving wallpaper',
         hint: 'Rain, snow, fog, stars and city lights that move a little, and the weather outside. Rests while a window covers the desktop',
         get: () => !state.settings.wallStill,
@@ -1219,25 +1206,6 @@ let dockDay = new Date().toDateString();
         set: (v) => { state.settings.matchOff = !v; state.settings.matchSkip = null; save(); refreshMatch(); },
       },
       { type: 'slider', key: 'wallBlur',`,
-  ],
-  [
-    '  box.append(add);\n}\n',
-    `  box.append(add);
-  if (full || state.profiles.some(isMarvel)) return;
-  const marvel = document.createElement('button');
-  marvel.type = 'button';
-  marvel.className = 'btn sm ghost';
-  marvel.textContent = 'Add Marvel mode';
-  marvel.title = 'Uses the photos you add yourself';
-  marvel.addEventListener('click', () => {
-    const mode = marvelMode(ownPictures || []);
-    state.profiles.push(mode);
-    if (state.settings.splitModes) state.modeSettings[mode.id] = { ...state.settings };
-    save(); renderProfiles(); settingsUI.refresh();
-  });
-  box.append(marvel);
-}
-`,
   ],
   // Dune left the set.
   [

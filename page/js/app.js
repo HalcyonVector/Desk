@@ -28,7 +28,7 @@ import { startInbox } from './inbox.js';
 import { coloursFor, wear } from './theme.js';
 import { bringToLife, stopLife } from './alive.js';
 import { startMatchday, matchLook, skipMatch, refreshMatch } from './matchday.js';
-import { isMarvel, marvelMode, suitColours, suitOf, SUIT_CHOICES, openRing } from './marvel.js';
+import { openRing } from './portal.js';
 import { gather, deal, warm } from './shuffle.js';
 import { TURNS, turnOf, turnHint, setTurn, turnDue, nextPicture, show as showTurn, planNext, tellPictures, withTick } from './turns.js';
 import { sayLength } from './commands.js';
@@ -380,8 +380,7 @@ function sceneOf(p, when = new Date()) { // never the same picture as another mo
 let ownPictures = null; // read once, after the first picture is up
 function picturesFor(p) { // never the same picture as another mode
   const taken = state.profiles.filter((o) => o !== p).map((o) => o.wallpaper || 'builtin');
-  const own = ownPictures || [];
-  return (isMarvel(p) && own.length ? own : [...BUILTIN_ORDER, ...own]).filter((id) => !taken.includes(id));
+  return [...BUILTIN_ORDER, ...(ownPictures || [])].filter((id) => !taken.includes(id));
 }
 function syncScene(p) { // the mode that is about to show
   if (p.wallAuto) p.wallpaper = sceneOf(p);
@@ -572,7 +571,6 @@ async function switchMode(id) {
   const prev = state.activeProfile;
   stashClock();
   state.activeProfile = id;
-  ringNext = !matchLook() && state.profiles.some((p) => isMarvel(p) && [prev, id].includes(p.id));
   syncScene(profile());
   if (state.settings.splitModes) swapSettings(state, prev, id);
   loadClock();
@@ -1662,12 +1660,6 @@ const SETTINGS = [
         set: (v) => { state.settings.ownColours = !v; save(); followWallpaper(); },
       },
       {
-        type: 'segment', label: 'Suit', options: SUIT_CHOICES, when: () => isMarvel(profile()),
-        hint: 'The colours of widgets, the dock and the notch in this mode',
-        get: () => suitOf(profile()),
-        set: (v) => { profile().suit = v; save(); followWallpaper(); },
-      },
-      {
         type: 'toggle', label: 'Moving wallpaper',
         hint: 'Rain, snow, fog, stars and city lights that move a little, and the weather outside. Rests while a window covers the desktop',
         get: () => !state.settings.wallStill,
@@ -2021,19 +2013,6 @@ function renderModeList() {
     box.querySelector('.mode-row:last-of-type input')?.select();
   });
   box.append(add);
-  if (full || state.profiles.some(isMarvel)) return;
-  const marvel = document.createElement('button');
-  marvel.type = 'button';
-  marvel.className = 'btn sm ghost';
-  marvel.textContent = 'Add Marvel mode';
-  marvel.title = 'Uses the photos you add yourself';
-  marvel.addEventListener('click', () => {
-    const mode = marvelMode(ownPictures || []);
-    state.profiles.push(mode);
-    if (state.settings.splitModes) state.modeSettings[mode.id] = { ...state.settings };
-    save(); renderProfiles(); settingsUI.refresh();
-  });
-  box.append(marvel);
 }
 
 /* ============================ wallpaper ============================ */
@@ -2123,14 +2102,13 @@ function applyClockTop(v = currentClockTop()) {
 addEventListener('resize', () => applyClockTop());
 const wallBg = $('#wallBg'), wallFg = $('#wallFg');
 let shownWall = null;
-let ringNext = false; // the next picture comes through the ring of sparks
 const LIFE_WAITS = 2500; // after the start, so moving pictures never slow it
 let outside = null; // the weather code, once it is known
 function liven() {
   if (!shownWall) return;
   bringToLife(wallBg, shownWall, {
     code: state.settings.weatherOn ? outside : null,
-    glow: isMarvel(profile()),
+    glow: Boolean(currentWallRec),
     life: currentWallRec?.life,
     on: !state.settings.wallStill,
   });
@@ -2173,7 +2151,7 @@ function readWallBrightness() {
 // other, and lifted to a readable brightness.
 let wallPalette = [];
 function followWallpaper() {
-  wear(matchLook()?.colours || suitColours(profile()) || (state.settings.ownColours ? null : coloursFor(wallPalette)));
+  wear(matchLook()?.colours || (state.settings.ownColours ? null : coloursFor(wallPalette)));
 }
 function readWallPalette() {
   wallPalette = pictureColors(wallBg);
@@ -2328,8 +2306,6 @@ function flatWall(alpha) {
 // rise: wallpaper choice only. The clock keeps its old look until the crossfade, then rises in.
 async function applyWallpaper(onShow, { rise = false } = {}) {
   let id = wallKey(profile());
-  const throughRing = ringNext;
-  ringNext = false;
   tellDesk();
   let pick = BUILTINS[id] || BUILTINS.builtin, urls = [];
   let rec = null;
@@ -2345,6 +2321,7 @@ async function applyWallpaper(onShow, { rise = false } = {}) {
       } else { id = 'builtin'; pick = BUILTINS.builtin; }
     } catch { id = 'builtin'; pick = BUILTINS.builtin; }
   }
+  const throughRing = Boolean(rec || currentWallRec) && !matchLook();
   currentWallRec = rec;
   if (!rise) tuneUnsavedWallClock();
   if (id === shownWall) { urls.forEach(URL.revokeObjectURL); applyClockTop(); onShow?.(); return; }

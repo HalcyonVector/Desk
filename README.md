@@ -151,11 +151,10 @@ Measured on one laptop (Windows 11, 1920x1080 at 125% scaling):
 - A goal or a win fills the screen for five seconds, with paper falling in the club's colours.
 - The cross on the board, or choosing another picture, brings the usual desktop back until the next match. It can be turned off.
 
-### Marvel mode
+### Your own photos
 
-- A third mode, added from Settings, that shows only the photos you add yourself. None are included.
-- You enter and leave it through a ring of sparks that opens in the old picture and grows until the new one fills the screen.
-- Embers rise in front of the photos. Its colours follow each photo, or one of four suits: Iron, Mischief, Vibranium or TVA.
+- Add them in Settings, for either mode. A photo comes and goes through a portal: a ring of sparks that opens in the old picture and grows until the new one fills the screen.
+- Embers rise in front of them, and the colours follow the photo as they do for any other wallpaper.
 
 ---
 
