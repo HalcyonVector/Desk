@@ -1983,7 +1983,7 @@ const BUILTINS = {
   fuji: { name: 'Fuji', by: 'Aditya Anjagi', bg: 'assets/wallpaper-fuji.jpg', fg: 'assets/wallpaper-fuji-fg.webp', thumb: 'assets/wallpaper-fuji-thumb.jpg', clockTop: 7, clockFade: 0 },
   pagoda: { name: 'Pagoda', by: 'Max Bender', bg: 'assets/wallpaper-pagoda.jpg', thumb: 'assets/wallpaper-pagoda-thumb.jpg', clockTop: 12, clockFade: 0 },
   torii: { name: 'Torii at sunset', by: 'Kouji Tsuru', bg: 'assets/wallpaper-torii.jpg', thumb: 'assets/wallpaper-torii-thumb.jpg', clockTop: 8, clockFade: 0 },
-  howrah: { name: 'Howrah Bridge', by: 'Paras Verma', bg: 'assets/wallpaper-howrah.jpg', thumb: 'assets/wallpaper-howrah-thumb.jpg', clockTop: 14, clockFade: 0 },
+  howrah: { name: 'Howrah Bridge', by: 'Ravi Singh', bg: 'assets/wallpaper-howrah.jpg', thumb: 'assets/wallpaper-howrah-thumb.jpg', clockTop: 8, clockFade: 0 },
   victoria: { name: 'Victoria Memorial', by: 'Martin Jernberg', bg: 'assets/wallpaper-victoria.jpg', fg: 'assets/wallpaper-victoria-fg.webp', thumb: 'assets/wallpaper-victoria-thumb.jpg', clockTop: 6, clockFade: 0 },
   hooghly: { name: 'Hooghly sunset', by: 'Subhajit Jana', bg: 'assets/wallpaper-hooghly.jpg', thumb: 'assets/wallpaper-hooghly-thumb.jpg', clockTop: 8, clockFade: 0 },
   setu: { name: 'Vidyasagar Setu', by: 'ABHISHEK CHAKRABORTY', bg: 'assets/wallpaper-setu.jpg', thumb: 'assets/wallpaper-setu-thumb.jpg', clockTop: 6, clockFade: 0 },
