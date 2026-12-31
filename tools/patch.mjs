@@ -635,6 +635,7 @@ edit('js/app.js', [
       { type: 'buttons', label: 'See what one looks like', buttons: [{ label: 'Show an example', onClick: () => window.desk.send('tryreminder') }] },
     ],
   },
+  glassFolders(() => settingsUI.refresh()),
   laptopSettings(ICON.widgets, () => settingsUI.refresh(), { get: () => state.settings.laptopFirst !== false, set: (v) => { state.settings.laptopFirst = v; save(); deskDock.update(); } }),`,
   ],
   [
@@ -1105,7 +1106,7 @@ function readWallPalette() {
 edit('js/app.js', [
   [
     "import { coloursFor, wear } from './theme.js';",
-    "import { coloursFor, wear } from './theme.js';\nimport { bringToLife, stopLife } from './alive.js';\nimport { startMatchday, matchLook, skipMatch, refreshMatch } from './matchday.js';\nimport { openRing } from './portal.js';",
+    "import { coloursFor, wear } from './theme.js';\nimport { bringToLife, stopLife } from './alive.js';\nimport { startMatchday, matchLook, skipMatch, refreshMatch } from './matchday.js';\nimport { openRing } from './portal.js';\nimport { glassFolders } from './glass-folders.js';",
   ],
   // On a matchday every mode shows the same picture, and keeps its own for afterwards.
   [

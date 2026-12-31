@@ -187,3 +187,67 @@ span.fc-sheet {
     transform: none;
   }
 }
+
+/* Settings, Glass folders */
+.gf-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.gf-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+.gf-list li > span {
+  display: grid;
+  min-width: 0;
+}
+.gf-list b {
+  font-size: 13.5px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.gf-list small,
+.gf-note {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.72);
+  overflow-wrap: anywhere;
+}
+.gf-x,
+.gf-add {
+  border: 0;
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  cursor: pointer;
+}
+.gf-x {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  font-size: 17px;
+}
+.gf-add {
+  margin-top: 8px;
+  padding: 9px 16px;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+}
+.gf-x:hover,
+.gf-add:hover {
+  background: rgba(255, 255, 255, 0.22);
+}
+.gf-x:disabled,
+.gf-add:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.gf-note:empty {
+  display: none;
+}

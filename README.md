@@ -122,6 +122,7 @@ Measured on one laptop (Windows 11, 1920x1080 at 125% scaling):
 - A photo widget that takes turns through any number of folders on the laptop, a shared Google Photos album, or both, and always shows the whole picture.
 - **On this day:** mixes in pictures from your folders taken on today's date in earlier years, with the year in the corner.
 - **Glass folder:** the three newest things in a folder stand in a glass folder tinted by their colours, and rise when you point at it. Clicking one opens it, or finds it in its folder if it is a program. What's inside can be hidden.
+- **Glass folders in File Explorer:** folders you choose in Settings get a glass icon with their newest files in it, drawn again within ten minutes when something new arrives. One switch turns them all back to exactly how they were.
 - Right-click the temperature, or a weather, air or sun widget, to change its location.
 - **Home and college:** set two towns and the weather, air, sun times and wallpaper follow whichever one the laptop is near. The laptop's location is compared on the laptop and never saved.
 
@@ -228,7 +229,7 @@ Desk/
     Life/          the moving part of the wallpaper: rain, snow, fog, lights and the rest
     Laptop.cs      laptop readings, current track and recent files
     Pictures.cs    the folder window, and pictures shrunk to the widget's size
-    FolderPeek.cs  the newest files of a folder and a small picture of each, for the glass folder
+    Folders/       the glass folder: the newest files of a folder, and glass icons on real Windows folders
     PictureDates.cs  when each picture was taken, for On this day
     TimetableReader.cs  the words and cells in a picture of a timetable
     LaptopControls.cs  volume, brightness, Wi-Fi, Bluetooth, lock and sleep
@@ -330,6 +331,7 @@ Another program on the laptop can add to-dos, purchases and dates, tick off a to
 - Folder pictures can be JPEG, PNG or BMP. HEIC, WebP and online-only OneDrive files are skipped.
 - On this day needs a date saved by the camera or written in the file name, so pictures without either are never picked, and shared albums are not included. The first look through a large folder takes a while: 2,500 pictures took 24 seconds, and 0.1 seconds after that.
 - The glass folder looks again once a minute, shows only the top level of its folder, and gives online-only OneDrive files a plain sheet without a picture.
+- A glass icon in File Explorer is a still picture: it does not open when pointed at, and it follows the files rather than the wallpaper. It is set in the folder's hidden desktop.ini, which OneDrive may sync. Turn the switch off before removing Desk, or those folders are left without their icon.
 - Finding which town the laptop is in needs Windows location to be on, and a stay more than 120 km from both leaves the last one showing.
 - The search bar understands short English phrases. A search that looks like a purchase, such as a bus number, is added as one unless you press Shift+Enter, and can be undone.
 - Spending is kept only on this laptop, is typed in by hand and has no backup.

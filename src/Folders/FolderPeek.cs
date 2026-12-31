@@ -38,10 +38,8 @@ static class FolderPeek
     public static object Look(string folder)
     {
         if (!Picked(folder)) throw new UnauthorizedAccessException("folder was not picked");
-        const FileAttributes OutOfSight = FileAttributes.Hidden | FileAttributes.System;
-        var all = new DirectoryInfo(folder).EnumerateFileSystemInfos()
-            .Where(item => (item.Attributes & OutOfSight) == 0 && !NotchShelf.IsUnfinished(item.Extension)).ToList();
-        var newest = all.OrderByDescending(CameAt).Take(Shown).Select(item => new Dictionary<string, object>
+        var all = Inside(folder);
+        var newest = Newest(all).Select(item => new Dictionary<string, object>
         {
             { "path", item.FullName }, { "name", item.Name }, { "folder", item is DirectoryInfo }, { "at", CameAt(item).Ticks.ToString() },
             { "opens", Recent.Openable(item.FullName) },
@@ -49,8 +47,19 @@ static class FolderPeek
         return new Dictionary<string, object> { { "count", all.Count }, { "newest", newest.ToArray() } };
     }
 
+    static List<FileSystemInfo> Inside(string folder)
+    {
+        const FileAttributes OutOfSight = FileAttributes.Hidden | FileAttributes.System;
+        return new DirectoryInfo(folder).EnumerateFileSystemInfos()
+            .Where(item => (item.Attributes & OutOfSight) == 0 && !NotchShelf.IsUnfinished(item.Extension)).ToList();
+    }
+
+    static IEnumerable<FileSystemInfo> Newest(List<FileSystemInfo> all) { return all.OrderByDescending(CameAt).Take(Shown); }
+
+    public static FileSystemInfo[] NewestIn(string folder) { return Newest(Inside(folder)).ToArray(); }
+
     // A file copied or unpacked here keeps its old date, so the day it arrived counts too.
-    static DateTime CameAt(FileSystemInfo item)
+    public static DateTime CameAt(FileSystemInfo item)
     {
         return item.CreationTimeUtc > item.LastWriteTimeUtc ? item.CreationTimeUtc : item.LastWriteTimeUtc;
     }
@@ -58,6 +67,11 @@ static class FolderPeek
     public static byte[] Preview(string path)
     {
         if (!IsInside(path)) throw new UnauthorizedAccessException("file is not in a picked folder");
+        return Picture(path);
+    }
+
+    public static byte[] Picture(string path)
+    {
         if (!File.Exists(path) && !Directory.Exists(path)) return null;
         if (((int)File.GetAttributes(path) & OnlineOnly) != 0) return null;
         return Apps.PreviewOf(path, PreviewSize);

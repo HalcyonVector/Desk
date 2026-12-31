@@ -197,6 +197,7 @@ partial class DeskForm : Form
                     var card = new string[0];
                     try { card = await FolderPeek.Choose(); } finally { Send("peekfolder", card); }
                     break;
+                case "glassfolders": Send("glassfolders", await GlassFolders.Answer((Dictionary<string, object>)value)); break;
                 case "openpeek": await Sta<object>(delegate { FolderPeek.Open(value as string ?? ""); return null; }); break;
                 case "openfolder": Send("openfolder", await Sta<object>(delegate { return Recent.OpenFolder(value as string ?? ""); })); break;
                 case "timetable": Send("timetable", await TimetableReader.Read(value as string, this)); break;
@@ -265,6 +266,7 @@ partial class DeskForm : Form
         watch.Start();
         if (DockOn) StartPanels();
         WindowsWallpaper.Match();
+        GlassFolders.KeepFresh();
     }
 
     /* ---------- rest while something covers the desktop ---------- */

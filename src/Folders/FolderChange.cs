@@ -1,0 +1,129 @@
+// The one change Desk makes to a folder: the icon named in its hidden desktop.ini.
+// What was there before is kept, and goes back exactly as it was.
+using System;
+using System.IO;
+using System.Linq;
+using System.Runtime.InteropServices;
+using System.Text;
+
+class FolderChange
+{
+    const FileAttributes Marks = FileAttributes.ReadOnly | FileAttributes.System; // these make Windows read the desktop.ini
+    const int IconSetting = 0x10, Write = 2, ItemChanged = 0x2000, ByPath = 5;
+
+    public string Before { get; set; } // the desktop.ini that was there, or null
+    public int FileMarks { get; set; }
+    public int FolderMarks { get; set; }
+    public string After { get; set; } // the one Desk left
+    public string Icon { get; set; }
+
+    static string Settings(string folder) { return Path.Combine(folder, "desktop.ini"); }
+
+    static string Read(string file) { return File.Exists(file) ? Convert.ToBase64String(File.ReadAllBytes(file)) : null; }
+
+    public static FolderChange Remember(string folder)
+    {
+        string file = Settings(folder);
+        return new FolderChange
+        {
+            Before = Read(file),
+            FileMarks = File.Exists(file) ? (int)File.GetAttributes(file) : 0,
+            FolderMarks = (int)(File.GetAttributes(folder) & Marks),
+        };
+    }
+
+    public bool IsInPlace(string folder) { return After != null && File.Exists(Icon) && Read(Settings(folder)) == After; }
+
+    public void Wear(string folder, string icon)
+    {
+        KeepingItsDate(folder, delegate
+        {
+            var settings = new CustomSettings { Size = Marshal.SizeOf(typeof(CustomSettings)), Mask = IconSetting, IconFile = icon };
+            int answer = SHGetSetFolderCustomSettings(ref settings, folder, Write);
+            if (answer != 0) Marshal.ThrowExceptionForHR(answer);
+        });
+        string old = Icon;
+        Icon = icon;
+        After = Read(Settings(folder));
+        Tell(folder);
+        if (old != null) File.Delete(old);
+    }
+
+    public void Undo(string folder)
+    {
+        string file = Settings(folder), now = Read(file);
+        KeepingItsDate(folder, delegate
+        {
+            if (now != null && now == After) PutBack(folder, file);
+            else if (now != null) TakeOutIcon(file); // changed since by something else, so only Desk's part goes
+        });
+        Tell(folder);
+        if (Icon != null) File.Delete(Icon);
+    }
+
+    void PutBack(string folder, string file)
+    {
+        File.SetAttributes(file, FileAttributes.Normal);
+        if (Before == null) File.Delete(file);
+        else
+        {
+            File.WriteAllBytes(file, Convert.FromBase64String(Before));
+            File.SetAttributes(file, (FileAttributes)FileMarks);
+        }
+        File.SetAttributes(folder, File.GetAttributes(folder) & ~Marks | (FileAttributes)FolderMarks);
+    }
+
+    void TakeOutIcon(string file)
+    {
+        if (Icon == null) return;
+        var marks = File.GetAttributes(file);
+        string text;
+        Encoding encoding;
+        using (var reader = new StreamReader(file, Encoding.Default, true))
+        {
+            text = reader.ReadToEnd();
+            encoding = reader.CurrentEncoding;
+        }
+        var lines = text.Split(new[] { "\r\n" }, StringSplitOptions.None);
+        var kept = lines.Where(line => line.IndexOf(Path.GetFileName(Icon), StringComparison.OrdinalIgnoreCase) < 0);
+        File.SetAttributes(file, FileAttributes.Normal);
+        File.WriteAllText(file, string.Join("\r\n", kept), encoding);
+        File.SetAttributes(file, marks);
+    }
+
+    // So a folder doesn't jump to the top of a list sorted by date.
+    static void KeepingItsDate(string folder, Action change)
+    {
+        var date = Directory.GetLastWriteTimeUtc(folder);
+        try { change(); }
+        finally
+        {
+            try { Directory.SetLastWriteTimeUtc(folder, date); }
+            catch (IOException) { } // open in another program: only its date is lost
+        }
+    }
+
+    static void Tell(string folder) { SHChangeNotify(ItemChanged, ByPath, folder, IntPtr.Zero); }
+
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    struct CustomSettings
+    {
+        public int Size, Mask;
+        public IntPtr ViewId;
+        public string WebViewTemplate;
+        public int WebViewTemplateLength;
+        public string WebViewVersion, InfoTip;
+        public int InfoTipLength;
+        public IntPtr ClassId;
+        public int Flags;
+        public string IconFile;
+        public int IconFileLength, IconIndex;
+        public string Logo;
+        public int LogoLength;
+    }
+
+    [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
+    static extern int SHGetSetFolderCustomSettings(ref CustomSettings settings, string folder, int what);
+    [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
+    static extern void SHChangeNotify(int what, int kind, string path, IntPtr unused);
+}
