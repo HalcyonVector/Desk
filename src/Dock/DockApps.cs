@@ -17,6 +17,7 @@ class DockApp
     public bool Kept, WantsYou;
     public bool OnPage; // Desk's own tiles, such as Notes, open on the page
     public Bitmap Icon;
+    public bool IsExplorer { get { return AppCatalog.Same(AppId, "Microsoft.Windows.Explorer"); } }
     public List<AppWindow> Windows = new List<AppWindow>();
 }
 

@@ -146,7 +146,8 @@ class DockPainter : IDisposable
         if (size < 1) return;
         float top = area.Y + (area.Height - size) / 2 - (2 + 12 * motion.Jump) * scale;
         var place = new RectangleF(centre - size / 2, top, size, size);
-        using (var shape = Rounded(place, size * .26f)) DrawIcon(g, app.Icon, place, shape);
+        var icon = app.IsExplorer && GlassFolders.AnyGlass ? GlassFolderIcon.Explorer : app.Icon;
+        using (var shape = Rounded(place, size * .26f)) DrawIcon(g, icon, place, shape);
         if (app.Windows.Count > 0) DrawMark(g, app, motion, centre, area.Bottom);
     }
 

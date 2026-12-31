@@ -41,17 +41,25 @@ static class GlassFolders
             if (File.Exists(SavedFile)) list = new JavaScriptSerializer().Deserialize<GlassFolderList>(File.ReadAllText(SavedFile));
             list = list ?? new GlassFolderList { On = true, Folders = new List<GlassFolder>() };
             list.LeftOut = list.LeftOut ?? new List<string>();
+            anyGlass = HasGlass(list);
             return list;
         }
     }
 
     static void Save()
     {
+        anyGlass = HasGlass(List);
         string next = SavedFile + ".new";
         File.WriteAllText(next, new JavaScriptSerializer().Serialize(List));
         if (File.Exists(SavedFile)) File.Replace(next, SavedFile, null);
         else File.Move(next, SavedFile);
     }
+
+    // Kept apart from the list, because the dock asks while another thread may be changing that.
+    static volatile bool anyGlass;
+    public static bool AnyGlass { get { return List != null && anyGlass; } }
+
+    static bool HasGlass(GlassFolderList folders) { return folders.On && folders.Folders.Any(folder => folder.Change != null); }
 
     // what: "state", "on" or "off" for the whole list, "all" or "chosen" for which folders are on it,
     // "add" to choose one, or "remove" with a path.
@@ -88,7 +96,7 @@ static class GlassFolders
         try
         {
             if (!List.On) return;
-            if (List.All) await Task.Run((Action)FindAll);
+            if (List.All) await Find();
             await Each(List.Folders, TurnToGlass);
         }
         catch (Exception problem) { Program.Log("glass folders " + problem.Message); }
@@ -109,7 +117,7 @@ static class GlassFolders
     static async Task Switch(bool on)
     {
         List.On = on;
-        if (on && List.All) await Task.Run((Action)FindAll);
+        if (on && List.All) await Find();
         if (on) await Each(List.Folders, TurnToGlass);
         else await Each(List.Folders, folder => TurnBack(folder));
     }
@@ -127,14 +135,16 @@ static class GlassFolders
         await Each(List.Folders.Where(folder => folder.Found), folder => { if (TurnBack(folder)) List.Folders.Remove(folder); });
     }
 
+    static Task Find() { return DeskForm.Sta<object>(delegate { FindAll(); return null; }); }
+
     static void FindAll()
     {
-        foreach (string path in GlassPlaces.All())
+        foreach (string path in GlassPlaces.All().Union(GlassPlaces.Pinned(), StringComparer.OrdinalIgnoreCase))
         {
             if (List.LeftOut.Contains(path, StringComparer.OrdinalIgnoreCase) || List.Folders.Any(folder => Same(folder.Path, path))) continue;
             FolderChange change = null;
             if (FolderChange.IsByDesk(path)) change = Inherited(path);
-            else if (FolderChange.HasSettings(path)) continue; // it already has a look of its own
+            else if (FolderChange.HasOwnIcon(path)) continue; // it already has a look of its own
             List.Folders.Add(new GlassFolder { Path = path, Found = true, Change = change });
         }
         // Only now, because a folder that was moved has just been matched with the place it left.

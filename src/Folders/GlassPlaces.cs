@@ -57,6 +57,29 @@ static class GlassPlaces
         return found.Distinct(StringComparer.OrdinalIgnoreCase).Take(Most).ToList();
     }
 
+    // The ones pinned in File Explorer's sidebar, however deep they are.
+    public static List<string> Pinned()
+    {
+        const string QuickAccess = "shell:::{679f85cb-0220-4080-b29b-5540cc05aab6}";
+        var found = new List<string>();
+        try
+        {
+            dynamic shell = Activator.CreateInstance(Type.GetTypeFromProgID("Shell.Application"));
+            foreach (dynamic item in shell.NameSpace(QuickAccess).Items())
+            {
+                string path = item.Path;
+                if (item.ExtendedProperty("System.Home.IsPinned") == true && IsOnThisLaptop(path) && IsAllowed(path)) found.Add(path);
+            }
+        }
+        catch (Exception problem) { Program.Log("pinned folders " + problem.Message); }
+        return found;
+    }
+
+    static bool IsOnThisLaptop(string path)
+    {
+        return Directory.Exists(path) && !path.StartsWith(@"\\") && new DriveInfo(path).DriveType == DriveType.Fixed;
+    }
+
     static IEnumerable<string> Inside(string folder)
     {
         try

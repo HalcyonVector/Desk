@@ -29,11 +29,18 @@ class FolderChange
     static string Read(string file) { return File.Exists(file) ? Convert.ToBase64String(File.ReadAllBytes(file)) : null; }
 
     // Set by you, by Windows or by another program, or by Desk itself in a folder it doesn't know.
-    public static bool HasSettings(string folder) { return File.Exists(Settings(folder)); }
-
-    public static bool IsByDesk(string folder)
+    // Many folders have a desktop.ini only for their translated name, and that one is no reason to skip them.
+    public static bool HasOwnIcon(string folder)
     {
-        return HasSettings(folder) && File.ReadAllText(Settings(folder), Encoding.Default).IndexOf(GlassFolderIcon.Place, StringComparison.OrdinalIgnoreCase) >= 0;
+        return new[] { "IconResource", "IconFile", "CLSID" }.Any(entry => Mentions(folder, entry));
+    }
+
+    public static bool IsByDesk(string folder) { return Mentions(folder, GlassFolderIcon.Place); }
+
+    static bool Mentions(string folder, string words)
+    {
+        string file = Settings(folder);
+        return File.Exists(file) && File.ReadAllText(file, Encoding.Default).IndexOf(words, StringComparison.OrdinalIgnoreCase) >= 0;
     }
 
     public bool IsTheOneIn(string folder) { return After != null && Read(Settings(folder)) == After; }

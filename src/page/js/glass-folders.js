@@ -74,7 +74,7 @@ export function glassFolders(refresh) {
       {
         type: 'toggle',
         label: 'All my folders',
-        hint: 'Two levels deep in Documents, Downloads, Pictures, Music, Videos, the desktop and your other drives. New ones join by themselves',
+        hint: 'Two levels deep in Documents, Downloads, Pictures, Music, Videos, the desktop and your other drives, and the ones pinned in File Explorer. New ones join by themselves',
         get: () => now.all,
         set: (all) => ask(all ? 'all' : 'chosen'),
       },

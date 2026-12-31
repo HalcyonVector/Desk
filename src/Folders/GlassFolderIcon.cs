@@ -30,6 +30,23 @@ static class GlassFolderIcon
         return file;
     }
 
+    // File Explorer itself on the dock: sheets in its own yellow and blue instead of anyone's files.
+    static readonly Lazy<Bitmap> explorer = new Lazy<Bitmap>(delegate
+    {
+        var sheets = new[] { Color.FromArgb(255, 201, 72), Color.FromArgb(64, 156, 240), Color.FromArgb(120, 214, 226) }.Select(Blank).ToArray();
+        try { return Open(Png((int)Whole, sheets)); }
+        finally { foreach (var sheet in sheets) sheet.Dispose(); }
+    });
+    public static Bitmap Explorer { get { return explorer.Value; } }
+
+    static Bitmap Blank(Color colour)
+    {
+        var sheet = new Bitmap(88, 112);
+        using (var g = Graphics.FromImage(sheet))
+        using (var fill = new LinearGradientBrush(new Rectangle(0, 0, 88, 112), Paler(colour), colour, 90f)) g.FillRectangle(fill, 0, 0, 88, 112);
+        return sheet;
+    }
+
     static Bitmap Open(byte[] png)
     {
         if (png == null) return null;
