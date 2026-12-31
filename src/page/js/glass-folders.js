@@ -4,7 +4,7 @@ import { folderName } from './shortcuts.js';
 const icon =
   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M3.500 18V6.500A1.500 1.500 0 0 1 5 5h4.500l2 2.500H19A1.500 1.500 0 0 1 20.500 9v9a1.500 1.500 0 0 1-1.500 1.500H5A1.500 1.500 0 0 1 3.500 18z"/><path d="M3.500 12h17"/></svg>';
 
-let now = { on: true, folders: [], said: '' };
+let now = { on: true, all: false, folders: [], said: '' };
 let busy = false;
 
 const make = (tag, cls, text) => {
@@ -49,7 +49,7 @@ export function glassFolders(refresh) {
     add.type = 'button';
     add.disabled = busy;
     add.addEventListener('click', () => ask('add'));
-    const note = make('p', 'gf-note', now.said);
+    const note = make('p', 'gf-note', busy ? 'Working on your folders…' : now.said);
     note.setAttribute('role', 'status');
     box.replaceChildren(list, add, note);
   };
@@ -70,6 +70,13 @@ export function glassFolders(refresh) {
         hint: 'Off turns every folder below back to exactly how it was',
         get: () => now.on,
         set: (on) => ask(on ? 'on' : 'off'),
+      },
+      {
+        type: 'toggle',
+        label: 'All my folders',
+        hint: 'Two levels deep in Documents, Downloads, Pictures, Music, Videos, the desktop and your other drives. New ones join by themselves',
+        get: () => now.all,
+        set: (all) => ask(all ? 'all' : 'chosen'),
       },
       { type: 'custom', render: draw, refresh: draw },
     ],

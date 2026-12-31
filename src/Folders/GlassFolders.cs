@@ -11,6 +11,7 @@ using System.Web.Script.Serialization;
 class GlassFolder
 {
     public string Path { get; set; }
+    public bool Found { get; set; } // by "all my folders", not added by hand
     public string Problem { get; set; } // why it is still yellow, in words
     public string Newest { get; set; } // what the icon was drawn from
     public FolderChange Change { get; set; } // null while the folder is as it was
@@ -19,6 +20,8 @@ class GlassFolder
 class GlassFolderList
 {
     public bool On { get; set; }
+    public bool All { get; set; }
+    public List<string> LeftOut { get; set; } // taken off the list while "all" is on
     public List<GlassFolder> Folders { get; set; }
 }
 
@@ -36,7 +39,9 @@ static class GlassFolders
         {
             if (list != null) return list;
             if (File.Exists(SavedFile)) list = new JavaScriptSerializer().Deserialize<GlassFolderList>(File.ReadAllText(SavedFile));
-            return list = list ?? new GlassFolderList { On = true, Folders = new List<GlassFolder>() };
+            list = list ?? new GlassFolderList { On = true, Folders = new List<GlassFolder>() };
+            list.LeftOut = list.LeftOut ?? new List<string>();
+            return list;
         }
     }
 
@@ -48,27 +53,26 @@ static class GlassFolders
         else File.Move(next, SavedFile);
     }
 
-    // what: "state", "on" or "off" for all of them, "add" to choose one, or "remove" with a path.
+    // what: "state", "on" or "off" for the whole list, "all" or "chosen" for which folders are on it,
+    // "add" to choose one, or "remove" with a path.
     public static async Task<object> Answer(Dictionary<string, object> asked)
     {
         string what = (string)asked["what"], said = "";
-        string[] chosen = what == "add" ? await Pictures.Choose(true, "Choose a folder to turn to glass") : null;
+        string[] chosen = what == "add" ? await Pictures.Choose(true, "Choose a folder to turn to glass") : new string[0];
         await turn.WaitAsync();
         try
         {
-            await DeskForm.Sta<object>(delegate
-            {
-                if (what == "on" || what == "off") Switch(what == "on");
-                if (what == "remove") Remove((string)asked["path"]);
-                if (chosen != null && chosen.Length > 0) said = Add(chosen[0]);
-                return null;
-            });
+            if (what == "on" || what == "off") await Switch(what == "on");
+            if (what == "all" || what == "chosen") await UseAll(what == "all");
+            if (what == "remove") await Remove((string)asked["path"]);
+            if (chosen.Length > 0) said = await Add(chosen[0]);
         }
         finally { turn.Release(); }
+        var folders = List.Folders.OrderBy(folder => folder.Problem == null).ThenBy(folder => folder.Found);
         return new Dictionary<string, object>
         {
-            { "on", List.On }, { "said", said },
-            { "folders", List.Folders.Select(folder => new Dictionary<string, object> { { "path", folder.Path }, { "problem", folder.Problem } }).ToArray() },
+            { "on", List.On }, { "all", List.All }, { "said", said },
+            { "folders", folders.Select(folder => new Dictionary<string, object> { { "path", folder.Path }, { "problem", folder.Problem } }).ToArray() },
         };
     }
 
@@ -83,60 +87,92 @@ static class GlassFolders
         await turn.WaitAsync();
         try
         {
-            await DeskForm.Sta<object>(delegate
-            {
-                if (List.On) foreach (var folder in List.Folders) TurnToGlass(folder);
-                return null;
-            });
+            if (!List.On) return;
+            if (List.All) await Task.Run((Action)FindAll);
+            await Each(List.Folders, TurnToGlass);
         }
         catch (Exception problem) { Program.Log("glass folders " + problem.Message); }
         finally { turn.Release(); }
     }
 
-    static void Switch(bool on)
+    // One at a time, so the rest of Desk gets its icons in between.
+    static async Task Each(IEnumerable<GlassFolder> folders, Action<GlassFolder> work)
+    {
+        foreach (var folder in folders.ToArray())
+        {
+            var one = folder;
+            await DeskForm.Sta<object>(delegate { work(one); return null; });
+        }
+        Save();
+    }
+
+    static async Task Switch(bool on)
     {
         List.On = on;
-        Save();
-        foreach (var folder in List.Folders)
+        if (on && List.All) await Task.Run((Action)FindAll);
+        if (on) await Each(List.Folders, TurnToGlass);
+        else await Each(List.Folders, folder => TurnBack(folder));
+    }
+
+    // Leaving "all" turns back the folders Desk found, and keeps the ones you added yourself.
+    static async Task UseAll(bool all)
+    {
+        List.All = all;
+        List.LeftOut.Clear();
+        if (all)
         {
-            if (on) TurnToGlass(folder);
-            else TurnBack(folder);
+            await Switch(true);
+            return;
         }
+        await Each(List.Folders.Where(folder => folder.Found), folder => { if (TurnBack(folder)) List.Folders.Remove(folder); });
+    }
+
+    static void FindAll()
+    {
+        foreach (string path in GlassPlaces.All())
+        {
+            if (List.LeftOut.Contains(path, StringComparer.OrdinalIgnoreCase) || List.Folders.Any(folder => Same(folder.Path, path))) continue;
+            FolderChange change = null;
+            if (FolderChange.IsByDesk(path)) change = Inherited(path);
+            else if (FolderChange.HasSettings(path)) continue; // it already has a look of its own
+            List.Folders.Add(new GlassFolder { Path = path, Found = true, Change = change });
+        }
+        // Only now, because a folder that was moved has just been matched with the place it left.
+        List.Folders.RemoveAll(folder => folder.Found && !Directory.Exists(folder.Path) && Directory.Exists(Path.GetPathRoot(folder.Path)));
+        Save();
+    }
+
+    // A folder moved or copied with its glass icon: what it looked like before is known from where it came from.
+    static FolderChange Inherited(string path)
+    {
+        var source = List.Folders.FirstOrDefault(folder => folder.Change != null && folder.Change.IsTheOneIn(path));
+        return source == null ? new FolderChange() : source.Change.ForCopy();
     }
 
     // Gives what went wrong, or nothing.
-    static string Add(string path)
+    static async Task<string> Add(string path)
     {
         path = Path.GetFullPath(path).TrimEnd('\\');
         if (List.Folders.Any(folder => Same(folder.Path, path))) return "That folder is already on the list.";
-        if (!IsAllowed(path)) return "Windows needs that folder as it is. Choose one of your own.";
-        List.Folders.Add(new GlassFolder { Path = path });
+        if (!GlassPlaces.IsAllowed(path)) return "Windows needs that folder as it is. Choose one of your own.";
+        List.LeftOut.RemoveAll(left => Same(left, path));
+        List.Folders.Add(new GlassFolder { Path = path, Change = FolderChange.IsByDesk(path) ? Inherited(path) : null });
         Save();
-        if (List.On) TurnToGlass(List.Folders.Last());
+        if (List.On) await Each(List.Folders.Skip(List.Folders.Count - 1), TurnToGlass);
         return "";
     }
 
-    static void Remove(string path)
+    static async Task Remove(string path)
     {
-        var folder = List.Folders.FirstOrDefault(one => Same(one.Path, path));
-        if (folder == null || !TurnBack(folder)) return;
-        List.Folders.Remove(folder);
-        Save();
+        await Each(List.Folders.Where(folder => Same(folder.Path, path)), folder =>
+        {
+            if (!TurnBack(folder)) return;
+            List.Folders.Remove(folder);
+            if (List.All) List.LeftOut.Add(folder.Path);
+        });
     }
 
     static bool Same(string one, string other) { return string.Equals(one, other, StringComparison.OrdinalIgnoreCase); }
-
-    // Not a whole drive, a network folder, or anything that belongs to Windows or to installed programs.
-    static bool IsAllowed(string path)
-    {
-        if (path.Length < 4 || path.StartsWith(@"\\")) return false;
-        var kept = new[]
-        {
-            Environment.SpecialFolder.Windows, Environment.SpecialFolder.ProgramFiles, Environment.SpecialFolder.ProgramFilesX86,
-            Environment.SpecialFolder.CommonApplicationData, Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolder.ApplicationData,
-        };
-        return !kept.Select(Environment.GetFolderPath).Any(root => (path + "\\").StartsWith(root + "\\", StringComparison.OrdinalIgnoreCase));
-    }
 
     static void TurnToGlass(GlassFolder folder)
     {

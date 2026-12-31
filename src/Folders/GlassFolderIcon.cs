@@ -16,13 +16,14 @@ static class GlassFolderIcon
     // The middle one is the newest and stands in front. Where: its centre, and how far it leans.
     static readonly float[][] Places = { new[] { 128f, 82, 0 }, new[] { 72f, 92, -9 }, new[] { 184f, 92, 9 } };
 
+    public static string Place { get { return Path.Combine(Program.Data, "folder-icons"); } }
+
     // pictures: PNG files, newest first. Null stands for a file without one.
     public static string Draw(byte[][] pictures)
     {
-        string folder = Path.Combine(Program.Data, "folder-icons");
-        Directory.CreateDirectory(folder);
+        Directory.CreateDirectory(Place);
         // A new name each time, because Windows remembers icons by their name.
-        string file = Path.Combine(folder, Guid.NewGuid().ToString("N") + ".ico");
+        string file = Path.Combine(Place, Guid.NewGuid().ToString("N") + ".ico");
         var images = pictures.Select(Open).ToArray();
         try { File.WriteAllBytes(file, Pack(Sizes.Select(size => Png(size, images)).ToArray())); }
         finally { foreach (var image in images) if (image != null) image.Dispose(); }

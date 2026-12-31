@@ -95,7 +95,7 @@ class NotchShelf : IDisposable
     }
 
     // Windows lets this folder be moved, and keeps its place here.
-    static string DownloadsFolder()
+    public static string DownloadsFolder()
     {
         const string Folders = @"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Explorer\Shell Folders";
         string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);

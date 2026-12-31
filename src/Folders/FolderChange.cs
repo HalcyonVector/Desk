@@ -16,10 +16,27 @@ class FolderChange
     public int FolderMarks { get; set; }
     public string After { get; set; } // the one Desk left
     public string Icon { get; set; }
+    public string GitNote { get; set; } // what was added to a code project's list of ignored files
+
+    // For a folder that was copied or moved together with its glass icon.
+    public FolderChange ForCopy()
+    {
+        return new FolderChange { Before = Before, FileMarks = FileMarks, FolderMarks = FolderMarks, After = After, GitNote = GitNote };
+    }
 
     static string Settings(string folder) { return Path.Combine(folder, "desktop.ini"); }
 
     static string Read(string file) { return File.Exists(file) ? Convert.ToBase64String(File.ReadAllBytes(file)) : null; }
+
+    // Set by you, by Windows or by another program, or by Desk itself in a folder it doesn't know.
+    public static bool HasSettings(string folder) { return File.Exists(Settings(folder)); }
+
+    public static bool IsByDesk(string folder)
+    {
+        return HasSettings(folder) && File.ReadAllText(Settings(folder), Encoding.Default).IndexOf(GlassFolderIcon.Place, StringComparison.OrdinalIgnoreCase) >= 0;
+    }
+
+    public bool IsTheOneIn(string folder) { return After != null && Read(Settings(folder)) == After; }
 
     public static FolderChange Remember(string folder)
     {
@@ -32,10 +49,11 @@ class FolderChange
         };
     }
 
-    public bool IsInPlace(string folder) { return After != null && File.Exists(Icon) && Read(Settings(folder)) == After; }
+    public bool IsInPlace(string folder) { return After != null && File.Exists(Icon) && IsTheOneIn(folder); }
 
     public void Wear(string folder, string icon)
     {
+        GitNote = global::GitNote.Add(folder) ?? GitNote;
         KeepingItsDate(folder, delegate
         {
             var settings = new CustomSettings { Size = Marshal.SizeOf(typeof(CustomSettings)), Mask = IconSetting, IconFile = icon };
@@ -57,6 +75,7 @@ class FolderChange
             if (now != null && now == After) PutBack(folder, file);
             else if (now != null) TakeOutIcon(file); // changed since by something else, so only Desk's part goes
         });
+        global::GitNote.Remove(folder, GitNote);
         Tell(folder);
         if (Icon != null) File.Delete(Icon);
     }

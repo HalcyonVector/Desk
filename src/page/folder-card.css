@@ -190,6 +190,9 @@ span.fc-sheet {
 
 /* Settings, Glass folders */
 .gf-list {
+  max-height: 300px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   margin: 0;
   padding: 0;
   list-style: none;
