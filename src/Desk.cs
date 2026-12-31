@@ -31,9 +31,7 @@ partial class DeskForm : Form
     readonly System.Windows.Forms.Timer watch = new System.Windows.Forms.Timer { Interval = 1000 };
     readonly Native.WinEventProc winEvent;
     readonly List<IntPtr> hooks = new List<IntPtr>();
-    readonly string posterFile = Path.Combine(Program.Data, "poster.txt");
     CoreWebView2Environment env;
-    Bitmap poster;
     bool ready, covered, quitting;
     DateTime hiddenSince = DateTime.MaxValue;
 
@@ -59,11 +57,19 @@ partial class DeskForm : Form
         watch.Tick += delegate { CheckCovered(); };
         Microsoft.Win32.SystemEvents.DisplaySettingsChanged += OnDisplay;
         Microsoft.Win32.SystemEvents.UserPreferenceChanged += OnDisplay;
+        Microsoft.Win32.SystemEvents.SessionSwitch += OnSession;
     }
 
     void OnDisplay(object s, EventArgs e)
     {
         if (IsHandleCreated && !quitting) BeginInvoke((Action)delegate { Place(); LoadPoster(); Invalidate(); if (dock != null) dock.ScreenChanged(); if (notch != null) notch.ScreenChanged(); });
+    }
+
+    // While the lock screen is up nobody sees the desktop, so that is when its picture changes.
+    void OnSession(object s, Microsoft.Win32.SessionSwitchEventArgs e)
+    {
+        if (e.Reason != Microsoft.Win32.SessionSwitchReason.SessionLock) return;
+        if (IsHandleCreated && !quitting) BeginInvoke((Action)delegate { Send("locked", null); });
     }
 
     protected override bool ShowWithoutActivation { get { return true; } }
@@ -141,6 +147,7 @@ partial class DeskForm : Form
         foreach (var h in hooks) Native.UnhookWinEvent(h);
         Microsoft.Win32.SystemEvents.DisplaySettingsChanged -= OnDisplay;
         Microsoft.Win32.SystemEvents.UserPreferenceChanged -= OnDisplay;
+        Microsoft.Win32.SystemEvents.SessionSwitch -= OnSession;
         web.Dispose();
         Close();
         if (poster != null) poster.Dispose();
@@ -152,60 +159,6 @@ partial class DeskForm : Form
         if (!quitting && e.CloseReason == CloseReason.UserClosing) { e.Cancel = true; return; } // Alt+F4
         quitting = true;
         base.OnFormClosing(e);
-    }
-
-    /* ---------- the picture shown while the page loads ---------- */
-
-    string WallpaperName() { return File.Exists(posterFile) ? File.ReadAllText(posterFile).Trim() : "assets/wallpaper-dusk.jpg"; }
-
-    void LoadPoster()
-    {
-        try
-        {
-            var name = WallpaperName();
-            var file = LocalFile("/" + name);
-            if (file == null) return;
-            if (LoadReadyPoster()) return;
-            using (var src = Image.FromFile(file))
-            {
-                var next = new Bitmap(Width, Height, PixelFormat.Format24bppRgb);
-                using (var g = Graphics.FromImage(next))
-                {
-                    g.InterpolationMode = InterpolationMode.HighQualityBilinear;
-                    float s = Math.Max((float)Width / src.Width, (float)Height / src.Height);
-                    float w = src.Width * s, h = src.Height * s;
-                    g.DrawImage(src, (Width - w) * .5f, (Height - h) * .42f, w, h); // same crop as .wall in styles.css
-                }
-                if (poster != null) poster.Dispose();
-                poster = next;
-            }
-            poster.Save(FirstPicture.FileIn(Program.Data), ImageFormat.Bmp); // for FirstPicture next time
-        }
-        catch (Exception x) { Program.Log("poster " + x.Message); }
-    }
-
-    // The copy made last time, if the picture and the screen are still the same.
-    bool LoadReadyPoster()
-    {
-        var made = FirstPicture.FileIn(Program.Data);
-        try
-        {
-            if (!File.Exists(made) || File.Exists(posterFile) && File.GetLastWriteTimeUtc(posterFile) > File.GetLastWriteTimeUtc(made)) return false;
-            using (var src = Image.FromFile(made))
-            {
-                if (src.Width != Width || src.Height != Height) return false;
-                if (poster != null) poster.Dispose();
-                poster = new Bitmap(src);
-            }
-            return true;
-        }
-        catch (Exception) { return false; } // damaged: make it again
-    }
-
-    protected override void OnPaintBackground(PaintEventArgs e)
-    {
-        if (poster == null) base.OnPaintBackground(e);
-        else e.Graphics.DrawImage(poster, ClientRectangle);
     }
 
     /* ---------- messages from the page ---------- */
@@ -253,19 +206,10 @@ partial class DeskForm : Form
                 case "inboxdone": inbox.Answer(value); break;
                 case "tryreminder": Remind("Lab in 10 min", "2:00 pm to 3:00 pm, Room 204. This is only an example."); break;
                 case "tint": TakeTint(value as string); break;
-                case "poster":
-                    var name = value as string ?? "";
-                    if (name.EndsWith(".jpg") && LocalFile("/" + name) != null) 
-                    {
-                        if (File.Exists(posterFile) && File.ReadAllText(posterFile).Trim() == name) break;
-                        File.WriteAllText(posterFile, name);
-                        LoadPoster();
-                        Invalidate();
-                        if (dock != null && poster != null) dock.TakeColour(poster);
-                        if (notch != null && poster != null) notch.TakeColour(poster);
-                        WindowsWallpaper.Match();
-                    }
-                    break;
+                case "poster": TakePoster((Dictionary<string, object>)value); break;
+                case "ownpicture?": Send("ownpicture", HasOwn(value)); break;
+                case "ownpicture": KeepOwn((Dictionary<string, object>)value); break;
+                case "ownpicturegone": ForgetOwn(value); break;
             }
         }
         catch (Exception x) { Program.Log("message failed " + x.Message); }

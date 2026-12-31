@@ -15,6 +15,7 @@
       document.dispatchEvent(new Event('visibilitychange'));
     }
     if (data.type === 'opencalendar') window.desk.openCalendar?.();
+    if (data.type === 'locked') document.dispatchEvent(new Event('desk-locked'));
   });
   window.desk = {
     send: (type, value) => host?.postMessage({ type, value }),

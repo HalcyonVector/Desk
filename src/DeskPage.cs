@@ -101,7 +101,8 @@ partial class DeskForm
 
     string LocalFile(string path)
     {
-        var root = Path.GetFullPath(pageDir) + "\\";
+        bool own = path.StartsWith("/" + OwnPictures + "/"); // your photos are kept with Desk's data, not with the page
+        var root = Path.GetFullPath(own ? Program.Data : pageDir) + "\\";
         var full = Path.GetFullPath(Path.Combine(root, Uri.UnescapeDataString(path).TrimStart('/').Replace('/', '\\')));
         return full.StartsWith(root, StringComparison.OrdinalIgnoreCase) && File.Exists(full) && Mime.ContainsKey(Path.GetExtension(full).ToLowerInvariant()) ? full : null;
     }

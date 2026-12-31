@@ -50,29 +50,78 @@ body:has(.time.clock-hold) .wall {
   color: rgba(255, 255, 255, 0.68);
 }
 
-.desk-foot {
-  padding: 14px 22px 18px;
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
-  font-size: 12.5px;
-  line-height: 1.5;
-  color: rgba(255, 255, 255, 0.66);
+.desk-credit {
+  padding-top: 6px;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.6);
 }
-.desk-foot p {
-  margin: 0 0 6px;
-}
-.desk-foot p:last-child {
-  margin: 0;
-}
-.desk-foot a {
-  color: rgba(255, 255, 255, 0.9);
+.desk-credit a {
+  color: inherit;
   text-underline-offset: 2px;
 }
-.desk-foot a:focus-visible {
+.desk-credit a:focus-visible {
   outline: 2px solid #fff;
   outline-offset: 2px;
   border-radius: 3px;
 }
 
+/* Five choices need the whole width, so they go under their label. */
+.s-row:has(> [aria-label='Change by itself']) {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+[aria-label='Change by itself'] button {
+  flex: 1;
+  padding-inline: 4px;
+}
+
+/* Which pictures take turns: a tick on each one. */
+.wall-cell {
+  position: relative;
+}
+.wall-cell .wall-item {
+  display: block;
+  width: 100%;
+}
+.wall-cell .wall-item img {
+  transition: opacity 0.2s ease;
+}
+.wall-cell.left-out .wall-item img {
+  opacity: 0.32;
+}
+.wall-tick {
+  position: absolute;
+  top: 5px;
+  left: 5px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1.5px solid rgba(255, 255, 255, 0.85);
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.55);
+  color: transparent;
+  cursor: pointer;
+}
+.wall-tick::before {
+  content: '';
+  width: 10px;
+  height: 5px;
+  margin-top: -3px;
+  border: solid currentColor;
+  border-width: 0 0 2px 2px;
+  transform: rotate(-45deg);
+}
+.wall-tick[aria-pressed='true'] {
+  background: #fff;
+  color: #12181b;
+}
+.wall-tick:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
 /* Helper text and panels stay readable over a bright sky. */
 dialog.settings {
   background: rgba(20, 20, 26, 0.84);

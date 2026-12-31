@@ -12,7 +12,7 @@ import { createSearch, ENGINES } from './search.js';
 import { flip, exit, measure, play, reducedMotion } from './motion.js';
 import { openNotes, NOTES_ICON } from './notes.js';
 import { setClock24 } from './timefmt.js';
-import { startSame, laptopFor, startLaptop, laptopIcon, isLightTile, isLaptop, aboutRow, laptopSettings, firstApps } from './laptop.js';
+import { startSame, laptopFor, startLaptop, laptopIcon, isLightTile, isLaptop, weatherCredit, laptopSettings, firstApps } from './laptop.js';
 import { renderChooser } from './chooser.js';
 import { startPlaces, kmBetween } from './places.js';
 import { useHolidays } from './classes.js';
@@ -27,6 +27,7 @@ import { startReminders, DEFAULTS as REMIND } from './reminders.js';
 import { startInbox } from './inbox.js';
 import { coloursFor, wear } from './theme.js';
 import { gather, deal, warm } from './shuffle.js';
+import { TURNS, turnOf, turnHint, setTurn, turnDue, nextPicture, show as showTurn, planNext, tellPictures, withTick } from './turns.js';
 import { sayLength } from './commands.js';
 import { startDock } from './dock.js';
 import { startNotch } from './notch.js';
@@ -372,7 +373,39 @@ function sceneOf(p, when = new Date()) { // never the same picture as another mo
   const i = state.profiles.indexOf(p), taken = state.profiles.filter((o, k) => o !== p && (!o.wallAuto || k < i)).map((o) => (o.wallAuto ? sceneOf(o, when) : o.wallpaper || 'builtin'));
   return sceneFor(when, window.desk.place(), taken);
 }
-function syncScene(p) { if (p.wallAuto) p.wallpaper = sceneOf(p); }
+// The pictures that take turns: see src/page/js/turns.js.
+let ownPictures = null; // read once, after the first picture is up
+function picturesFor(p) { // never the same picture as another mode
+  const taken = state.profiles.filter((o) => o !== p).map((o) => o.wallpaper || 'builtin');
+  return [...BUILTIN_ORDER, ...(ownPictures || [])].filter((id) => !taken.includes(id));
+}
+function syncScene(p) { // the mode that is about to show
+  if (p.wallAuto) p.wallpaper = sceneOf(p);
+  else if (!booted && p.wallTurn === 'unlock' && p.wallNext) showTurn(p, p.wallNext, picturesFor(p)); // Desk.exe already shows this one
+  else if (booted && turnDue(p)) showTurn(p, nextPicture(p, picturesFor(p)), picturesFor(p));
+}
+function turnPicture({ unseen = document.hidden } = {}) {
+  const p = profile();
+  const id = nextPicture(p, picturesFor(p));
+  if (switching || id === p.wallpaper) return;
+  stashClock();
+  p.wallAuto = false;
+  showTurn(p, id, picturesFor(p));
+  if (unseen) { loadClock(); applyTypeStyle(); }
+  applyWallpaper(null, { rise: !unseen });
+  save();
+}
+document.addEventListener('desk-locked', () => { if (profile().wallTurn === 'unlock') turnPicture({ unseen: true }); });
+async function tellDesk() {
+  ownPictures ??= (await listWallpapers().catch(() => [])).map((w) => w.id);
+  const p = profile(), planned = p.wallNext;
+  const next = planNext(p, picturesFor(p));
+  if (p.wallNext !== planned) save();
+  tellPictures(p.wallpaper || 'builtin', next, {
+    builtin: (id) => BUILTINS[id]?.bg,
+    load: async (id) => (await getWallpaper(id))?.bg,
+  }).catch(() => {}); // the picture on the page doesn't depend on it
+}
 let dockDay = new Date().toDateString();
 function followClock(now) {
   if (switching) return;
@@ -384,6 +417,7 @@ function followClock(now) {
     save();
   }
   if (profile().wallAuto) useWallpaper(sceneOf(profile(), now));
+  else if (turnDue(profile(), now)) turnPicture();
 }
 
 /* ============================ top bar ============================ */
@@ -596,6 +630,7 @@ function applyWidgetsShown() {
     if (act === 'widgets') openAddSheet('widgets');
     if (act === 'today') showToday();
     if (act === 'shown') $('#widgetsBtn').click();
+    if (act === 'next') turnPicture();
     if (act === 'settings') openSettings();
     if (act === 'place') { window.desk.openSection('weather'); setTimeout(() => $('#citySearch').focus({ preventScroll: true }), 400); }
     if (act === 'wallpaper') { openSettings(); const s = $('#wallGrid').closest('.s-section'); if (!s.classList.contains('open')) s.querySelector('button').click(); s.scrollIntoView({ block: 'nearest' }); }
@@ -1595,15 +1630,15 @@ const SETTINGS = [
     summary: () => `${modesOn() ? profile().name + ': ' : ''}${currentWallRec?.name || BUILTINS[profile().wallpaper]?.name || 'Mountains'}${state.settings.wallBlur ? ' · blurred' : ''}`,
     items: [
       {
+        type: 'segment', label: 'Change by itself', options: TURNS,
+        hint: () => turnHint(profile()),
+        get: () => turnOf(profile()),
+        set: (v) => { setTurn(profile(), v); save(); if (v === 'scene') useWallpaper(sceneOf(profile())); else tellDesk(); settingsUI.refresh(); },
+      },
+      {
         type: 'custom',
         render: (el) => { el.innerHTML = '<div class="s-hint wall-for" id="wallFor"></div><div class="wall-grid" id="wallGrid"></div>'; },
         refresh: () => { $('#wallFor').textContent = modesOn() ? `Wallpaper for ${profile().name} mode` : 'Wallpaper'; renderWallGrid(); },
-      },
-      {
-        type: 'toggle', label: 'Follow the time of day',
-        hint: 'Mist in the morning, the glen by day, dusk around sunset, starlit mountains at night. Skips a picture your other mode is using',
-        get: () => !!profile().wallAuto,
-        set: (v) => { profile().wallAuto = v; save(); if (v) useWallpaper(sceneOf(profile())); settingsUI.refresh(); },
       },
       {
         type: 'toggle', label: 'Colours follow the wallpaper',
@@ -1766,6 +1801,7 @@ const SETTINGS = [
       },
       { type: 'custom', when: () => !places.both(), render: renderLocationRow, refresh: refreshLocationRow },
       { type: 'custom', render: (el) => { el.classList.add('pl'); places.draw(el); }, refresh: () => { const box = document.querySelector('.pl'); if (box && !places.editing() && !box.querySelector('input')?.value) places.draw(box); } },
+      { type: 'custom', render: weatherCredit },
     ],
   },
   {
@@ -1863,6 +1899,7 @@ async function resetEverything() {
   selfWrite = true;
   await store.clear();
   await clearWallpapers().catch(() => {});
+  window.desk.send('ownpicturegone', '*');
   await removeEngine().catch(() => {});
   location.reload();
 }
@@ -1873,7 +1910,6 @@ function initSettings() {
     openSections: () => [],
     setOpenSections: () => {},
   });
-  $('#settingsBody').after(aboutRow());
   syncAdvanced();
 }
 function syncAdvanced() {
@@ -1997,6 +2033,7 @@ const BUILTINS = {
   neonrain: { name: 'Neon rain', by: 'masahiro miyagi', bg: 'assets/wallpaper-neonrain.jpg', thumb: 'assets/wallpaper-neonrain-thumb.jpg', clockTop: 6, clockFade: 0 },
   nebula: { name: 'Carina Nebula', by: 'NASA Hubble Space Telescope', bg: 'assets/wallpaper-nebula.jpg', thumb: 'assets/wallpaper-nebula-thumb.jpg', clockTop: 12, clockFade: 0 },
 };
+const BUILTIN_ORDER = ['dusk', 'glen', 'mist', 'builtin', ...Object.keys(BUILTINS).filter((k) => BUILTINS[k].by)];
 const DEFAULT_CLOCK_TOP = 14; // vh
 let currentWallRec = null;    // the saved record of the wallpaper on screen (null = built-in)
 
@@ -2228,7 +2265,7 @@ function flatWall() {
 // rise: wallpaper choice only. The clock keeps its old look until the crossfade, then rises in.
 async function applyWallpaper(onShow, { rise = false } = {}) {
   let id = profile().wallpaper || 'builtin';
-  if (BUILTINS[id]) window.desk.send('poster', BUILTINS[id].bg);
+  tellDesk();
   let pick = BUILTINS[id] || BUILTINS.builtin, urls = [];
   let rec = null;
   if (!BUILTINS[id]) {
@@ -2297,8 +2334,8 @@ async function renderWallGrid() {
   const grid = $('#wallGrid');
   thumbUrls.forEach(URL.revokeObjectURL); thumbUrls = [];
   let mine = [];
-  try { mine = await listWallpapers(); } catch { /* storage unavailable */ }
-  const items = [...['dusk', 'glen', 'mist', 'builtin', ...Object.keys(BUILTINS).filter((k) => BUILTINS[k].by)].map((id) => ({ id, by: BUILTINS[id].by, name: BUILTINS[id].name, thumb: BUILTINS[id].thumb })),
+  try { mine = await listWallpapers(); ownPictures = mine.map((w) => w.id); } catch { /* storage unavailable */ }
+  const items = [...BUILTIN_ORDER.map((id) => ({ id, by: BUILTINS[id].by, name: BUILTINS[id].name, thumb: BUILTINS[id].thumb })),
     ...mine.map((w) => { const u = URL.createObjectURL(w.thumb); thumbUrls.push(u); return { id: w.id, name: w.name, thumb: u, mine: true, clockFade: w.clockFade }; })];
   grid.innerHTML = '';
   for (const it of items) {
@@ -2319,6 +2356,8 @@ async function renderWallGrid() {
         e.stopPropagation();
         if (!(await uiConfirm({ title: `Delete “${it.name}”?`, message: 'Modes using it switch back to Mountains.', confirmLabel: 'Delete wallpaper', danger: true }))) return;
         await deleteWallpaper(it.id);
+        window.desk.send('ownpicturegone', it.id);
+        ownPictures = ownPictures.filter((id) => id !== it.id);
         for (const p of state.profiles) if (p.wallpaper === it.id) {
           if (p.wallClocks) delete p.wallClocks[it.id];
           p.wallpaper = 'builtin';
@@ -2331,11 +2370,12 @@ async function renderWallGrid() {
       b.append(x);
     }
     b.addEventListener('click', () => {
+      profile().wallTurnedAt = Date.now();
       if (profile().wallAuto) { profile().wallAuto = false; save(); settingsUI.refresh(); }
       useWallpaper(it.id);
       grid.querySelectorAll('.wall-item').forEach((el) => el.setAttribute('aria-checked', String((profile().wallpaper || 'builtin') === it.id && el === b)));
     });
-    grid.append(b);
+    grid.append(withTick(b, it.id, profile(), () => { save(); tellDesk(); }));
   }
   const add = document.createElement('button');
   add.type = 'button';

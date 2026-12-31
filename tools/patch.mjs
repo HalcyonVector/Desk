@@ -91,7 +91,7 @@ edit('js/app.js', [
   [/import .*updater\.js';\n/, ''],
   [
     'import { pictureColors,',
-    "import { startSame, laptopFor, startLaptop, laptopIcon, isLightTile, isLaptop, aboutRow, laptopSettings, firstApps } from './laptop.js';\nimport { pictureColors,",
+    "import { startSame, laptopFor, startLaptop, laptopIcon, isLightTile, isLaptop, weatherCredit, laptopSettings, firstApps } from './laptop.js';\nimport { pictureColors,",
   ],
   ["    document.title = 'New Tab';\n", ''],
   [" || !$('#engineOverlay').hidden) return;\n  if (e.target", ') return;\n  if (e.target'],
@@ -167,10 +167,6 @@ const laptop = startLaptop({
   [cut('async function exportBackup', 'async function resetEverything')[0], ''],
   ["message: 'BetterTab goes back", "message: 'Desk goes back"],
   [cut('/\\*\\*\n \\* [^\\n]*\n(?: \\*[^\\n]*\n)*?[^\\n]*\\*/\nfunction checkBackup', 'function initSettings')[0], ''],
-  [
-    '  syncAdvanced();\n}\nfunction syncAdvanced',
-    "  $('#settingsBody').after(aboutRow());\n  syncAdvanced();\n}\nfunction syncAdvanced",
-  ],
   ["  if (!$('#engineOverlay').hidden) return;\n", ''],
   [cut('let engineBusy = false;', '/\\* =+ weather =+ \\*/')[0], ''],
   [/, engineInstalled, downloadEngine, removeEngine, MODEL_SIZE_MB,\n/, ',\n'],
@@ -205,7 +201,7 @@ boot().catch(showRecovery);`,
   ],
   [
     "async function applyWallpaper(onShow, { rise = false } = {}) {\n  let id = profile().wallpaper || 'builtin';",
-    "async function applyWallpaper(onShow, { rise = false } = {}) {\n  let id = profile().wallpaper || 'builtin';\n  if (BUILTINS[id]) window.desk.send('poster', BUILTINS[id].bg);",
+    "async function applyWallpaper(onShow, { rise = false } = {}) {\n  let id = profile().wallpaper || 'builtin';\n  tellDesk();",
   ],
   [
     "      time.style.animation = '';\n    });\n  });\n}\n\n// Same",
@@ -368,7 +364,39 @@ function sceneOf(p, when = new Date()) { // never the same picture as another mo
   const i = state.profiles.indexOf(p), taken = state.profiles.filter((o, k) => o !== p && (!o.wallAuto || k < i)).map((o) => (o.wallAuto ? sceneOf(o, when) : o.wallpaper || 'builtin'));
   return sceneFor(when, window.desk.place(), taken);
 }
-function syncScene(p) { if (p.wallAuto) p.wallpaper = sceneOf(p); }
+// The pictures that take turns: see src/page/js/turns.js.
+let ownPictures = null; // read once, after the first picture is up
+function picturesFor(p) { // never the same picture as another mode
+  const taken = state.profiles.filter((o) => o !== p).map((o) => o.wallpaper || 'builtin');
+  return [...BUILTIN_ORDER, ...(ownPictures || [])].filter((id) => !taken.includes(id));
+}
+function syncScene(p) { // the mode that is about to show
+  if (p.wallAuto) p.wallpaper = sceneOf(p);
+  else if (!booted && p.wallTurn === 'unlock' && p.wallNext) showTurn(p, p.wallNext, picturesFor(p)); // Desk.exe already shows this one
+  else if (booted && turnDue(p)) showTurn(p, nextPicture(p, picturesFor(p)), picturesFor(p));
+}
+function turnPicture({ unseen = document.hidden } = {}) {
+  const p = profile();
+  const id = nextPicture(p, picturesFor(p));
+  if (switching || id === p.wallpaper) return;
+  stashClock();
+  p.wallAuto = false;
+  showTurn(p, id, picturesFor(p));
+  if (unseen) { loadClock(); applyTypeStyle(); }
+  applyWallpaper(null, { rise: !unseen });
+  save();
+}
+document.addEventListener('desk-locked', () => { if (profile().wallTurn === 'unlock') turnPicture({ unseen: true }); });
+async function tellDesk() {
+  ownPictures ??= (await listWallpapers().catch(() => [])).map((w) => w.id);
+  const p = profile(), planned = p.wallNext;
+  const next = planNext(p, picturesFor(p));
+  if (p.wallNext !== planned) save();
+  tellPictures(p.wallpaper || 'builtin', next, {
+    builtin: (id) => BUILTINS[id]?.bg,
+    load: async (id) => (await getWallpaper(id))?.bg,
+  }).catch(() => {}); // the picture on the page doesn't depend on it
+}
 let dockDay = new Date().toDateString();
 function followClock(now) {
   if (switching) return;
@@ -380,23 +408,26 @@ function followClock(now) {
     save();
   }
   if (profile().wallAuto) useWallpaper(sceneOf(profile(), now));
+  else if (turnDue(profile(), now)) turnPicture();
 }
 
 /* ============================ top bar ============================ */`,
   ],
   [
     "    b.addEventListener('click', () => {\n      useWallpaper(it.id);",
-    "    b.addEventListener('click', () => {\n      if (profile().wallAuto) { profile().wallAuto = false; save(); settingsUI.refresh(); }\n      useWallpaper(it.id);",
+    "    b.addEventListener('click', () => {\n      profile().wallTurnedAt = Date.now();\n      if (profile().wallAuto) { profile().wallAuto = false; save(); settingsUI.refresh(); }\n      useWallpaper(it.id);",
   ],
   [
-    "      { type: 'slider', key: 'wallBlur'",
+    "      {\n        type: 'custom',\n        render: (el) => { el.innerHTML = '<div class=\"s-hint wall-for\"",
     `      {
-        type: 'toggle', label: 'Follow the time of day',
-        hint: 'Mist in the morning, the glen by day, dusk around sunset, starlit mountains at night. Skips a picture your other mode is using',
-        get: () => !!profile().wallAuto,
-        set: (v) => { profile().wallAuto = v; save(); if (v) useWallpaper(sceneOf(profile())); settingsUI.refresh(); },
+        type: 'segment', label: 'Change by itself', options: TURNS,
+        hint: () => turnHint(profile()),
+        get: () => turnOf(profile()),
+        set: (v) => { setTurn(profile(), v); save(); if (v === 'scene') useWallpaper(sceneOf(profile())); else tellDesk(); settingsUI.refresh(); },
       },
-      { type: 'slider', key: 'wallBlur'`,
+      {
+        type: 'custom',
+        render: (el) => { el.innerHTML = '<div class="s-hint wall-for"`,
   ],
   [
     "    icon: ICON.widgets,\n    advanced: true,\n    summary: () => (state.settings.widgetsFree ? 'Move freely' : 'Snap to grid'),\n    items: [\n      {\n        type: 'toggle', key: 'widgetsFree',",
@@ -442,7 +473,7 @@ edit('newtab.html', [
   ],
   [
     '  <div class="menu" id="menu" role="menu" hidden>',
-    '  <div class="menu" id="deskMenu" role="menu" aria-label="Desk" hidden>\n    <button type="button" role="menuitem" data-do="place" hidden>Change location</button>\n    <button type="button" role="menuitem" data-do="widgets">Add widgets</button>\n    <button type="button" role="menuitem" data-do="shown">Hide widgets</button>\n    <button type="button" role="menuitem" data-do="wallpaper">Change wallpaper</button>\n    <button type="button" role="menuitem" data-do="settings">Settings</button>\n  </div>\n  <div class="menu" id="menu" role="menu" hidden>',
+    '  <div class="menu" id="deskMenu" role="menu" aria-label="Desk" hidden>\n    <button type="button" role="menuitem" data-do="place" hidden>Change location</button>\n    <button type="button" role="menuitem" data-do="widgets">Add widgets</button>\n    <button type="button" role="menuitem" data-do="shown">Hide widgets</button>\n    <button type="button" role="menuitem" data-do="next">Next picture</button>\n    <button type="button" role="menuitem" data-do="wallpaper">Change wallpaper</button>\n    <button type="button" role="menuitem" data-do="settings">Settings</button>\n  </div>\n  <div class="menu" id="menu" role="menu" hidden>',
   ],
 ]);
 edit('js/app.js', [
@@ -479,6 +510,7 @@ edit('js/app.js', [
     hide();
     if (act === 'widgets') openAddSheet('widgets');
     if (act === 'shown') $('#widgetsBtn').click();
+    if (act === 'next') turnPicture();
     if (act === 'settings') openSettings();
     if (act === 'place') { window.desk.openSection('weather'); setTimeout(() => $('#citySearch').focus({ preventScroll: true }), 400); }
     if (act === 'wallpaper') { openSettings(); const s = $('#wallGrid').closest('.s-section'); if (!s.classList.contains('open')) s.querySelector('button').click(); s.scrollIntoView({ block: 'nearest' }); }
@@ -552,7 +584,27 @@ edit('js/app.js', [
   ],
   [
     "...['dusk', 'glen', 'mist', 'builtin'].map((id) => ({ id, name: BUILTINS[id].name,",
-    "...['dusk', 'glen', 'mist', 'builtin', ...Object.keys(BUILTINS).filter((k) => BUILTINS[k].by)].map((id) => ({ id, by: BUILTINS[id].by, name: BUILTINS[id].name,",
+    '...BUILTIN_ORDER.map((id) => ({ id, by: BUILTINS[id].by, name: BUILTINS[id].name,',
+  ],
+  [
+    '  await clearWallpapers().catch(() => {});',
+    "  await clearWallpapers().catch(() => {});\n  window.desk.send('ownpicturegone', '*');",
+  ],
+  [
+    'const DEFAULT_CLOCK_TOP',
+    "const BUILTIN_ORDER = ['dusk', 'glen', 'mist', 'builtin', ...Object.keys(BUILTINS).filter((k) => BUILTINS[k].by)];\nconst DEFAULT_CLOCK_TOP",
+  ],
+  [
+    '    });\n    grid.append(b);\n  }\n  const add =',
+    '    });\n    grid.append(withTick(b, it.id, profile(), () => { save(); tellDesk(); }));\n  }\n  const add =',
+  ],
+  [
+    '  try { mine = await listWallpapers(); }',
+    '  try { mine = await listWallpapers(); ownPictures = mine.map((w) => w.id); }',
+  ],
+  [
+    '        await deleteWallpaper(it.id);\n',
+    "        await deleteWallpaper(it.id);\n        window.desk.send('ownpicturegone', it.id);\n        ownPictures = ownPictures.filter((id) => id !== it.id);\n",
   ],
   [
     '    b.title = it.name;\n    const im',
@@ -853,7 +905,7 @@ const searchUI = createSearch({
   ],
   [
     "      { type: 'custom', render: renderLocationRow, refresh: refreshLocationRow },",
-    "      { type: 'custom', when: () => !places.both(), render: renderLocationRow, refresh: refreshLocationRow },\n      { type: 'custom', render: (el) => { el.classList.add('pl'); places.draw(el); }, refresh: () => { const box = document.querySelector('.pl'); if (box && !places.editing() && !box.querySelector('input')?.value) places.draw(box); } },",
+    "      { type: 'custom', when: () => !places.both(), render: renderLocationRow, refresh: refreshLocationRow },\n      { type: 'custom', render: (el) => { el.classList.add('pl'); places.draw(el); }, refresh: () => { const box = document.querySelector('.pl'); if (box && !places.editing() && !box.querySelector('input')?.value) places.draw(box); } },\n      { type: 'custom', render: weatherCredit },",
   ],
   [
     'settings: remind, fmt: fmtTime,',
@@ -1017,7 +1069,7 @@ edit('js/icons.js', [
 edit('js/app.js', [
   [
     "import { startInbox } from './inbox.js';",
-    "import { startInbox } from './inbox.js';\nimport { coloursFor, wear } from './theme.js';\nimport { gather, deal, warm } from './shuffle.js';",
+    "import { startInbox } from './inbox.js';\nimport { coloursFor, wear } from './theme.js';\nimport { gather, deal, warm } from './shuffle.js';\nimport { TURNS, turnOf, turnHint, setTurn, turnDue, nextPicture, show as showTurn, planNext, tellPictures, withTick } from './turns.js';",
   ],
   [
     'function readWallPalette() {\n  wallPalette = pictureColors(wallBg);\n',

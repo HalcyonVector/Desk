@@ -347,12 +347,15 @@ export function laptopSettings(icon, refresh, same) {
   };
 }
 
-// The page's compact footer, at the end of Settings so the desktop itself stays clear.
-export function aboutRow() {
-  const f = document.createElement('footer');
-  f.className = 'desk-foot';
-  const link = (href, text) => `<a href="${href}" target="_blank" rel="noopener">${text}</a>`;
-  f.innerHTML = `<p>Desk keeps your setup on this laptop. Weather and air quality are estimates from ${link('https://open-meteo.com/', 'Open-Meteo')}, so check official warnings.</p>
-    <p>Built by <b>Sagnik</b> ${link('https://github.com/HalcyonVector', '@HalcyonVector')}. Adapted from ${link('https://github.com/rahul-codes-insta/better-tab', 'BetterTab')} by Rahul Codes, ${link('https://github.com/rahul-codes-insta/better-tab/blob/main/LICENSE', 'MIT license')}.</p>`;
-  return f;
+// Open-Meteo's data is free to use as long as it is credited with a link where it is shown.
+export function weatherCredit(el) {
+  const link = document.createElement('a');
+  Object.assign(link, {
+    href: 'https://open-meteo.com/',
+    target: '_blank',
+    rel: 'noopener',
+    textContent: 'Open-Meteo',
+  });
+  el.classList.add('desk-credit');
+  el.replaceChildren('Weather data by ', link);
 }

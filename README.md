@@ -140,7 +140,8 @@ Measured on one laptop (Windows 11, 1920x1080 at 125% scaling):
 - Thirty-seven pictures, or your own. Where the clock would cover a peak or a skyline, that part is cut out so the clock sits behind it.
 - Among them: Old Trafford at sunset, a floodlit ground, two cars at night, a castle under storm clouds, lightning over a city, Manhattan, Tokyo, Mount Fuji, a torii by the sea, the Carina Nebula, and Kolkata with the Howrah Bridge, the Victoria Memorial, a yellow taxi, the trams and Durga.
 - **Colours follow the wallpaper.** Buttons, marks and the glass of the widgets, the dock and the notch take theirs from the main colour of the picture. This can be turned off.
-- Can follow the time of day, and avoids showing the same picture in both modes.
+- **Changes by itself**, like the lock screen: every hour, every day, with the daylight, or each time you unlock or start the laptop. Every picture gets its turn before one comes back, you can leave some out, and both modes never show the same one.
+- **Never slows the start.** The next start's picture is chosen and prepared ahead, and the change on unlocking happens while the screen is still locked.
 
 ---
 
@@ -207,6 +208,7 @@ Desk/
     Apps.cs        installed apps and their icons
     Outside.cs     fetching public pages for the widgets
     Cover.cs, Autostart.cs, Native.cs  small helpers
+    DeskPoster.cs    the picture behind the page, and the one prepared for the next start
     FirstPicture.cs  the wallpaper drawn first at sign-in, while the rest loads
     WindowsWallpaper.cs  the option that matches the Windows wallpaper
     Laptop.cs      laptop readings, current track and recent files

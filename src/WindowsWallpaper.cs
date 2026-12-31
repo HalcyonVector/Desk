@@ -56,6 +56,8 @@ static class WindowsWallpaper
         if (!Ours(now)) File.WriteAllLines(BeforeFile, new[] { now, api.GetPosition().ToString() });
         api.SetWallpaper(null, file);
         api.SetPosition(4); // fill
+        foreach (var old in Directory.GetFiles(Folder, "*.jpg").Where(f => !string.Equals(f, file, StringComparison.OrdinalIgnoreCase)))
+            try { File.Delete(old); } catch (IOException) { } // still being read: next time
     }
 
     static void RestoreNow()
