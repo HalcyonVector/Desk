@@ -10,6 +10,8 @@ export default [
     languageOptions: { globals: globals.browser },
   },
   { files: ['tools/*.mjs'], languageOptions: { globals: globals.node } },
+  // It draws inside a browser page that it opens itself.
+  { files: ['tools/draw-wallpapers.mjs'], languageOptions: { globals: { ...globals.node, ...globals.browser } } },
   {
     rules: {
       'no-unused-vars': ['error', { args: 'none', caughtErrors: 'none' }],

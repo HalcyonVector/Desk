@@ -107,6 +107,7 @@ class DockWindow : Form
     }
 
     public void TakeColour(Image wallpaper) { stage.TakeColour(wallpaper); }
+    public void TintChanged() { stage.Refresh(); }
 
     void Rebuild()
     {

@@ -1,3 +1,6 @@
+The other wallpapers offered under their own names (Iron Castle to Howrah Evening) are original scenes drawn for Desk
+by tools/draw-wallpapers.mjs. They use no official art, crests or logos.
+
 Photos from Unsplash (https://unsplash.com/license)
 
 Alpenglow: Samuel Zeller, https://unsplash.com/photos/9RqA6tnT0gA

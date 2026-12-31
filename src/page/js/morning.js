@@ -201,11 +201,25 @@ function softWallpaper() {
   return veil;
 }
 
+// The screen goes dark, and the lights come up on the card. Only opacity changes, which is cheap to draw.
+async function lightsUp(show) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return show();
+  const dark = el('div', 'lights');
+  document.body.append(dark);
+  await dark.animate({ opacity: [0, 1] }, { duration: 260, easing: 'ease-in' }).finished.catch(() => {});
+  show();
+  const up = { duration: 1100, delay: 220, easing: 'cubic-bezier(.45, 0, .3, 1)', fill: 'backwards' };
+  await dark.animate({ opacity: [1, 0] }, up).finished.catch(() => {});
+  dark.remove();
+  return undefined;
+}
+
 export function startMorning(get) {
   let card = null,
     veil = null,
     shownFor = '',
-    turn = 0;
+    turn = 0,
+    dimming = false;
 
   function close() {
     if (!card) return;
@@ -352,7 +366,11 @@ export function startMorning(get) {
     if (document.hidden) return;
     const now = new Date(),
       day = dayOf(now);
-    if (card ? shownFor !== day : get.on() && get.seen() !== day) open();
+    if (dimming || !(card ? shownFor !== day : get.on() && get.seen() !== day)) return;
+    dimming = true;
+    lightsUp(() => open()).finally(() => {
+      dimming = false;
+    });
   };
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && card && !document.querySelector('dialog[open], .cl-panel')) close();

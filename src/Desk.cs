@@ -252,6 +252,7 @@ partial class DeskForm : Form
                 case "inbox?": inbox.Open(); break;
                 case "inboxdone": inbox.Answer(value); break;
                 case "tryreminder": Remind("Lab in 10 min", "2:00 pm to 3:00 pm, Room 204. This is only an example."); break;
+                case "tint": TakeTint(value as string); break;
                 case "poster":
                     var name = value as string ?? "";
                     if (name.EndsWith(".jpg") && LocalFile("/" + name) != null) 
@@ -268,6 +269,13 @@ partial class DeskForm : Form
             }
         }
         catch (Exception x) { Program.Log("message failed " + x.Message); }
+    }
+
+    void TakeTint(string hex)
+    {
+        if (!Tint.Take(hex)) return;
+        if (notch != null) notch.NewsChanged();
+        if (dock != null) dock.TintChanged();
     }
 
     void Send(string type, object value)

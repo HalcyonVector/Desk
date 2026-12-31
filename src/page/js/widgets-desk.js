@@ -258,6 +258,30 @@ const NP = {
   ahead:
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.500 3l3 2.800-3 2.700M18.200 5.800H12a7.500 7.500 0 1 0 7.500 7.500"/><text x="11.800" y="16.200" text-anchor="middle" font-size="7.500" font-weight="700" fill="currentColor" stroke="none">10</text></svg>',
 };
+// Turns the label of the record. A few steps a second look the same on something this small, and take far less
+// drawing than a smooth animation.
+const STEP = 90;
+const still = matchMedia('(prefers-reduced-motion: reduce)');
+function turn(label) {
+  let timer = 0;
+  let angle = 0;
+  return (on) => {
+    const wanted = on && !still.matches;
+    if (wanted === !!timer) return;
+    clearInterval(timer);
+    timer = 0;
+    if (!wanted) return;
+    timer = setInterval(() => {
+      if (!label.isConnected) {
+        clearInterval(timer);
+        return;
+      }
+      if (document.hidden) return;
+      angle = (angle + 5) % 360;
+      label.style.rotate = `${angle}deg`;
+    }, STEP);
+  };
+}
 // "Spotify.exe", "MSEdge" or "Company.App_id!Name" as people know it
 function playerName(id) {
   const known = [
@@ -294,7 +318,7 @@ export const deskWidgets = {
       const wide = w.size === '4x2',
         small = (k, name, icon) =>
           wide ? `<button type="button" class="np-small" data-k="${k}" aria-label="${name}">${icon}</button>` : '';
-      body.innerHTML = `<div class="np" hidden><img class="np-art" alt=""><div class="np-info"><div class="np-title"></div><div class="np-by"><span class="np-artist"></span><button type="button" class="np-from" hidden></button></div>
+      body.innerHTML = `<div class="np" hidden><div class="np-disc"><img class="np-art" alt=""><i class="np-arm"></i></div><div class="np-info"><div class="np-title"></div><div class="np-by"><span class="np-artist"></span><button type="button" class="np-from" hidden></button></div>
         <div class="np-times"><span aria-hidden="true"></span><input type="range" class="np-seek" min="0" step="1" value="0" aria-label="Position in the song"><span aria-hidden="true"></span></div>
         <div class="np-keys">${small('shuffle', 'Shuffle', NP.shuffle)}<button type="button" data-k="prev" aria-label="Previous">${I.next}</button><button type="button" data-k="toggle"></button><button type="button" data-k="next" aria-label="Next">${I.next}</button>${small('repeat', 'Repeat', NP.repeat)}</div></div></div>
         <div class="np-none"><span aria-hidden="true">${I.music}</span><p>Nothing is playing</p><small>Play something in Spotify or your browser</small></div>`;
@@ -302,6 +326,9 @@ export const deskWidgets = {
         box = $('.np'),
         none = $('.np-none'),
         art = $('.np-art'),
+        arm = $('.np-arm'),
+        turning = turn(art),
+        card = body.closest('.widget'),
         toggle = $('[data-k="toggle"]'),
         seek = $('.np-seek'),
         from = $('.np-from');
@@ -318,6 +345,7 @@ export const deskWidgets = {
       const where = () => Math.min(now.length, now.at + (now.playing ? (Date.now() - got) / 1000 : 0));
       const paint = (at) => {
         seek.style.setProperty('--at', `${(100 * at) / now.length}%`);
+        arm.style.setProperty('--played', (Math.round((40 * at) / now.length) / 40).toString()); // moves in small steps
         seek.setAttribute('aria-valuetext', `${time(at)} of ${time(now.length)}`);
         $('.np-times').firstChild.textContent = time(at);
         $('.np-times').lastChild.textContent = time(now.length);
@@ -345,6 +373,11 @@ export const deskWidgets = {
       };
       const draw = () => {
         const label = now.playing ? 'Pause' : 'Play';
+        const record = wide && w.data.look !== 'cover' && !!now.artist; // films and videos keep their picture
+        box.classList.toggle('record', record);
+        card?.classList.toggle('has-record', record);
+        box.classList.toggle('playing', now.playing);
+        turning(record && now.playing);
         if (toggle.getAttribute('aria-label') !== label) {
           toggle.setAttribute('aria-label', label);
           toggle.innerHTML = now.playing ? I.pause : I.play;
@@ -392,6 +425,8 @@ export const deskWidgets = {
         box.hidden = !m;
         none.hidden = !!m;
         if (!m) {
+          turning(false);
+          card?.classList.remove('has-record');
           key = '';
           return;
         }
@@ -471,6 +506,20 @@ export const deskWidgets = {
       live(body, 2500, read);
       live(body, 1000, line);
     },
+    settings: (w) => [
+      {
+        label: 'Look',
+        hint: 'The record shows for songs, on the wide size',
+        choice: [
+          ['record', 'Record'],
+          ['cover', 'Cover'],
+        ],
+        get: () => w.data.look || 'record',
+        set: (v) => {
+          w.data.look = v;
+        },
+      },
+    ],
   },
 
   laptop: {

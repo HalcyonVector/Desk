@@ -31,7 +31,7 @@ edit('newtab.html', [
   ],
   [
     '<link rel="stylesheet" href="styles.css">',
-    '<link rel="stylesheet" href="styles.css">\n  <link rel="stylesheet" href="desk.css">',
+    '<link rel="stylesheet" href="styles.css">\n  <link rel="stylesheet" href="desk.css">\n  <link rel="stylesheet" href="theme.css">',
   ],
   ['data-act="open-new">Open in new tab<', 'data-act="open-new" hidden>Open website<'],
   ['aria-label="Add to your new tab"', 'aria-label="Add to your desktop"'],
@@ -987,3 +987,51 @@ edit('js/icons.js', [
     "      top = '#2d353a'; bottom = '#252b30';             // colourful logo → dark tile\n",
   ],
 ]);
+
+// Desk's own wallpapers, and colours that follow the wallpaper: see src/page/js/theme.js.
+edit('js/app.js', [
+  [
+    "import { startInbox } from './inbox.js';",
+    "import { startInbox } from './inbox.js';\nimport { drawnWallpapers, coloursFor, wear } from './theme.js';\nimport { gather, deal, warm } from './shuffle.js';",
+  ],
+  ['clockTop: 16, clockFade: 0 },\n};', 'clockTop: 16, clockFade: 0 },\n  ...drawnWallpapers(),\n};'],
+  [
+    '...Object.keys(BUILTINS).filter((k) => BUILTINS[k].by)].map((id) => ({ id, by: BUILTINS[id].by,',
+    '...Object.keys(BUILTINS).filter((k) => BUILTINS[k].by || BUILTINS[k].drawn)].map((id) => ({ id, by: BUILTINS[id].by, drawn: BUILTINS[id].drawn,',
+  ],
+  [
+    'photo by ${it.by} on Unsplash` : it.name;',
+    'photo by ${it.by} on Unsplash` : it.drawn ? `${it.name}, drawn for Desk` : it.name;',
+  ],
+  [
+    'function readWallPalette() {\n  wallPalette = pictureColors(wallBg);\n',
+    `function followWallpaper() {
+  wear(state.settings.ownColours ? null : coloursFor(shownWall, wallPalette));
+}
+function readWallPalette() {
+  wallPalette = pictureColors(wallBg);
+  followWallpaper();
+`,
+  ],
+  [
+    "      { type: 'slider', key: 'wallBlur',",
+    `      {
+        type: 'toggle', label: 'Colours follow the wallpaper',
+        hint: 'Widgets, buttons, the dock and the notch take their colour from the picture',
+        get: () => !state.settings.ownColours,
+        set: (v) => { state.settings.ownColours = !v; save(); followWallpaper(); },
+      },
+      { type: 'slider', key: 'wallBlur',`,
+  ],
+  [
+    "  widgetLayer.classList.add('mode-out');\n  await wait(220);\n",
+    '  const next = BUILTINS[profile().wallpaper] || {};\n  warm(next.bg, next.fg);\n  await Promise.all([gather(widgetLayer), wait(220)]);\n',
+  ],
+  ["  requestAnimationFrame(() => widgetLayer.classList.remove('mode-out'));\n", '  deal(widgetLayer);\n'],
+]);
+// Every dark panel takes the shade that theme.js sets.
+{
+  const file = path.join(out, 'styles.css');
+  const styles = fs.readFileSync(file, 'utf8');
+  fs.writeFileSync(file, styles.replace(/rgba\(8, 12, 14, ([.\d]+)\)/g, 'rgb(var(--shade) / $1)'));
+}

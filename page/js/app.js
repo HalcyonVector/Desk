@@ -25,6 +25,8 @@ import { fmtTime } from './timefmt.js';
 import { startMorning } from './morning.js';
 import { startReminders, DEFAULTS as REMIND } from './reminders.js';
 import { startInbox } from './inbox.js';
+import { drawnWallpapers, coloursFor, wear } from './theme.js';
+import { gather, deal, warm } from './shuffle.js';
 import { sayLength } from './commands.js';
 import { startDock } from './dock.js';
 import { startNotch } from './notch.js';
@@ -535,8 +537,9 @@ async function switchMode(id) {
   document.body.classList.add('clock-out');
   const fromW = dock.getBoundingClientRect().width;
   dockStack.classList.add('mode-out');
-  widgetLayer.classList.add('mode-out');
-  await wait(220);
+  const next = BUILTINS[profile().wallpaper] || {};
+  warm(next.bg, next.fg);
+  await Promise.all([gather(widgetLayer), wait(220)]);
   lastMinute = '';
   applyTypeStyle();
   if (state.settings.splitModes) applyAllSettings();
@@ -546,7 +549,7 @@ async function switchMode(id) {
   applyWallpaper(shown).catch(() => {}).finally(shown);
   await wallShown;
   widgets.reset();
-  requestAnimationFrame(() => widgetLayer.classList.remove('mode-out'));
+  deal(widgetLayer);
   await renderDock();
   await renderContinue();
   track.scrollLeft = 0;
@@ -1602,6 +1605,12 @@ const SETTINGS = [
         get: () => !!profile().wallAuto,
         set: (v) => { profile().wallAuto = v; save(); if (v) useWallpaper(sceneOf(profile())); settingsUI.refresh(); },
       },
+      {
+        type: 'toggle', label: 'Colours follow the wallpaper',
+        hint: 'Widgets, buttons, the dock and the notch take their colour from the picture',
+        get: () => !state.settings.ownColours,
+        set: (v) => { state.settings.ownColours = !v; save(); followWallpaper(); },
+      },
       { type: 'slider', key: 'wallBlur', label: 'Wallpaper blur', advanced: true, min: 0, max: 20, step: 1, format: (v) => (+v ? String(v) : 'Off'), onChange: () => applyTypeStyle() },
     ],
   },
@@ -1962,6 +1971,7 @@ const BUILTINS = {
   skyline: { name: 'Skyline', by: 'Hide Obara', bg: 'assets/wallpaper-skyline.jpg', fg: 'assets/wallpaper-skyline-fg.webp', thumb: 'assets/wallpaper-skyline-thumb.jpg', clockTop: 9, clockFade: 15 },
   aurora: { name: 'Northern Lights', by: 'Nelly Volkovich', bg: 'assets/wallpaper-aurora.jpg', fg: 'assets/wallpaper-aurora-fg.webp', thumb: 'assets/wallpaper-aurora-thumb.jpg', clockTop: 9, clockFade: 0 },
   milkyway: { name: 'Milky Way', by: 'Greg Rakozy', bg: 'assets/wallpaper-milkyway.jpg', fg: 'assets/wallpaper-milkyway-fg.webp', thumb: 'assets/wallpaper-milkyway-thumb.jpg', clockTop: 16, clockFade: 0 },
+  ...drawnWallpapers(),
 };
 const DEFAULT_CLOCK_TOP = 14; // vh
 let currentWallRec = null;    // the saved record of the wallpaper on screen (null = built-in)
@@ -2038,8 +2048,12 @@ function readWallBrightness() {
 // Picked by how much of the picture they cover (more vivid counts more), kept apart from each
 // other, and lifted to a readable brightness.
 let wallPalette = [];
+function followWallpaper() {
+  wear(state.settings.ownColours ? null : coloursFor(shownWall, wallPalette));
+}
 function readWallPalette() {
   wallPalette = pictureColors(wallBg);
+  followWallpaper();
   applyClockColor();
   if (sdlg.open) settingsUI.refresh();
 }
@@ -2260,7 +2274,7 @@ async function renderWallGrid() {
   thumbUrls.forEach(URL.revokeObjectURL); thumbUrls = [];
   let mine = [];
   try { mine = await listWallpapers(); } catch { /* storage unavailable */ }
-  const items = [...['dusk', 'glen', 'mist', 'builtin', ...Object.keys(BUILTINS).filter((k) => BUILTINS[k].by)].map((id) => ({ id, by: BUILTINS[id].by, name: BUILTINS[id].name, thumb: BUILTINS[id].thumb })),
+  const items = [...['dusk', 'glen', 'mist', 'builtin', ...Object.keys(BUILTINS).filter((k) => BUILTINS[k].by || BUILTINS[k].drawn)].map((id) => ({ id, by: BUILTINS[id].by, drawn: BUILTINS[id].drawn, name: BUILTINS[id].name, thumb: BUILTINS[id].thumb })),
     ...mine.map((w) => { const u = URL.createObjectURL(w.thumb); thumbUrls.push(u); return { id: w.id, name: w.name, thumb: u, mine: true, clockFade: w.clockFade }; })];
   grid.innerHTML = '';
   for (const it of items) {
@@ -2269,7 +2283,7 @@ async function renderWallGrid() {
     b.className = 'wall-item';
     b.setAttribute('role', 'radio');
     b.setAttribute('aria-checked', String((profile().wallpaper || 'builtin') === it.id));
-    b.title = it.by ? `${it.name}, photo by ${it.by} on Unsplash` : it.name;
+    b.title = it.by ? `${it.name}, photo by ${it.by} on Unsplash` : it.drawn ? `${it.name}, drawn for Desk` : it.name;
     const im = document.createElement('img'); im.src = it.thumb; im.alt = '';
     const nm = document.createElement('span'); nm.className = 'wi-name'; nm.textContent = it.name;
     b.append(im, nm);

@@ -8,15 +8,15 @@ Built with C# (Windows Forms, WebView2) and vanilla JavaScript, adapted from [Be
 
 ![Work mode: a large clock behind a mountain peak, with a month calendar and today's events, habits, an exam countdown and a class timetable around it, and the app dock below](docs/screenshots/work.jpg)
 
-![Choosing a wallpaper: Settings open beside a city skyline, showing the twelve built-in pictures and the option to add your own](docs/screenshots/wallpapers.jpg)
+![The Iron Castle theme: green lightning behind a dark castle and the clock, with a record player, two paper notes, a to-do list and today's events, all in the colours of the scene](docs/screenshots/themes.jpg)
 
-<sub>Events, classes and habits in the screenshots are sample data.</sub>
+<sub>Events, classes, notes, music and habits in the screenshots are sample data.</sub>
 
 ---
 
 ## Disclaimer
 
-Desk is a personal project. Air quality figures are model estimates, not readings from a station near you, so check official sources before acting on them. It is not affiliated with Microsoft, Google or any app whose icon appears in the dock.
+Desk is a personal project. Air quality figures are model estimates, not readings from a station near you, so check official sources before acting on them. It is not affiliated with Microsoft, Google, Marvel, Manchester United, ESPN or any app whose icon appears in the dock.
 
 ---
 
@@ -39,6 +39,7 @@ Measured on one laptop (Windows 11, 1920x1080 at 125% scaling):
 
 - Sits in the desktop layer, so Win+D and the Show desktop button both show it.
 - Turns on and off from an icon beside the Windows clock, and can start when you sign in.
+- Changing mode shuffles the widgets like cards: they gather in a pile under the clock, and the other mode's are dealt from it.
 - Can keep the Windows wallpaper the same as its own bundled picture as that changes. This is off until you choose it in the icon's menu, and your earlier wallpaper comes back when you turn it off.
 - **Chill and Work modes**, each with its own dock, widgets and wallpaper. Work hours can switch them for you.
 - The dock opens installed programs and websites, and search finds both.
@@ -54,7 +55,7 @@ Measured on one laptop (Windows 11, 1920x1080 at 125% scaling):
 ### Notch at the top of the screen
 
 - A small tab in the middle of the top edge with the time, the cover and progress of what is playing, and the minutes left on a timer.
-- Click it and it swings open with eight tabs, and opens on a call or recording that is going on, or else on the last one used. Behind each tab lies a dimmed view of the wallpaper, or the cover of what is playing, which also gives the tab its colour. Clicking anywhere else closes it.
+- Click it and it swings open with nine tabs, and opens on a call or recording that is going on, or else on the last one used. Behind each tab lies a dimmed view of the wallpaper, or the cover of what is playing, which also gives the tab its colour. Clicking anywhere else closes it.
   - **Music**: the cover, the buttons, a line to jump through the track, the volume, and, when turned on, the words of the song as they are sung.
   - **The day**: the next three events and classes, and a timer of 5, 15, 25 or 45 minutes.
   - **Sound**: where the sound plays, a slider and mute button for up to four apps, and a mute button for the microphone. The mouse wheel moves the slider under the pointer.
@@ -63,7 +64,8 @@ Measured on one laptop (Windows 11, 1920x1080 at 125% scaling):
   - **Discord**: how long a call has lasted, muting yourself, silencing the others, and how loud they are.
   - **Record**: a video of the main screen with what the laptop is playing, saved in the Videos folder.
   - **Claude**: whether each Claude Code session is working, done or waiting for an answer. A message slides out when one finishes or asks something while another window is in front.
-- Reminders slide into it, and a new song shows its name for a few seconds.
+  - **United**: Manchester United's next match with a countdown, the last five results, the place in the table and the three matches after. During a match the score stands beside the time, and kick-off, goals and full time slide out as messages, unless goal alerts are turned off.
+- Reminders slide into it, and a new song shows its name for a few seconds. So does a pair of headphones when it connects and the sound moves to it.
 - Steps aside for a maximized window and comes back when the pointer rests at the top edge. It stays away from full-screen videos and games.
 - Turn it off in Settings, under Dock, from its right-click menu or from the tray icon.
 
@@ -78,6 +80,7 @@ Measured on one laptop (Windows 11, 1920x1080 at 125% scaling):
 ### Widgets
 
 - Add widgets with the plus button on the dock, or right-click the empty desktop. Each one can be turned on, moved and resized. A photo can be dragged by the picture itself.
+- Sticky notes are ruled paper, held up with tape in the colour of the wallpaper.
 - Calendar, countdown, timetable, habits, air quality, sun and moon, year progress, now playing, laptop readings and recent files.
 
 ### Spending
@@ -103,6 +106,7 @@ Measured on one laptop (Windows 11, 1920x1080 at 125% scaling):
 ### Music
 
 - Shows what Spotify, a browser tab or a video player is playing, with pause, skip, shuffle and repeat, for players that allow them.
+- On the wide size a song plays on a record, with its cover as the label and an arm that moves inwards as it goes on. The plain cover is one setting away.
 - Drag or click the line to jump to any point. With several players open, a button switches between them.
 - Players that share no picture or artist, such as the Netflix app, get a cover made from the app's own icon, the time it will end, and buttons that move back or forward 10 seconds.
 
@@ -123,6 +127,7 @@ Measured on one laptop (Windows 11, 1920x1080 at 125% scaling):
 
 - The first time you see Desk each day, one card shows today's events and classes, open to-dos, the weather and what the air quality means for going outside. A soft, blurred copy of the wallpaper lies behind it until you close it.
 - The day is drawn as a sky from 5 am to midnight, using the real sunrise and sunset, with the temperature and your events on it.
+- Before it appears, the screen goes dark for a moment and the lights come up on it, once a day.
 - Click anywhere to close it. Right-click the empty desktop and choose Show today to see it again.
 
 ### Reminders
@@ -132,7 +137,9 @@ Measured on one laptop (Windows 11, 1920x1080 at 125% scaling):
 
 ### Wallpapers
 
-- Twelve pictures, or your own. In most, the skyline is cut out so the clock sits behind it.
+- Eleven scenes drawn for Desk, twelve pictures, or your own. In most, the skyline is cut out so the clock sits behind it.
+- The scenes: a castle in a storm, a glowing reactor, a web over the rooftops, a rainbow bridge, a match night, the green and gold of Newton Heath, a night drive, a mountain pass, a summer train, a torii in a lake and the Howrah Bridge at sunset.
+- **Colours follow the wallpaper.** Buttons, marks and the glass of the widgets, the dock and the notch take theirs from the scene, or from the main colour of a photo. This can be turned off.
 - Can follow the time of day, and avoids showing the same picture in both modes.
 
 ---
@@ -145,9 +152,11 @@ Measured on one laptop (Windows 11, 1920x1080 at 125% scaling):
 | [Open-Meteo Forecast](https://open-meteo.com/en/docs) | REST (JSON) | No | Weather for the place you choose |
 | Your calendar's iCal link | iCalendar feed | No | Your events, read only |
 | [LRCLIB](https://lrclib.net/docs) | REST (JSON) | No | Timed words of the song that is playing, only when turned on |
+| [ESPN](https://www.espn.com/soccer/team/_/id/360) | REST (JSON) | No | Manchester United's matches, scores and place in the table. The service is public but not documented |
 | Windows | Local | No | Installed apps, recent files, battery, memory and the current track |
 | Claude Code | Local files | No | The state, name and folder of each session |
 | [Unsplash](https://unsplash.com/license) | Bundled photos | No | Eight wallpapers, credited in [PHOTO-CREDITS.txt](src/page/PHOTO-CREDITS.txt) |
+| [draw-wallpapers.mjs](tools/draw-wallpapers.mjs) | Drawn by code | No | Eleven wallpapers, each from its own file in `tools/scenes` |
 
 ---
 
@@ -185,6 +194,12 @@ git -C ..\better-tab checkout 1d361968599aec90b6241ccbe61409eccb7eb6bc
 node tools/patch.mjs ..\better-tab page src/page
 ```
 
+To draw a scene again after changing its file in `tools/scenes`, with Microsoft Edge installed:
+
+```powershell
+node tools/draw-wallpapers.mjs castle
+```
+
 ---
 
 ## Project Structure
@@ -218,7 +233,9 @@ Desk/
     Panels/        Start, quick settings, hidden icons and notifications
     Shell/         receiving other programs' small icons, the Windows key and touchpad taps
     page/          Desk's own widgets, calendar, styles and photos
+    Tint.cs        the colour taken from the wallpaper, for the dock and the notch
   tools/patch.mjs  turns BetterTab into Desk's page
+  tools/draw-wallpapers.mjs, tools/scenes/  the wallpapers drawn for Desk
   page/            the generated page
 ```
 
@@ -264,7 +281,9 @@ There is no automated test suite. Each change was checked in the running program
 - The dock with real clicks: opening, switching, choosing and closing windows from their pictures, minimizing, reordering, keeping and removing apps, with normal, maximized and full-screen windows. The program was also ended by force, once with an immediate restart, to see that the Windows taskbar came back or stayed hidden as it should
 - The notch with real clicks: opening and closing, pausing, skipping and moving within a track, starting and stopping a timer, a reminder, and a full-screen window. Moving between its tabs, changing one app's volume with the wheel, dropping a file on it over a maximized window and dragging it out again, and copying an older text again. Rules for a full shelf, deleted files and private clipboard contents. Five rules for what counts as coming up
 - Scrolling, start time, memory and processor use, as reported in Findings
-- Each new wallpaper by eye, with the clock in place
+- The match reader against real answers for 31 played and 23 coming matches, and made-up cases for a goal, a goal taken back, full time and Desk starting during a match
+- The card shuffle as a film of its frames, and with animations turned off
+- Each new wallpaper by eye, with the clock in place, and the contrast of its colours by calculation
 
 ---
 
@@ -287,6 +306,7 @@ There is no automated test suite. Each change was checked in the running program
 - The Discord tab can't tell which channel a call is in or who is talking: Discord gives that only to apps it has approved. Muting yourself there turns off the microphone for every app, and Discord's own mute button doesn't show it.
 - Claude waiting for permission to run something looks the same as Claude working, so only its questions and plans count as waiting. The files it is read from have no promised format, so an update could break it.
 - Words of songs come from LRCLIB, which is told the song and artist while they are turned on. Not every song has them.
+- Match data comes from a service ESPN doesn't document, so it could change or stop. Live scores are asked for every 45 seconds, and had not been seen during a real match when this was written. The headphone message was tested with rules, not yet with every kind of headphones.
 - One screen only; a second monitor keeps the normal desktop.
 - Wallpaper cut-outs are made by colour and brightness, so fine branches can look slightly rough.
 - Google has no official way to read a shared album, so that part reads the public album page and could stop working if Google changes it. Long albums may show only their first few hundred pictures.

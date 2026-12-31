@@ -7,7 +7,8 @@ using System.Drawing.Text;
 
 class NotchPen : IDisposable
 {
-    public static readonly Color Mint = Color.FromArgb(142, 224, 203), White = Color.White;
+    public static Color Mint { get { return Tint.Now; } } // mint until the wallpaper gives another colour
+    public static readonly Color White = Color.White;
     public static readonly Color Quiet = Color.FromArgb(204, 255, 255, 255), Dark = Color.FromArgb(12, 30, 26);
     // Panels, and panels under the pointer: nearly solid, so the picture behind never gets into the words.
     public static readonly Color Faint = Color.FromArgb(232, 40, 42, 50), Soft = Color.FromArgb(240, 66, 69, 80);

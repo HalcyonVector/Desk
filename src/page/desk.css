@@ -371,7 +371,7 @@ dialog.add-sheet {
   height: 4px;
   border: 0;
   border-radius: 4px;
-  background: linear-gradient(to right, #fff var(--at, 0%), rgba(255, 255, 255, 0.24) var(--at, 0%));
+  background: linear-gradient(to right, var(--tint) var(--at, 0%), rgba(255, 255, 255, 0.24) var(--at, 0%));
 }
 .np input.np-seek::-webkit-slider-thumb {
   appearance: none;
@@ -444,7 +444,7 @@ dialog.add-sheet {
   height: 18px;
 }
 .np-keys .np-small[aria-pressed='true'] {
-  color: #9fe3d2;
+  color: var(--tint);
 }
 .np-small.one::after {
   content: '1';
@@ -469,11 +469,11 @@ dialog.add-sheet {
 .np-keys [data-k='toggle'] {
   width: 40px;
   height: 40px;
-  background: #fff;
-  color: #10191c;
+  background: var(--tint);
+  color: var(--tint-ink);
 }
 .np-keys [data-k='toggle']:hover {
-  background: #e6ecec;
+  background: var(--tint-soft);
 }
 .size-2x2 .np {
   padding: 0;
@@ -556,13 +556,13 @@ dialog.add-sheet {
 }
 .lp-trace {
   fill: none;
-  stroke: #9fe3d2;
+  stroke: var(--tint);
   stroke-width: 2;
   vector-effect: non-scaling-stroke;
   stroke-linejoin: round;
 }
 .lp-fill {
-  fill: rgba(159, 227, 210, 0.16);
+  fill: color-mix(in srgb, var(--tint) 16%, transparent);
 }
 .lp-num {
   padding: 14px 0 0 18px;
@@ -857,7 +857,7 @@ dialog.add-sheet {
     sans-serif;
 }
 .tt-lead.now .tt-when {
-  color: #9fe3d2;
+  color: var(--tint);
 }
 .tt-name {
   margin-top: auto;
@@ -886,7 +886,7 @@ dialog.add-sheet {
 .tt-gone i {
   display: block;
   height: 100%;
-  background: #9fe3d2;
+  background: var(--tint);
   transform-origin: left;
 }
 .tt-day {
@@ -986,9 +986,9 @@ dialog.add-sheet {
   background: rgba(255, 255, 255, 0.14);
 }
 .hb-tick[aria-pressed='true'] {
-  background: #9fe3d2;
-  border-color: #9fe3d2;
-  color: #10312a;
+  background: var(--tint);
+  border-color: var(--tint);
+  color: var(--tint-ink);
 }
 .hb-tick svg {
   width: 15px;
@@ -1014,7 +1014,7 @@ dialog.add-sheet {
   background: rgba(255, 255, 255, 0.2);
 }
 .hb-week i.on {
-  background: #9fe3d2;
+  background: var(--tint);
 }
 .hb-run {
   flex: none;
@@ -1408,11 +1408,11 @@ dialog.add-sheet {
     background 0.18s ease;
 }
 .wc-switch[aria-checked='true'] .wc-knob {
-  background: #9fe3d2;
+  background: var(--tint);
 }
 .wc-switch[aria-checked='true'] .wc-knob::after {
   transform: translateX(16px);
-  background: #10312a;
+  background: var(--tint-ink);
 }
 .wc-more {
   align-self: flex-start;
@@ -1421,7 +1421,7 @@ dialog.add-sheet {
   border: 0;
   border-radius: 6px;
   background: none;
-  color: #b9ece0;
+  color: var(--tint-soft);
   font:
     600 12.5px Inter,
     'Segoe UI',
@@ -1445,7 +1445,7 @@ dialog.add-sheet {
 
 /* A little darker than the original, so small text stays readable over the bright morning and dusk pictures. */
 .widget {
-  background: rgba(8, 12, 14, 0.68);
+  background: rgb(var(--shade) / 0.8);
 }
 :is(.wc-switch, .wc-more, .dk-x, .dk-empty button, .np-keys button, .hb-tick, .rf-item):focus-visible {
   outline: 2px solid #fff;
@@ -1497,8 +1497,8 @@ dialog.add-sheet {
   opacity: 0.45;
 }
 .w-menu .dk-days [aria-pressed='true'] {
-  background: #9fe3d2;
-  color: #10312a;
+  background: var(--tint);
+  color: var(--tint-ink);
 }
 
 /* ---------- finding the widgets ---------- */
@@ -1644,7 +1644,7 @@ dialog.add-sheet {
   background: #fff;
 }
 .cl em.mine {
-  background: #9fe3d2;
+  background: var(--tint);
 }
 .cl em.due {
   background: #ffb27a;
@@ -1684,7 +1684,7 @@ dialog.add-sheet {
   background: #fff;
 }
 .cl-list .mine::before {
-  background: #9fe3d2 !important;
+  background: var(--tint) !important;
 }
 .cl-list .due::before {
   background: #ffb27a !important;
@@ -1770,7 +1770,7 @@ a.cl-ev:hover b {
 }
 .cl-foot > * {
   white-space: nowrap;
-  color: #b9ece0 !important;
+  color: var(--tint-soft) !important;
   text-align: left;
   text-decoration: none;
 }
@@ -2240,7 +2240,7 @@ dialog.sheet::backdrop {
   stroke-width: 2;
 }
 .mc-block {
-  fill: #9fe3d2;
+  fill: var(--tint);
 }
 .mc-now {
   stroke: #fff;
@@ -2311,7 +2311,7 @@ dialog.sheet::backdrop {
 }
 .mc time {
   flex: 0 0 66px;
-  color: #9fe3d2;
+  color: var(--tint);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -2875,7 +2875,7 @@ dialog.sheet::backdrop {
   flex: none;
   width: 20px;
   height: 20px;
-  color: #9fe3d2;
+  color: var(--tint);
 }
 .sr-cmd span {
   flex: 1;
@@ -3133,7 +3133,7 @@ dialog.settings .s-custom[hidden] {
 }
 .cs-list time {
   flex: 0 0 66px;
-  color: #9fe3d2;
+  color: var(--tint);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -3166,7 +3166,7 @@ dialog.settings .s-custom[hidden] {
   margin: 6px 0 0 -10px;
   padding: 7px 10px;
   background: none;
-  color: #b9ece0;
+  color: var(--tint-soft);
 }
 .cs .cs-link:hover {
   background: rgba(255, 255, 255, 0.1);
@@ -3196,7 +3196,7 @@ dialog.settings .s-custom[hidden] {
   flex: 1;
   margin: 0;
   font-size: 13px;
-  color: #b9ece0;
+  color: var(--tint-soft);
 }
 .cs-say.bad {
   color: #ffc495;
@@ -3265,7 +3265,7 @@ dialog.settings .s-custom[hidden] {
 }
 .cs-check h3 {
   margin-bottom: 6px;
-  color: #9fe3d2;
+  color: var(--tint);
 }
 .cs-row {
   display: grid;
@@ -3304,7 +3304,7 @@ dialog.settings .s-custom[hidden] {
 .cs-keep input {
   width: 16px;
   height: 16px;
-  accent-color: #9fe3d2;
+  accent-color: var(--tint);
 }
 @media (max-width: 800px) {
   .cs.cs-wide {
