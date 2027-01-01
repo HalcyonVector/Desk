@@ -81,6 +81,7 @@ Measured on one laptop (Windows 11, 1920x1080 at 125% scaling):
 ### Widgets
 
 - Add widgets with the plus button on the dock, or right-click the empty desktop. Each one can be turned on, moved and resized. A photo can be dragged by the picture itself.
+- **Marvel countdown:** the days until the next film, show or new season, on its poster, with the two that follow. The large size also keeps track of which ones since May 2023 you have seen.
 - Sticky notes are ruled paper, held up with tape in the colour of the wallpaper.
 - Calendar, countdown, timetable, habits, air quality, sun and moon, year progress, now playing, laptop readings and recent files.
 
@@ -177,6 +178,8 @@ Measured on one laptop (Windows 11, 1920x1080 at 125% scaling):
 | Your calendar's iCal link | iCalendar feed | No | Your events, read only |
 | [LRCLIB](https://lrclib.net/docs) | REST (JSON) | No | Timed words of the song that is playing, only when turned on |
 | [ESPN](https://www.espn.com/soccer/team/_/id/360) | REST (JSON) | No | Manchester United's matches, scores and place in the table. The service is public but not documented |
+| [When is the next MCU film?](https://www.whenisthenextmcufilm.com/api) | REST (JSON) | No | Marvel films and new shows since May 2023, with dates and posters from TMDB |
+| [TVmaze](https://www.tvmaze.com/api) | REST (JSON) | No | The next episode of four Marvel shows that return for more seasons, used under CC BY-SA |
 | Windows | Local | No | Installed apps, recent files, battery, memory and the current track |
 | Claude Code | Local files | No | The state, name and folder of each session |
 | [Unsplash](https://unsplash.com/license) | Bundled photos | No | 37 wallpapers, credited in [PHOTO-CREDITS.txt](src/page/PHOTO-CREDITS.txt) |
@@ -257,7 +260,7 @@ Desk/
     Tint.cs        the colour taken from the wallpaper, for the dock and the notch
   tools/patch.mjs  turns BetterTab into Desk's page
   page/            the generated page
-  tests/           automatic checks of the matchday, moving wallpaper and glass folder rules
+  tests/           automatic checks of the matchday, moving wallpaper, glass folder and Marvel countdown rules
 ```
 
 ---
@@ -333,6 +336,7 @@ Another program on the laptop can add to-dos, purchases and dates, tick off a to
 - The Discord tab can't tell which channel a call is in or who is talking: Discord gives that only to apps it has approved. Muting yourself there turns off the microphone for every app, and Discord's own mute button doesn't show it.
 - Claude waiting for permission to run something looks the same as Claude working, so only its questions and plans count as waiting. The files it is read from have no promised format, so an update could break it.
 - Words of songs come from LRCLIB, which is told the song and artist while they are turned on. Not every song has them.
+- Marvel dates are the first day in any country, so a film can open later in India, and they move often. New seasons are followed for four shows only, chosen by hand.
 - Match data comes from a service ESPN doesn't document, so it could change or stop. Live scores are asked for every 45 seconds, and had not been seen during a real match when this was written. The headphone message was tested with rules, not yet with every kind of headphones.
 - One screen only; a second monitor keeps the normal desktop.
 - Wallpaper cut-outs are made by colour and brightness, so fine branches can look slightly rough.

@@ -3,7 +3,7 @@ const GROUPS = [
   [
     'day',
     'Your day',
-    ['calendar', 'agenda', 'todo', 'money', 'countdown', 'timetable', 'habits', 'pomodoro', 'year', 'photos'],
+    ['calendar', 'agenda', 'todo', 'money', 'countdown', 'marvel', 'timetable', 'habits', 'pomodoro', 'year', 'photos'],
   ],
   ['outside', 'Outside', ['forecast', 'air', 'sky', 'worldclock']],
   ['laptop', 'This laptop', ['nowplaying', 'laptop', 'recent', 'glassfolder', 'folder']],

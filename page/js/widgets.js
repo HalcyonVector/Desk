@@ -22,6 +22,7 @@ import { photosWidget } from './photos.js';
 import { folderCard } from './folder-card.js';
 import { calendarWidget } from './calendar.js';
 import { moneyWidget } from './money.js';
+import { marvelCard } from './marvel-card.js';
 import { bottomEdge } from './room.js';
 import { fmtTime, use24 } from './timefmt.js';
 import { tidyHints } from './settings-ui.js';
@@ -651,7 +652,7 @@ export const WIDGET_TYPES = {
 };
 
 
-Object.assign(WIDGET_TYPES, extraWidgets, deskWidgets, { calendar: calendarWidget, photos: photosWidget, glassfolder: folderCard, money: moneyWidget });
+Object.assign(WIDGET_TYPES, extraWidgets, deskWidgets, { calendar: calendarWidget, photos: photosWidget, glassfolder: folderCard, money: moneyWidget, marvel: marvelCard });
 
 /* ---------------- world clock helpers ---------------- */
 

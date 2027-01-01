@@ -1,0 +1,210 @@
+/* The Marvel countdown. The poster fills one end of the card and fades into it, and the days stand large beside it. */
+.widget.type-marvel.widget .w-body {
+  container-type: size;
+  padding: 0;
+  margin: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  font-variant-numeric: tabular-nums;
+}
+.mv {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.mv-lead {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  overflow: hidden;
+}
+.mv-poster {
+  display: block;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.08);
+}
+.mv-poster img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 22%;
+}
+.mv-noposter {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  padding: 8px;
+  font-size: 12px;
+  line-height: 1.25;
+  text-align: center;
+  color: rgba(255, 255, 255, 0.86);
+}
+.mv-lead > .mv-poster {
+  flex: 0 0 43%;
+  mask-image: linear-gradient(90deg, #000 68%, transparent);
+}
+.mv-words {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 10px 16px 12px 6px;
+}
+.mv-count {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  line-height: 0.95;
+}
+.mv-count b {
+  font-size: 50px;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+}
+.mv-count span {
+  font-size: 15px;
+  color: rgba(255, 255, 255, 0.84);
+}
+.mv-title {
+  margin-top: 5px;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.2;
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+.mv-when {
+  margin-top: 2px;
+  font-size: 12.5px;
+  color: rgba(255, 255, 255, 0.8);
+}
+.mv-later {
+  margin: 9px 0 0;
+  padding: 7px 0 0;
+  list-style: none;
+  border-top: 1px solid rgba(255, 255, 255, 0.18);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+.mv-later li {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+.mv-later b {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+}
+.mv-later span {
+  flex: none;
+  color: rgba(255, 255, 255, 0.78);
+}
+.mv-none {
+  margin: auto;
+  font-size: 13.5px;
+}
+
+/* small: the poster is the whole card, and the words stand on its dark foot */
+.size-2x2 .mv-lead > .mv-poster {
+  position: absolute;
+  inset: 0;
+  mask-image: none;
+}
+.size-2x2 .mv-words {
+  position: relative;
+  justify-content: flex-end;
+  padding: 44px 12px 11px;
+  background: linear-gradient(transparent 12%, rgba(6, 8, 12, 0.62) 50%, rgba(6, 8, 12, 0.93));
+}
+.size-2x2 .mv-count b {
+  font-size: 40px;
+}
+.size-2x2 .mv-title {
+  font-size: 13.5px;
+}
+
+/* large: a strip of what has come out */
+.size-4x4 .mv-count b {
+  font-size: 62px;
+}
+.size-4x4 .mv-title {
+  font-size: 17px;
+}
+.mv-seen {
+  flex: none;
+  padding: 10px 0 12px;
+  background: rgba(0, 0, 0, 0.2);
+}
+.mv-seen-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0 14px 8px;
+  font-size: 12.5px;
+}
+.mv-seen-head span {
+  color: rgba(255, 255, 255, 0.8);
+}
+.mv-strip {
+  display: flex;
+  gap: 8px;
+  padding: 2px 14px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.mv-tick {
+  position: relative;
+  flex: 0 0 66px;
+  height: 99px;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  cursor: pointer;
+}
+.mv-tick .mv-poster {
+  height: 100%;
+  border-radius: inherit;
+  opacity: 0.7;
+  filter: grayscale(1);
+  transition: opacity 0.18s ease-out;
+}
+.mv-tick:hover .mv-poster {
+  opacity: 0.9;
+}
+.mv-tick[aria-pressed='true'] .mv-poster {
+  opacity: 1;
+  filter: none;
+}
+.mv-tick[aria-pressed='true']::after {
+  content: '\2713';
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  background: #fff;
+  color: #10161a;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 19px;
+  text-align: center;
+}
+.mv-tick:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mv-tick .mv-poster {
+    transition: none;
+  }
+}

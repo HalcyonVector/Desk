@@ -31,7 +31,7 @@ edit('newtab.html', [
   ],
   [
     '<link rel="stylesheet" href="styles.css">',
-    '<link rel="stylesheet" href="styles.css">\n  <link rel="stylesheet" href="desk.css">\n  <link rel="stylesheet" href="folder-card.css">\n  <link rel="stylesheet" href="theme.css">',
+    '<link rel="stylesheet" href="styles.css">\n  <link rel="stylesheet" href="desk.css">\n  <link rel="stylesheet" href="folder-card.css">\n  <link rel="stylesheet" href="marvel.css">\n  <link rel="stylesheet" href="theme.css">',
   ],
   ['data-act="open-new">Open in new tab<', 'data-act="open-new" hidden>Open website<'],
   ['aria-label="Add to your new tab"', 'aria-label="Add to your desktop"'],
@@ -223,11 +223,11 @@ boot().catch(showRecovery);`,
 edit('js/widgets.js', [
   [
     "import { extraWidgets } from './widgets-more.js';",
-    "import { extraWidgets } from './widgets-more.js';\nimport { deskWidgets } from './widgets-desk.js';\nimport { photosWidget } from './photos.js';\nimport { folderCard } from './folder-card.js';\nimport { calendarWidget } from './calendar.js';\nimport { moneyWidget } from './money.js';",
+    "import { extraWidgets } from './widgets-more.js';\nimport { deskWidgets } from './widgets-desk.js';\nimport { photosWidget } from './photos.js';\nimport { folderCard } from './folder-card.js';\nimport { calendarWidget } from './calendar.js';\nimport { moneyWidget } from './money.js';\nimport { marvelCard } from './marvel-card.js';",
   ],
   [
     'Object.assign(WIDGET_TYPES, extraWidgets);',
-    'Object.assign(WIDGET_TYPES, extraWidgets, deskWidgets, { calendar: calendarWidget, photos: photosWidget, glassfolder: folderCard, money: moneyWidget });',
+    'Object.assign(WIDGET_TYPES, extraWidgets, deskWidgets, { calendar: calendarWidget, photos: photosWidget, glassfolder: folderCard, money: moneyWidget, marvel: marvelCard });',
   ],
   // Putting an element back where it already is restarts its animations, which made pictures blink.
   [
