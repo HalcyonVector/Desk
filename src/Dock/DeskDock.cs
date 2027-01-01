@@ -7,6 +7,7 @@ using System.Windows.Forms;
 partial class DeskForm
 {
     const int TaskbarHeight = 48, DockRoom = 82; // what reminders stay clear of, at 100%
+    readonly Arrivals arrivals = new Arrivals();
     DockWindow dock;
 
     public bool DockOn { get { return dock != null; } }
@@ -34,6 +35,9 @@ partial class DeskForm
             TellPage = TellPage,
             TogglePanel = TogglePanel,
             PanelOpen = delegate { return panel != null && panel.IsOpen; },
+            StartOpen = delegate { return panel != null && panel.Kind == "start"; },
+            LeaveStart = delegate { if (panel != null) panel.CloseUp(true); },
+            Called = arrivals.Called,
             ClosePanel = delegate { if (panel != null) panel.CloseUp(false); },
             UseWindowsTaskbar = delegate { BeginInvoke((Action)delegate { SwitchDock(false); }); },
             TurnOffDesk = delegate { TurnOff(); },
@@ -77,6 +81,6 @@ partial class DeskForm
 
     void ShowDesktop()
     {
-        if (!OnDesktop()) WindowsTaskbar.MinimizeAll();
+        if (!OnDesktop()) AppWindows.MinimizeAll();
     }
 }

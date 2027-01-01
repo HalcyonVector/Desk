@@ -72,7 +72,7 @@ Measured on one laptop (Windows 11, 1920x1080 at 125% scaling):
 
 ### Start, quick settings and notifications
 
-- **Start** opens from the dock or with the Windows key, as wide as the dock. One side is a piece of the current wallpaper with the clock behind its front layer and the next plan from the calendar. The other has a search for apps, Windows settings and recent files, the apps pinned in Windows' own Start, and three recent files. A strip of letters jumps through every app.
+- **Start** opens from the dock or with the Windows key, as wide as the dock. One side is a piece of the current wallpaper with the clock behind its front layer and the next plan from the calendar. The other has a search for apps, Windows settings and recent files, the apps pinned in Windows' own Start, and three recent files. A strip of letters jumps through every app. Resting the pointer on an app in the dock closes Start, so the Windows key also works as a quick way to the dock.
 - **Quick settings** (Windows+A) has the network and Bluetooth device in use, volume, brightness, what is playing and the battery. Its lists slide in over the switches: they connect to any Wi-Fi network in range, asking for the password of a new one, connect paired Bluetooth headphones and speakers, and choose where sound plays.
 - **Hidden icons** are the small ones other programs keep running with. Clicking and right-clicking them works as on the Windows taskbar.
 - **Notifications** (Windows+N) are grouped by app, above a month with classes and events.

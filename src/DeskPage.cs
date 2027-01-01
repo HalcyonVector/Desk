@@ -72,6 +72,7 @@ partial class DeskForm
     {
         Uri u;
         if (!Uri.TryCreate(url, UriKind.Absolute, out u)) return;
+        arrivals.Expect();
         try
         {
             if (u.Host == "desk.example")

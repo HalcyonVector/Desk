@@ -41,6 +41,17 @@ static class AppWindows
         return found;
     }
 
+    public static List<IntPtr> OnTaskbar()
+    {
+        var found = new List<IntPtr>();
+        Native.EnumWindows(delegate(IntPtr handle, IntPtr unused)
+        {
+            if (BelongsOnTaskbar(handle) && TitleOf(handle).Length > 0) found.Add(handle);
+            return true;
+        }, IntPtr.Zero);
+        return found;
+    }
+
     public static bool BelongsOnTaskbar(IntPtr handle)
     {
         if (!Native.IsWindowVisible(handle)) return false;
@@ -113,8 +124,9 @@ static class AppWindows
 
     public static void Show(IntPtr handle)
     {
+        LowerStuck(handle);
         if (Native.IsIconic(handle)) ShowWindowAsync(handle, 9);
-        SetForegroundWindow(handle);
+        ComeForward(handle);
     }
 
     // Windows lets only the program you are using change windows. Being joined to it for a moment counts as that.
@@ -130,6 +142,31 @@ static class AppWindows
         if (GetForegroundWindow() == handle) return;
         WindowsKey.PressUnused(); // Windows lets the program that pressed a key last come forward
         SetForegroundWindow(handle);
+    }
+
+    // A maximized window can be left always on top, and then every app you open stays hidden behind it.
+    // One that you pinned yourself with PowerToys is left alone.
+    public static void LowerStuck(IntPtr except)
+    {
+        const int Topmost = 8;
+        const uint KeepPlaceQuietly = 0x4013; // not moved, sized or activated, and not waiting for a busy program
+        foreach (var window in OnTaskbar())
+        {
+            bool onTop = (Native.GetWindowLong(window, -20) & Topmost) != 0;
+            if (window == except || !onTop || !IsMaximized(window)) continue;
+            if (GetProp(window, "AlwaysOnTop_Pinned") != IntPtr.Zero) continue;
+            Native.SetWindowPos(window, (IntPtr)(-2), 0, 0, 0, 0, KeepPlaceQuietly);
+        }
+    }
+
+    // One by one, because Explorer's own command for this can leave windows always on top afterwards.
+    public static void MinimizeAll()
+    {
+        const int MinimizeQuietly = 7;
+        // First, or Windows would give the keyboard to the dock or the notch once the last window is gone.
+        ComeForward(Native.FindWindow("Progman", null));
+        foreach (var window in OnTaskbar())
+            if (!Native.IsIconic(window)) ShowWindowAsync(window, MinimizeQuietly);
     }
 
     public static void Minimize(IntPtr handle) { ShowWindowAsync(handle, 6); }
@@ -166,6 +203,7 @@ static class AppWindows
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
     static extern int GetWindowText(IntPtr handle, StringBuilder text, int length);
     [DllImport("user32.dll")] static extern bool ShowWindowAsync(IntPtr handle, int how);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr GetProp(IntPtr handle, string name);
     [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr handle);
     [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
     [DllImport("user32.dll")] static extern bool AttachThreadInput(uint one, uint other, bool join);

@@ -7,7 +7,7 @@ using System.Threading;
 using System.Windows.Forms;
 using Timer = System.Windows.Forms.Timer;
 
-class DockWindow : Form
+partial class DockWindow : Form
 {
     const int Slow = 500, Quick = 100; // how often to look, in milliseconds: quickly only while waiting for the pointer
 
@@ -23,6 +23,8 @@ class DockWindow : Form
     DockPreviews previews;
     Point pressed;
     DockSlot dragFrom; // the icon that was pressed, which may turn into dragging it
+    readonly StartGivesWay givesWay;
+    bool overPanel; // one of Desk's panels was open when the button went down
     bool menuOpen, moved, closing, reading;
     string minute = "";
     DateTime statusRead = DateTime.MinValue, peekStarted = DateTime.MinValue;
@@ -43,6 +45,7 @@ class DockWindow : Form
         };
         settle.Tick += delegate { settle.Stop(); WindowsChanged(); };
         beat.Tick += delegate { Beat(); };
+        givesWay = new StartGivesWay(act.StartOpen, act.LeaveStart);
     }
 
     public bool TwentyFour
@@ -191,6 +194,12 @@ class DockWindow : Form
         WindowsTaskbar.Peek();
     }
 
+    public void PanelChanged()
+    {
+        givesWay.PanelChanged();
+        CheckShown();
+    }
+
     public void CheckShown()
     {
         if (stage.Layout == null) return;
@@ -209,10 +218,15 @@ class DockWindow : Form
         if (dragFrom != null && Drag(stage.ToLayout(Cursor.Position).X)) return;
         Pointer.X = stage.ToLayout(Cursor.Position).X;
         Hover(SlotAt(Cursor.Position));
+        givesWay.PointAt(Pointer.Over);
         if (Pointer.Over != null && Pointer.Over.App != null) stage.Refresh(); // the icons follow the pointer
     }
 
-    protected override void OnMouseLeave(EventArgs e) { Hover(null); }
+    protected override void OnMouseLeave(EventArgs e)
+    {
+        Hover(null);
+        givesWay.PointAt(null);
+    }
 
     void Hover(DockSlot slot)
     {
@@ -228,6 +242,7 @@ class DockWindow : Form
     {
         pressed = stage.ToLayout(Cursor.Position);
         moved = false;
+        overPanel = act.PanelOpen();
         var slot = stage.Layout.At(pressed);
         if (e.Button != MouseButtons.Left || slot == null || slot.Part != DockPart.App) return;
         if (slot.App.Kept) dragFrom = slot;
@@ -301,80 +316,6 @@ class DockWindow : Form
         }
     }
 
-    void Press(DockSlot slot)
-    {
-        if (slot.App == null || slot.App.Windows.Count < 2) previews.Close();
-        switch (slot.Part)
-        {
-            case DockPart.Start: act.TogglePanel("start"); break;
-            case DockPart.Add: act.TellPage("add", null); break;
-            case DockPart.Settings: act.TellPage("settings", null); break;
-            case DockPart.HiddenIcons: act.TogglePanel("tray"); break;
-            case DockPart.Status: act.TogglePanel("quick"); break;
-            case DockPart.Clock:
-            case DockPart.Notices: act.TogglePanel("notices"); break;
-            case DockPart.Desktop: Keys.Press(Keys.Windows, (byte)'D'); break;
-            case DockPart.App: PressApp(slot); break;
-        }
-    }
-
-    void PressApp(DockSlot slot)
-    {
-        var app = slot.App;
-        if (app.Windows.Count == 0) Launch(slot);
-        else if (app.Windows.Count > 1 && previews.Open(slot)) return;
-        else if (app.Windows.Count > 1) Open(new DockMenu(act, stage.Scale).ForWindows(app), Middle(slot), presence.Dismiss);
-        else if (app.Windows[0].Handle == AppWindows.InFront()) AppWindows.Minimize(app.Windows[0].Handle);
-        else ShowWindow(app.Windows[0].Handle);
-    }
-
-    void ShowWindow(IntPtr window)
-    {
-        AppWindows.Show(window);
-        presence.Dismiss(); // it goes once that window is in front, if they would overlap
-    }
-
-    void Launch(DockSlot slot)
-    {
-        var app = slot.App;
-        if (app.OnPage)
-        {
-            act.TellPage("open", app.Key);
-            return;
-        }
-        string address = app.Url.Length > 0 ? app.Url : app.AppId.Length > 0 ? DockApps.LaunchUrl(app.AppId) : "";
-        if (address.Length == 0) return;
-        stage.Jump(slot);
-        act.ClosePanel();
-        act.Open(address);
-        presence.Dismiss();
-        CheckShown();
-    }
-
-    static int Middle(DockSlot slot) { return slot.Area.X + slot.Area.Width / 2; }
-
-    void Open(ContextMenuStrip menu, int middle, Action afterChoice = null)
-    {
-        menuOpen = true;
-        previews.Close();
-        Pointer.Over = null;
-        stage.Refresh();
-        var before = AppWindows.InFront();
-        bool chosen = false;
-        menu.ItemClicked += delegate { chosen = true; };
-        menu.Closed += delegate
-        {
-            menuOpen = false;
-            if (!chosen && AppWindows.InFront() == Handle) AppWindows.SetForegroundWindow(before);
-            if (chosen && afterChoice != null) Later(afterChoice);
-            Later(menu.Dispose);
-        };
-        // A menu closes when you click elsewhere only if its own program is in front.
-        AppWindows.SetForegroundWindow(Handle);
-        var at = new Point(stage.Bar.X + middle - menu.PreferredSize.Width / 2, stage.Bar.Y - stage.Layout.Px(8));
-        menu.Show(at, ToolStripDropDownDirection.AboveRight);
-    }
-
     /* ---------- messages and closing ---------- */
 
     protected override void WndProc(ref Message m)
@@ -382,6 +323,7 @@ class DockWindow : Form
         if (m.Msg == shellMessage && m.WParam.ToInt64() == 0x8006) // flashing
         {
             apps.Calls(m.LParam);
+            act.Called(m.LParam);
             settle.Start();
         }
         if (m.Msg == 0x21) // clicked: don't come to the front
@@ -403,6 +345,7 @@ class DockWindow : Form
         closing = true;
         beat.Dispose();
         settle.Dispose();
+        givesWay.Dispose();
         foreach (var hook in hooks) Native.UnhookWinEvent(hook);
         DeregisterShellHookWindow(Handle);
         previews.Dispose();

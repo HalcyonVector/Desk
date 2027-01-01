@@ -21,7 +21,7 @@ partial class DeskForm
             PlaceFor = PlacePanel,
             OnPanelButton = delegate(Point at) { return dock != null && dock.OpensPanel(at); },
             Setup = PanelSetup,
-            OpenChanged = delegate { if (dock != null) dock.CheckShown(); },
+            OpenChanged = delegate { if (dock != null) dock.PanelChanged(); },
         };
         try
         {
@@ -130,6 +130,7 @@ partial class DeskForm
             case "recent": return await Sta<object>(delegate { return Recent.List(); });
             case "openrecent":
                 panel.CloseUp(false);
+                arrivals.Expect();
                 await Sta<object>(delegate { Recent.Open(text); return null; });
                 break;
             case "launch":
@@ -142,6 +143,7 @@ partial class DeskForm
                 break;
             case "open":
                 panel.CloseUp(false);
+                arrivals.Expect();
                 StartMenu.OpenAddress(text);
                 break;
             case "power":

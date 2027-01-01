@@ -42,7 +42,9 @@ class DockPresence
         if (FillsScreen(active, screen) || PanelOpen(dock)) return called = false;
         bool room = IsDesktop(active) || Native.IsIconic(active) || !AppWindows.Bounds(active).IntersectsWith(dock);
         var pointer = Cursor.Position;
-        bool over = dock.Contains(pointer) || pointer.X >= dock.Left && pointer.X < dock.Right && pointer.Y >= dock.Top;
+        bool across = pointer.X >= dock.Left && pointer.X < dock.Right;
+        // The whole edge brings the dock up, so the whole edge holds it. Otherwise it would come and go beside the dock.
+        bool over = across && pointer.Y >= dock.Top || AtEdge(pointer, screen);
         if (!over) dismissed = false;
         if (dismissed) called = false;
         else if (shown && over)
@@ -59,10 +61,15 @@ class DockPresence
         return room || called;
     }
 
+    static bool AtEdge(Point pointer, Rectangle screen)
+    {
+        return screen.Contains(pointer) && pointer.Y >= screen.Bottom - 2;
+    }
+
     // Resting there for a moment, so passing by or clicking a button near the edge doesn't bring it up.
     void CheckEdge(Point pointer, Rectangle screen)
     {
-        bool edge = screen.Contains(pointer) && pointer.Y >= screen.Bottom - 2 && Control.MouseButtons == MouseButtons.None;
+        bool edge = AtEdge(pointer, screen) && Control.MouseButtons == MouseButtons.None;
         if (!edge) edgeSince = DateTime.MaxValue;
         else if (edgeSince == DateTime.MaxValue) edgeSince = DateTime.Now;
         called = edge && DateTime.Now - edgeSince >= Rest;

@@ -78,13 +78,6 @@ static class WindowsTaskbar
         Keys.Press(Keys.Windows, 0x42);
     }
 
-    // Straight to Explorer's own taskbar. The usual way asks the topmost window of its kind, which is Desk's stand-in.
-    public static void MinimizeAll()
-    {
-        const int Command = 0x111, MinimizeEverything = 419;
-        PostMessage(Bar, Command, (IntPtr)MinimizeEverything, IntPtr.Zero);
-    }
-
     /* ---------- the guard: a second, tiny Desk.exe that waits for the first one to end ---------- */
 
     static void StartGuard()
@@ -136,7 +129,6 @@ static class WindowsTaskbar
     struct AppBarData { public int Size; public IntPtr Handle; public int Message, Edge; public Native.RECT Area; public IntPtr Value; }
     [DllImport("shell32.dll")] static extern IntPtr SHAppBarMessage(int message, ref AppBarData data);
     [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr handle, int how);
-    [DllImport("user32.dll")] static extern bool PostMessage(IntPtr handle, int message, IntPtr a, IntPtr b);
 }
 
 static class Keys

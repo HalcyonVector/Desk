@@ -186,7 +186,7 @@ partial class DeskForm : Form
                 case "media": Send("media", await Media.Now(value as string)); break;
                 case "mediakey": { var press = value as Dictionary<string, object>; if (press != null) await Media.Press(press["app"] as string, press["key"] as string); break; }
                 case "recent": Send("recent", await Sta<object>(delegate { return Recent.List(); })); break;
-                case "openrecent": await Sta<object>(delegate { Recent.Open(value as string ?? ""); return null; }); break;
+                case "openrecent": arrivals.Expect(); await Sta<object>(delegate { Recent.Open(value as string ?? ""); return null; }); break;
                 case "pickfolders":
                     var picked = new string[0];
                     try { picked = await Pictures.Choose(); } finally { Send("folders", picked); }
@@ -203,8 +203,8 @@ partial class DeskForm : Form
                     Send("glassfolders", await GlassFolders.Answer((Dictionary<string, object>)value));
                     if (dock != null) dock.TintChanged(); // File Explorer's icon follows the switch
                     break;
-                case "openpeek": await Sta<object>(delegate { FolderPeek.Open(value as string ?? ""); return null; }); break;
-                case "openfolder": Send("openfolder", await Sta<object>(delegate { return Recent.OpenFolder(value as string ?? ""); })); break;
+                case "openpeek": arrivals.Expect(); await Sta<object>(delegate { FolderPeek.Open(value as string ?? ""); return null; }); break;
+                case "openfolder": arrivals.Expect(); Send("openfolder", await Sta<object>(delegate { return Recent.OpenFolder(value as string ?? ""); })); break;
                 case "timetable": Send("timetable", await TimetableReader.Read(value as string, this)); break;
                 case "control": { var c = value as Dictionary<string, object>; if (c != null) Send("control", await LaptopControls.Set(c["what"] as string, c["to"] as string)); break; }
                 case "dock": SetDock((Dictionary<string, object>)value); break;
