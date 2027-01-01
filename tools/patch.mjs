@@ -936,12 +936,16 @@ const places = startPlaces({
   ],
   [
     "import { startReminders, DEFAULTS as REMIND } from './reminders.js';",
-    "import { startReminders, DEFAULTS as REMIND } from './reminders.js';\nimport { sayLength } from './commands.js';\nimport { startDock } from './dock.js';\nimport { startNotch } from './notch.js';\nimport { bottomEdge } from './room.js';\nimport { agenda } from './agenda.js';",
+    "import { startReminders, DEFAULTS as REMIND } from './reminders.js';\nimport { sayLength } from './commands.js';\nimport { startDock } from './dock.js';\nimport { startNotch } from './notch.js';\nimport { startSwitcher } from './switcher.js';\nimport { bottomEdge } from './room.js';\nimport { agenda } from './agenda.js';",
   ],
   // The dock in place of the Windows taskbar: see src/page/js/dock.js.
   [
     '/* ---------- icon queue (3 at a time) ---------- */',
-    `const deskNotch = startNotch({
+    `const deskSwitcher = startSwitcher({
+  available: () => deskDock.isOn(),
+  changed: () => { if (state) settingsUI.refresh(); },
+});
+const deskNotch = startNotch({
   twentyFour: () => !!state?.settings.clock24,
   fmt: fmtTime,
   changed: () => { if (state) settingsUI.refresh(); },
@@ -990,7 +994,7 @@ const deskDock = startDock({
   ],
   [
     "      {\n        type: 'segment', key: 'barStyle', label: 'Style',",
-    "      deskDock.setting,\n      deskNotch.setting,\n      {\n        type: 'segment', key: 'barStyle', label: 'Style', when: () => !deskDock.isOn(),",
+    "      deskDock.setting,\n      deskSwitcher.setting,\n      deskNotch.setting,\n      {\n        type: 'segment', key: 'barStyle', label: 'Style', when: () => !deskDock.isOn(),",
   ],
   ["key: 'barScale', label: 'Bar size',", "key: 'barScale', label: 'Bar size', when: () => !deskDock.isOn(),"],
   ["key: 'barCount', label: 'Icons shown',", "key: 'barCount', label: 'Icons shown', when: () => !deskDock.isOn(),"],

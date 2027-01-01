@@ -215,6 +215,8 @@ partial class DeskForm : Form
                 case "life": SetLife(value); break;
                 case "lifeout": LeaveOutOfLife(value); break;
                 case "match?": Send("match", matchday); break;
+                case "switcher?": Send("switcherstate", SwitcherOn); break;
+                case "switcheron": SwitchSwitcher((bool)value); break;
                 case "notchon": SwitchNotch((bool)value); break;
                 case "agenda": if (panel != null) panel.Send("agenda", value); break;
                 case "reminders": reminders.Set(value); break;

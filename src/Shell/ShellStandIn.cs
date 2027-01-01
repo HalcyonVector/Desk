@@ -13,10 +13,10 @@ class ShellStandIn : IDisposable
     TrayIcons icons;
 
     // keyPressed: a key for one of Desk's panels. windowsOpened: Windows opened a panel of its own that Desk has too.
-    public ShellStandIn(Action<string> keyPressed, Action<string> windowsOpened)
+    public ShellStandIn(Action<string> keyPressed, Action<string> windowsOpened, SwitchKeys switching)
     {
         tray = new MessageThread("tray icons", ThreadPriority.Normal, delegate { return new Tray(this, windowsOpened); });
-        key = new MessageThread("windows key", ThreadPriority.Highest, delegate { return new WindowsKey(keyPressed); });
+        key = new MessageThread("windows key", ThreadPriority.Highest, delegate { return new WindowsKey(keyPressed, switching); });
     }
 
     // Everything that lives on the tray's thread.

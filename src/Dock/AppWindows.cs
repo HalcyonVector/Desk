@@ -160,12 +160,10 @@ static class AppWindows
     // One that you pinned yourself with PowerToys is left alone.
     public static void LowerStuck(IntPtr except)
     {
-        const int Topmost = 8;
         const uint KeepPlaceQuietly = 0x4013; // not moved, sized or activated, and not waiting for a busy program
         foreach (var window in OnTaskbar())
         {
-            bool onTop = (Native.GetWindowLong(window, -20) & Topmost) != 0;
-            if (window == except || !onTop || !IsMaximized(window)) continue;
+            if (window == except || !IsOnTop(window) || !IsMaximized(window)) continue;
             if (GetProp(window, "AlwaysOnTop_Pinned") != IntPtr.Zero) continue;
             Native.SetWindowPos(window, (IntPtr)(-2), 0, 0, 0, 0, KeepPlaceQuietly);
         }
@@ -186,6 +184,7 @@ static class AppWindows
     public static void ShowQuietly(IntPtr handle) { ShowWindowAsync(handle, 8); } // without bringing it forward
     public static void Close(IntPtr handle) { PostMessage(handle, 0x10, IntPtr.Zero, IntPtr.Zero); }
     public static IntPtr At(Point screen) { return WindowFromPoint(screen); }
+    public static bool IsOnTop(IntPtr handle) { return (Native.GetWindowLong(handle, -20) & 8) != 0; }
     public static bool IsMaximized(IntPtr handle) { return IsZoomed(handle); }
 
     // What you see of a window, without the invisible edge Windows adds for resizing.

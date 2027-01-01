@@ -36,6 +36,7 @@ import { TURNS, turnOf, turnHint, setTurn, turnDue, nextPicture, show as showTur
 import { sayLength } from './commands.js';
 import { startDock } from './dock.js';
 import { startNotch } from './notch.js';
+import { startSwitcher } from './switcher.js';
 import { bottomEdge } from './room.js';
 import { agenda } from './agenda.js';
 import { sceneFor, modeFor, hoursRow, DEFAULT_HOURS, hasDate, dateIcon } from './routine.js';
@@ -828,6 +829,10 @@ function refreshTile(app) {
   deskDock.update();
 }
 
+const deskSwitcher = startSwitcher({
+  available: () => deskDock.isOn(),
+  changed: () => { if (state) settingsUI.refresh(); },
+});
 const deskNotch = startNotch({
   twentyFour: () => !!state?.settings.clock24,
   fmt: fmtTime,
@@ -1767,6 +1772,7 @@ const SETTINGS = [
     summary: () => deskDock.isOn() ? 'In place of the Windows taskbar' : `${state.settings.barStyle === 'drawer' ? 'Drawer' : 'Bar'} · ${state.settings.barCount} icons · ${state.settings.barScale}% size`,
     items: [
       deskDock.setting,
+      deskSwitcher.setting,
       deskNotch.setting,
       {
         type: 'segment', key: 'barStyle', label: 'Style', when: () => !deskDock.isOn(),

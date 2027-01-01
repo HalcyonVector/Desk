@@ -1,5 +1,5 @@
 // Opens Desk's own panels with the usual keys while the dock is on: the Windows key for Start, Windows+A for quick
-// settings and Windows+N for notifications. It only looks for those keys. Nothing that is typed is kept or passed on.
+// settings and Windows+N for notifications. Alt+Tab and Windows+Tab go to SwitchKeys. It only looks for those keys. Nothing that is typed is kept or passed on.
 using System;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
@@ -12,6 +12,7 @@ class WindowsKey : IDisposable
     static readonly IntPtr Ours = (IntPtr)0x4465736B; // marks the keys sent from here
 
     readonly Action<string> pressed;
+    readonly SwitchKeys switching;
     readonly KeyProc handler;
     readonly Timer renewal = new Timer { Interval = Renewing };
     IntPtr hook;
@@ -19,8 +20,9 @@ class WindowsKey : IDisposable
     int swallowed;
 
     // Belongs to the thread that makes it, which must keep handling messages.
-    public WindowsKey(Action<string> pressed)
+    public WindowsKey(Action<string> pressed, SwitchKeys switching)
     {
+        this.switching = switching;
         this.pressed = pressed;
         handler = Look;
         hook = Listen();
@@ -64,13 +66,14 @@ class WindowsKey : IDisposable
     bool Handle(int key, bool released)
     {
         if (key == Left || key == Right) return HandleWindows(key, released);
+        if (!released) alone = false;
+        if (switching.Handle(key, released)) return true;
         if (released)
         {
             if (key != swallowed) return false;
             swallowed = 0;
             return true;
         }
-        alone = false;
         string panel = key == 'A' ? "quick" : key == 'N' ? "notices" : null;
         if (panel == null || !IsDown(Left) && !IsDown(Right)) return false;
         if (IsDown(0x10) || IsDown(0x11) || IsDown(0x12)) return false; // another shortcut, with Shift, Ctrl or Alt

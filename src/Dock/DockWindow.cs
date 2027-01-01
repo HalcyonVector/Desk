@@ -187,6 +187,13 @@ partial class DockWindow : Form
     // Where the middle of a part is on the screen.
     public int MiddleOf(DockPart part) { return stage.Bar.X + Middle(stage.Layout.Slots.Find(slot => slot.Part == part)); }
 
+    // The icon of the app a window belongs to, or null while it isn't read yet.
+    public Bitmap IconOf(IntPtr window)
+    {
+        var app = apps.All.Find(one => one.Windows.Exists(open => open.Handle == window));
+        return app == null ? null : app.Icon;
+    }
+
     public void Peek()
     {
         peekStarted = DateTime.Now;

@@ -34,7 +34,8 @@ partial class DeskForm
             // From now on the Windows key opens Desk's Start, so not before it can.
             shell = new ShellStandIn(
                 delegate(string kind) { BeginInvoke((Action)delegate { TogglePanel(kind); }); },
-                delegate(string kind) { BeginInvoke((Action)delegate { if (panel != null) panel.OpenInstead(kind); }); });
+                delegate(string kind) { BeginInvoke((Action)delegate { if (panel != null) panel.OpenInstead(kind); }); },
+                StartSwitcher());
         }
         catch (Exception problem)
         {
@@ -47,6 +48,7 @@ partial class DeskForm
     {
         if (shell != null) shell.Dispose();
         shell = null;
+        StopSwitcher();
         if (panel == null) return;
         var old = panel;
         panel = null;

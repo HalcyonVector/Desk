@@ -6,7 +6,7 @@ Built with C# (Windows Forms, WebView2) and vanilla JavaScript, adapted from [Be
 
 > **What it's for:** seeing what today looks like the moment the laptop is on (next class, days to the exam, the air outside) and opening your apps from the same place, without a separate widget program for each.
 
-![Work mode: a large clock behind a mountain peak, with a month calendar and today's events, habits, an exam countdown and a class timetable around it, and the app dock below](docs/screenshots/work.jpg)
+![Desk over Manhattan at night: a large clock in the sky, a calendar and a paper note on the left, a to-do list and the weather on the right, the notch at the top and the dock in place of the Windows taskbar](docs/screenshots/manhattan.jpg)
 
 ![The Fuji wallpaper: the clock behind the snowy peak at sunrise, with a record player, two paper notes, a to-do list, the calendar and the weather in shades taken from the photo](docs/screenshots/themes.jpg)
 
@@ -52,6 +52,12 @@ Measured on one laptop (Windows 11, 1920x1080 at 125% scaling):
 - Start, hidden icons, quick settings, notifications and Show desktop each have a place on it.
 - Moves out of the way of windows that need the space and of Windows' own search. It comes back when the pointer rests at the bottom edge, and stays away from full-screen videos and games until you press the Windows key. Then it stays for as long as the pointer is on it.
 - The icon under the pointer grows with a small bounce, inside a bar that stays still. Icons hop while their app starts, and glide when the dock changes. Nothing moves when animations are turned off in Windows.
+
+### Switching windows
+
+- **Alt+Tab** shows a strip of live pictures of the open windows, in the dock's glass. The mark slides along with each Tab, and the chosen picture grows into its window. A quick tap switches without showing the strip. Shift, the arrow keys, Esc, Delete and the mouse work in it.
+- **Windows+Tab** spreads every window out over the blurred wallpaper. Type to find one by its title. A button opens the Windows view for virtual desktops.
+- Both come with the dock and can be turned off in Settings. Windows' own appear in exclusive full-screen games, while a program running as administrator is in front, and when Desk doesn't answer.
 
 ### Notch at the top of the screen
 
@@ -255,6 +261,7 @@ Desk/
     Spring.cs      the springy movement the dock and the notch share
     Notch/         the notch: its movement, drawing, what it knows, and a page for each tab
     Dock/          the dock: open windows, drawing, menus and hiding the Windows taskbar
+    Switcher/      Alt+Tab and Windows+Tab: the keys, the layout and the live pictures
     Panels/        Start, quick settings, hidden icons and notifications
     Shell/         receiving other programs' small icons, the Windows key and touchpad taps
     page/          Desk's own widgets, calendar, styles and photos

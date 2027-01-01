@@ -13,7 +13,8 @@ class PreviewWindow : Form
 
     class Card
     {
-        public IntPtr Window, Picture;
+        public IntPtr Window;
+        public LivePicture Picture;
         public string Title;
         public Rectangle Area, Frame; // the whole card, and the space for its picture
     }
@@ -106,35 +107,25 @@ class PreviewWindow : Form
     // The picture keeps the window's shape, in a card that is never too narrow to read its title.
     Card Make(IntPtr window, int left)
     {
-        var card = new Card { Window = window, Title = AppWindows.TitleOf(window) };
-        var size = new Native.SIZE();
-        if (DwmRegisterThumbnail(Handle, window, out card.Picture) == 0) DwmQueryThumbnailSourceSize(card.Picture, out size);
-        else card.Picture = IntPtr.Zero;
-        bool usable = size.cx > 0 && size.cy > 0;
-        float shrink = usable ? Math.Min((float)Px(Widest) / size.cx, (float)Px(PictureHeight) / size.cy) : 0;
+        var card = new Card { Window = window, Title = AppWindows.TitleOf(window), Picture = new LivePicture(Handle, window) };
+        var size = card.Picture.Size;
+        bool usable = card.Picture.Usable;
+        float shrink = usable ? Math.Min((float)Px(Widest) / size.Width, (float)Px(PictureHeight) / size.Height) : 0;
         shrink = Math.Min(shrink, 1);
-        int width = Math.Max(Px(Narrowest), (int)(size.cx * shrink));
+        int width = Math.Max(Px(Narrowest), (int)(size.Width * shrink));
         int edge = Px(Edge);
         card.Area = new Rectangle(left, edge, width + 2 * edge, Px(Edge + TitleHeight + PictureHeight));
         card.Frame = new Rectangle(left + edge, edge + Px(TitleHeight), width, Px(PictureHeight));
         if (!usable) return card;
-        int pictureWidth = (int)(size.cx * shrink), pictureHeight = (int)(size.cy * shrink);
+        int pictureWidth = (int)(size.Width * shrink), pictureHeight = (int)(size.Height * shrink);
         int x = card.Frame.X + (width - pictureWidth) / 2, y = card.Frame.Y + (card.Frame.Height - pictureHeight) / 2;
-        var place = new Placing
-        {
-            What = 0x1 | 0x4 | 0x8, // where, how solid, and that it shows
-            To = new Native.RECT { L = x, T = y, R = x + pictureWidth, B = y + pictureHeight },
-            Opacity = 255,
-            Visible = true,
-        };
-        DwmUpdateThumbnailProperties(card.Picture, ref place);
+        card.Picture.Place(new Rectangle(x, y, pictureWidth, pictureHeight));
         return card;
     }
 
     void Clear()
     {
-        foreach (var card in cards)
-            if (card.Picture != IntPtr.Zero) DwmUnregisterThumbnail(card.Picture);
+        foreach (var card in cards) card.Picture.Dispose();
         cards.Clear();
         over = null;
     }
@@ -236,19 +227,5 @@ class PreviewWindow : Form
         base.Dispose(disposing);
     }
 
-    [StructLayout(LayoutKind.Sequential, Pack = 1)]
-    struct Placing
-    {
-        public int What;
-        public Native.RECT To, From;
-        public byte Opacity;
-        [MarshalAs(UnmanagedType.Bool)] public bool Visible;
-        [MarshalAs(UnmanagedType.Bool)] public bool InsideOnly;
-    }
-
-    [DllImport("dwmapi.dll")] static extern int DwmRegisterThumbnail(IntPtr on, IntPtr of, out IntPtr picture);
-    [DllImport("dwmapi.dll")] static extern int DwmUnregisterThumbnail(IntPtr picture);
-    [DllImport("dwmapi.dll")] static extern int DwmQueryThumbnailSourceSize(IntPtr picture, out Native.SIZE size);
-    [DllImport("dwmapi.dll")] static extern int DwmUpdateThumbnailProperties(IntPtr picture, ref Placing how);
     [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr window, int what, ref int value, int size);
 }
