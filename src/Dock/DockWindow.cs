@@ -197,6 +197,7 @@ partial class DockWindow : Form
     public void PanelChanged()
     {
         givesWay.PanelChanged();
+        if (act.PanelOpen()) presence.Summon();
         CheckShown();
     }
 

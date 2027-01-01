@@ -50,7 +50,7 @@ Measured on one laptop (Windows 11, 1920x1080 at 125% scaling):
 - One bar for everything: your apps, the other windows that are open, the clock, and signs for Wi-Fi, volume and battery (hover for the percentage). Turn it on or off in Settings, from the dock's right-click menu or from the tray icon. Turned off, the Windows taskbar and Desk's own bar both come back.
 - A dot marks an open app and a line marks the one in use. Click to open, switch or minimize, middle-click for another window, drag to reorder, and right-click to close a window or keep an app on the dock. Resting on an app shows live pictures of its windows, to choose or close one.
 - Start, hidden icons, quick settings, notifications and Show desktop each have a place on it.
-- Moves out of the way of windows that need the space and of Windows' own search. It comes back when the pointer rests at the bottom edge, and stays away from full-screen videos and games.
+- Moves out of the way of windows that need the space and of Windows' own search. It comes back when the pointer rests at the bottom edge, and stays away from full-screen videos and games until you press the Windows key. Then it stays for as long as the pointer is on it.
 - The icon under the pointer grows with a small bounce, inside a bar that stays still. Icons hop while their app starts, and glide when the dock changes. Nothing moves when animations are turned off in Windows.
 
 ### Notch at the top of the screen

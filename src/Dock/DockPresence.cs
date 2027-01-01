@@ -1,5 +1,6 @@
 // Decides when the dock is on screen: on the desktop and beside windows that leave room for it,
-// or when the pointer rests on the bottom edge. Never over a full-screen video or game.
+// or when the pointer rests on the bottom edge. Over a full-screen video or game only the Windows key brings it up,
+// and like the Windows taskbar it then stays for as long as the pointer is on it.
 using System;
 using System.Drawing;
 using System.Runtime.InteropServices;
@@ -13,6 +14,7 @@ class DockPresence
 
     DateTime edgeSince = DateTime.MaxValue, awaySince = DateTime.MaxValue;
     bool called; // brought up from the bottom edge
+    bool summoned; // came up with Start or another of Desk's panels, which also works over a full-screen window
     bool dismissed; // just used, so the pointer still being there doesn't hold it up
 
     public static bool IsDesktop(IntPtr window)
@@ -29,6 +31,13 @@ class DockPresence
         return AppWindows.Bounds(window).IntersectsWith(dock);
     }
 
+    // Start or another of Desk's panels opened, and the dock with it.
+    public void Summon()
+    {
+        summoned = true;
+        dismissed = false;
+    }
+
     // An app was chosen: make way for it at once.
     public void Dismiss()
     {
@@ -39,7 +48,8 @@ class DockPresence
     public bool Wanted(IntPtr active, Rectangle dock, bool shown)
     {
         var screen = Screen.PrimaryScreen.Bounds;
-        if (FillsScreen(active, screen) || PanelOpen(dock)) return called = false;
+        bool kept = summoned && shown;
+        if (PanelOpen(dock) || !kept && FillsScreen(active, screen)) return called = summoned = false;
         bool room = IsDesktop(active) || Native.IsIconic(active) || !Covers(AppWindows.Bounds(active), dock);
         var pointer = Cursor.Position;
         bool across = pointer.X >= dock.Left && pointer.X < dock.Right;
@@ -58,6 +68,7 @@ class DockPresence
             if (awaySince == DateTime.MaxValue) awaySince = DateTime.Now;
             if (DateTime.Now - awaySince > Linger) called = false;
         }
+        summoned = kept && called; // leaving the dock ends it
         return room || called;
     }
 
