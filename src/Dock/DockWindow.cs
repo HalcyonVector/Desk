@@ -127,7 +127,7 @@ partial class DockWindow : Form
         var active = AppWindows.InFront();
         // Start, dialogs and small helper panels come and go without changing what you were doing.
         bool counts = DockPresence.IsDesktop(active) || AppWindows.BelongsOnTaskbar(active);
-        if (!counts) active = Native.IsIconic(Status.Active) ? IntPtr.Zero : Status.Active;
+        if (!counts) active = AppWindows.IsOpen(Status.Active) ? Status.Active : AppWindows.Uppermost();
         bool other = active != Status.Active;
         Status.Active = active;
         if (apps.Arrange(true)) Rebuild();

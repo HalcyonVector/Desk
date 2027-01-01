@@ -40,7 +40,7 @@ class DockPresence
     {
         var screen = Screen.PrimaryScreen.Bounds;
         if (FillsScreen(active, screen) || PanelOpen(dock)) return called = false;
-        bool room = IsDesktop(active) || Native.IsIconic(active) || !AppWindows.Bounds(active).IntersectsWith(dock);
+        bool room = IsDesktop(active) || Native.IsIconic(active) || !Covers(AppWindows.Bounds(active), dock);
         var pointer = Cursor.Position;
         bool across = pointer.X >= dock.Left && pointer.X < dock.Right;
         // The whole edge brings the dock up, so the whole edge holds it. Otherwise it would come and go beside the dock.
@@ -59,6 +59,13 @@ class DockPresence
             if (DateTime.Now - awaySince > Linger) called = false;
         }
         return room || called;
+    }
+
+    // A window that only touches the top of the dock leaves it in place.
+    static bool Covers(Rectangle window, Rectangle dock)
+    {
+        int touch = dock.Height / 3;
+        return window.IntersectsWith(Rectangle.FromLTRB(dock.Left, dock.Top + touch, dock.Right, dock.Bottom));
     }
 
     static bool AtEdge(Point pointer, Rectangle screen)

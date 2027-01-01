@@ -52,6 +52,18 @@ static class AppWindows
         return found;
     }
 
+    // Not closed, minimized or gone to the small icons beside the clock.
+    public static bool IsOpen(IntPtr handle)
+    {
+        return Native.IsWindowVisible(handle) && !Native.IsIconic(handle) && !IsCloaked(handle);
+    }
+
+    // The app window that is above the others, or zero when the desktop is all there is.
+    public static IntPtr Uppermost()
+    {
+        return OnTaskbar().Find(window => !Native.IsIconic(window));
+    }
+
     public static bool BelongsOnTaskbar(IntPtr handle)
     {
         if (!Native.IsWindowVisible(handle)) return false;
