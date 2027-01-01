@@ -23,6 +23,7 @@ class NotchNotice
     public Action Clicked;
     public Func<bool> Seen = delegate { return false; }; // no longer news, because you are looking at it
     public DateTime Since = DateTime.Now;
+    public TimeSpan Shown; // how long you could have read it
 }
 
 class NotchTrack

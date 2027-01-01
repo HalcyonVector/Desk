@@ -137,6 +137,7 @@ Measured on one laptop (Windows 11, 1920x1080 at 125% scaling):
 ### Reminders
 
 - Shown in the notch, or on a small card in the corner when the notch is off, before each calendar event and class, 5 to 60 minutes ahead, and at 9 am for all-day events and countdown dates.
+- Every message stays for 12 seconds, then slides or shrinks away by itself. Pointing at it keeps it there. If you are away from the laptop, or a film fills the screen, it waits up to ten minutes for you.
 - Appears over other windows without taking the keyboard, even when Windows notifications are off. Clicking it opens the calendar.
 
 ### Alerts

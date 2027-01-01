@@ -14,7 +14,8 @@ class NotchActions
 partial class NotchWindow : Form
 {
     const int Room = 24; // around the open notch, for the swing past its size
-    static readonly TimeSpan NoticeStays = TimeSpan.FromSeconds(12), NoticeWaits = TimeSpan.FromMinutes(10);
+    static readonly TimeSpan NoticeStays = TimeSpan.FromSeconds(12); // while you can see it
+    static readonly TimeSpan NoticeWaits = TimeSpan.FromMinutes(10); // for you to come back, or for a film to end
     static readonly TimeSpan TrackStays = TimeSpan.FromSeconds(4);
 
     readonly NotchActions act;
@@ -28,7 +29,7 @@ partial class NotchWindow : Form
     NotchPages pages;
     float scale;
     bool open, hover, visible, stale, menuOpen, reading, started, closing;
-    DateTime readAt = DateTime.Now, trackSince = DateTime.MinValue, secondAt = DateTime.MinValue;
+    DateTime beatAt = DateTime.Now, readAt = DateTime.Now, trackSince = DateTime.MinValue, secondAt = DateTime.MinValue;
     string drawn = "";
     // readAt starts now: asking Windows for the player can wait until the notch is on screen.
 
@@ -106,11 +107,7 @@ partial class NotchWindow : Form
     NotchFace Face()
     {
         if (open) return NotchFace.Open;
-        if (news.Notices.Count > 0)
-        {
-            var newest = news.Notices[news.Notices.Count - 1];
-            return hover || DateTime.Now - newest.Since < NoticeStays ? NotchFace.Notice : NotchFace.Waiting;
-        }
+        if (news.Notices.Count > 0) return NotchFace.Notice;
         bool started = news.Track != null && DateTime.Now - trackSince < TrackStays;
         return started ? NotchFace.Track : NotchFace.Pill;
     }
@@ -155,7 +152,7 @@ partial class NotchWindow : Form
         if (closing) return;
         if (open && !menuOpen && ClickedElsewhere()) Close(false);
         if (DateTime.Now > closeAt && !hover) Close(false);
-        news.Notices.RemoveAll(notice => DateTime.Now - notice.Since > NoticeWaits || notice.Seen());
+        CountNotices();
         pages.LookAround();
         var face = Face();
         bool wanted = presence.Wanted(Place, visible, menuOpen || face != NotchFace.Pill && face != NotchFace.Track);
@@ -172,6 +169,17 @@ partial class NotchWindow : Form
         bool different = visible && now != drawn;
         drawn = now;
         if (changed || different) Refresh(different);
+    }
+
+    // Only the newest is on screen. The pointer resting on it holds it, and so does nobody being there to read it.
+    void CountNotices()
+    {
+        var passed = DateTime.Now - beatAt;
+        beatAt = DateTime.Now;
+        bool showing = visible && motion.Face == NotchFace.Notice && !menuOpen && !Place.Contains(Cursor.Position);
+        if (showing && Presence.IsHere) news.Notices[news.Notices.Count - 1].Shown += passed;
+        news.Notices.RemoveAll(notice =>
+            notice.Shown > NoticeStays || DateTime.Now - notice.Since > NoticeWaits || notice.Seen());
     }
 
     // A player that was just told something gets a second before it is asked again.

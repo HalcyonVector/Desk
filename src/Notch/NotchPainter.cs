@@ -13,6 +13,7 @@ class NotchPainter : IDisposable
     readonly NotchPen pen;
     readonly NotchLight light;
     Color glass = Color.FromArgb(10, 14, 16);
+    NotchNotice notice; // kept after it has gone from the news, because it is still fading
 
     public NotchPainter(float scale)
     {
@@ -52,8 +53,7 @@ class NotchPainter : IDisposable
         }
         if (Begin(motion, NotchFace.Pill, middle)) DrawPill(motion.Width, news, pages.Badge());
         if (Begin(motion, NotchFace.Track, middle)) DrawTrack(news.Track);
-        if (Begin(motion, NotchFace.Notice, middle)) DrawNotice(news, true);
-        if (Begin(motion, NotchFace.Waiting, middle)) DrawNotice(news, false);
+        if (Begin(motion, NotchFace.Notice, middle)) DrawNotice(news);
         if (Begin(motion, NotchFace.Open, middle)) pages.Draw(pen, motion);
         g.ResetClip();
         g.ResetTransform();
@@ -130,17 +130,11 @@ class NotchPainter : IDisposable
         if (artist) pen.Write(track.Artist, pen.Small, NotchPen.Quiet, 52, 22, 262, 18);
     }
 
-    void DrawNotice(NotchNews news, bool full)
+    void DrawNotice(NotchNews news)
     {
-        if (news.Notices.Count == 0) return;
-        var notice = news.Notices[news.Notices.Count - 1];
+        if (news.Notices.Count > 0) notice = news.Notices[news.Notices.Count - 1];
+        if (notice == null) return;
         var colour = notice.Colour.IsEmpty ? NotchPen.Mint : notice.Colour;
-        if (!full)
-        {
-            pen.Write(notice.Glyph, pen.Glyph, colour, new RectangleF(12, 0, 24, 34), NotchPen.Middle);
-            pen.Write(notice.Title, pen.Strong, NotchPen.White, 40, 0, 246, 34);
-            return;
-        }
         var bell = new RectangleF(20, 20, 44, 44);
         pen.Fill(bell, 14, Color.FromArgb(40, colour));
         pen.Write(notice.Glyph, pen.BigGlyph, colour, bell, NotchPen.Middle);

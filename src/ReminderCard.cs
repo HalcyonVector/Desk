@@ -11,9 +11,17 @@ class ReminderCard : Form
     static readonly List<ReminderCard> open = new List<ReminderCard>();
     public static int Clear = 48; // room kept at the bottom of the screen for the taskbar or the dock
     static readonly Color Back = Color.FromArgb(16, 25, 28), Mint = Color.FromArgb(142, 224, 203);
-    static readonly TimeSpan Stays = TimeSpan.FromMinutes(10);
+    static readonly TimeSpan Stays = TimeSpan.FromSeconds(12); // while you can see it, the same as in the notch
+    static readonly TimeSpan Waits = TimeSpan.FromMinutes(10); // for you to come back
+    const int Travel = 56; // at 100%
     readonly DateTime since = DateTime.Now;
     readonly Timer life = new Timer { Interval = 1000 };
+    readonly FrameClock clock;
+    const float ComesIn = .22f, Leaves = .26f; // seconds
+    TimeSpan shown;
+    Point home; // where it stands once it has come in
+    float here; // 0 out of sight, 1 in place
+    bool leaving;
     readonly float scale;
     readonly Font big, small, mark;
 
@@ -26,7 +34,7 @@ class ReminderCard : Form
     // over: gives true once it is no longer news, and then the card leaves by itself.
     public static void Pop(string title, string note, Action clicked, Color colour = default(Color), Func<bool> over = null)
     {
-        if (open.Count >= 4) open[0].Close();
+        if (open.Count >= 4) open[0].GoAway();
         new ReminderCard(title, note, clicked, colour.IsEmpty ? Mint : colour, over ?? delegate { return false; }).Show();
         Program.Log("reminder shown");
     }
@@ -63,13 +71,58 @@ class ReminderCard : Form
         x.FlatAppearance.BorderSize = 0;
         x.FlatAppearance.MouseOverBackColor = Color.FromArgb(38, 50, 54);
         x.FlatAppearance.MouseDownBackColor = Color.FromArgb(52, 66, 70);
-        x.Click += delegate { Close(); };
+        x.Click += delegate { GoAway(); };
         Controls.AddRange(new Control[] { bar, a, b, x });
-        foreach (Control c in new Control[] { this, bar, a, b }) { c.Cursor = Cursors.Hand; c.Click += delegate { Close(); clicked(); }; }
-        life.Tick += delegate { if (DateTime.Now - since > Stays || over()) Close(); };
+        foreach (Control c in new Control[] { this, bar, a, b }) { c.Cursor = Cursors.Hand; c.Click += delegate { if (GoAway()) clicked(); }; }
+        life.Tick += delegate { Count(over); };
         life.Start();
         open.Add(this);
+        here = DockStage.AnimationsOn() ? 0 : 1;
+        Opacity = here;
         Arrange();
+        clock = new FrameClock(this, Glide);
+    }
+
+    protected override void OnShown(EventArgs e)
+    {
+        base.OnShown(e);
+        if (here < 1) clock.Start();
+    }
+
+    // Gives false when it was already leaving.
+    bool GoAway()
+    {
+        if (leaving) return false;
+        leaving = true;
+        life.Stop();
+        open.Remove(this);
+        if (DockStage.AnimationsOn()) clock.Start();
+        else Close();
+        return true;
+    }
+
+    // In from the edge of the screen, and back out to it.
+    void Glide(float seconds)
+    {
+        here = Math.Max(0, Math.Min(1, here + seconds / (leaving ? -Leaves : ComesIn)));
+        Opacity = here;
+        Stand();
+        if (here < 1 && here > 0) return;
+        clock.Stop();
+        if (leaving) Close();
+    }
+
+    void Stand()
+    {
+        float away = 1 - here;
+        Location = new Point(home.X + (int)Math.Round(away * away * Px(Travel)), home.Y);
+    }
+
+    // The pointer resting on it holds it.
+    void Count(Func<bool> over)
+    {
+        if (!Bounds.Contains(Cursor.Position) && Presence.IsHere) shown += TimeSpan.FromMilliseconds(life.Interval);
+        if (shown > Stays || DateTime.Now - since > Waits || over()) GoAway();
     }
 
     int Px(float n) { return (int)Math.Round(n * scale); }
@@ -87,7 +140,8 @@ class ReminderCard : Form
         {
             var c = open[i];
             y -= c.Height + c.Px(12);
-            c.Location = new Point(screen.WorkingArea.Right - c.Width - c.Px(16), y);
+            c.home = new Point(screen.WorkingArea.Right - c.Width - c.Px(16), y);
+            c.Stand();
         }
     }
 
@@ -106,6 +160,7 @@ class ReminderCard : Form
     {
         base.OnFormClosed(e);
         open.Remove(this);
+        clock.Dispose();
         life.Dispose(); big.Dispose(); small.Dispose(); mark.Dispose();
         Arrange();
     }
