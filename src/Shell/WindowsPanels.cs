@@ -1,7 +1,10 @@
 // A tap with three or four fingers on the touchpad opens Windows' own search or notifications, without any key that
-// WindowsKey could catch. So this waits for those windows, closes them right away and has Desk's opened.
+// WindowsKey could catch. Windows' Start can open too, while a program with more rights than Desk has the keyboard.
+// So this waits for those windows, closes them right away and has Desk's opened.
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
+using System.Linq;
 using System.Windows.Forms;
 
 class WindowsPanels : IDisposable
@@ -22,7 +25,7 @@ class WindowsPanels : IDisposable
     readonly Native.WinEventProc handler;
     readonly IntPtr[] hooks;
     readonly Timer closing = new Timer { Interval = 10 };
-    IntPtr hidden; // the panel of Windows that is being closed
+    readonly List<IntPtr> hidden = new List<IntPtr>(); // the panel of Windows that is being closed. Start has two windows
     string panel; // Desk's panel of the same kind
     bool waiting, shown; // waiting: Desk's has yet to open. shown: Windows' has been open
     int startedAt, closedAt, pressedAt;
@@ -52,9 +55,15 @@ class WindowsPanels : IDisposable
     void Look(IntPtr window)
     {
         string found = PanelFor(window);
-        if (found == null || window == hidden) return; // the one being closed is looked after already
+        if (found == null || hidden.Contains(window)) return; // the one being closed is looked after already
+        if (hidden.Count > 0 && found == panel)
+        {
+            hidden.Add(window);
+            KeepAway();
+            return;
+        }
         GiveBack();
-        hidden = window;
+        hidden.Add(window);
         panel = found;
         waiting = true;
         shown = false;
@@ -66,15 +75,19 @@ class WindowsPanels : IDisposable
         closing.Start();
     }
 
-    static bool IsClosed(IntPtr window) { return AppWindows.IsCloaked(window); }
+    bool IsClosed { get { return hidden.All(AppWindows.IsCloaked); } }
+
+    bool IsInFront { get { return hidden.Contains(AppWindows.InFront()); } }
 
     void KeepAway()
     {
         int now = Environment.TickCount, since = now - startedAt;
         // Notifications are never hidden: that leaves them stuck half open, and Windows then ignores the next taps.
-        bool hide = panel == "start" && !(IsClosed(hidden) && shown);
-        if (hide && Native.IsWindowVisible(hidden)) AppWindows.Hide(hidden);
-        bool closed = IsClosed(hidden);
+        if (panel == "start" && !(IsClosed && shown))
+        {
+            foreach (var window in hidden.Where(Native.IsWindowVisible)) AppWindows.Hide(window);
+        }
+        bool closed = IsClosed;
         if (!closed)
         {
             shown = true;
@@ -86,7 +99,7 @@ class WindowsPanels : IDisposable
             waiting = false;
             if (closed) closedAt = now;
             // It has the keyboard without showing. Windows takes it for open, and the next tap would only close it.
-            if (!shown && AppWindows.InFront() == hidden) PressClose(now);
+            if (!shown && IsInFront) PressClose(now);
             opened(panel);
         }
         if (closed && !waiting && now - closedAt > Settling || since > GivingUp) GiveBack();
@@ -95,7 +108,7 @@ class WindowsPanels : IDisposable
     // Escape only ever closes. The shortcut would open a panel again that is still fading out, so it is the last resort.
     void PressClose(int now)
     {
-        bool inFront = AppWindows.InFront() == hidden;
+        bool inFront = IsInFront;
         if (now - pressedAt < (inFront ? Again : Stubborn)) return;
         pressedAt = now;
         if (inFront) WindowsKey.Press(Escape);
@@ -106,9 +119,12 @@ class WindowsPanels : IDisposable
     void GiveBack()
     {
         closing.Stop();
-        if (panel == "notices" && hidden != IntPtr.Zero) SeeThrough(hidden, false);
-        if (hidden != IntPtr.Zero && !Native.IsWindowVisible(hidden)) AppWindows.ShowQuietly(hidden);
-        hidden = IntPtr.Zero;
+        foreach (var window in hidden)
+        {
+            if (panel == "notices") SeeThrough(window, false);
+            if (!Native.IsWindowVisible(window)) AppWindows.ShowQuietly(window);
+        }
+        hidden.Clear();
         waiting = false;
     }
 
@@ -123,8 +139,10 @@ class WindowsPanels : IDisposable
 
     static string PanelFor(IntPtr window)
     {
+        // Each of these programs has small helper windows as well, which open along with the panel.
+        if (Native.ClassOf(window) != "Windows.UI.Core.CoreWindow") return null;
         string program = ProgramOf(window);
-        if (program == "SearchHost") return "start"; // opens with its search box ready
+        if (program == "SearchHost" || program == "StartMenuExperienceHost") return "start";
         // The same program shows other things too, such as the volume, and only the title tells them apart.
         return program == "ShellExperienceHost" && AppWindows.TitleOf(window) == "Notification Center" ? "notices" : null;
     }

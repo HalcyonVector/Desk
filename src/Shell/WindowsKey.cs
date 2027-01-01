@@ -2,16 +2,19 @@
 // settings and Windows+N for notifications. It only looks for those keys. Nothing that is typed is kept or passed on.
 using System;
 using System.Runtime.InteropServices;
+using System.Windows.Forms;
 
 class WindowsKey : IDisposable
 {
     const int Left = 0x5B, Right = 0x5C;
     const byte Unused = 0xE8; // a key that does nothing. Pressed with the Windows key, it stops Windows' own Start
+    const int Renewing = 5000; // milliseconds
     static readonly IntPtr Ours = (IntPtr)0x4465736B; // marks the keys sent from here
 
     readonly Action<string> pressed;
     readonly KeyProc handler;
-    readonly IntPtr hook;
+    readonly Timer renewal = new Timer { Interval = Renewing };
+    IntPtr hook;
     bool alone;
     int swallowed;
 
@@ -20,11 +23,32 @@ class WindowsKey : IDisposable
     {
         this.pressed = pressed;
         handler = Look;
-        hook = SetWindowsHookEx(13, handler, GetModuleHandle(null), 0);
-        if (hook == IntPtr.Zero) Program.Log("windows key: " + Marshal.GetLastWin32Error());
+        hook = Listen();
+        renewal.Tick += delegate { Renew(); };
+        renewal.Start();
     }
 
-    public void Dispose() { UnhookWindowsHookEx(hook); }
+    public void Dispose()
+    {
+        renewal.Dispose();
+        UnhookWindowsHookEx(hook);
+    }
+
+    IntPtr Listen()
+    {
+        var made = SetWindowsHookEx(13, handler, GetModuleHandle(null), 0);
+        if (made == IntPtr.Zero) Program.Log("windows key: " + Marshal.GetLastWin32Error());
+        return made;
+    }
+
+    // Windows drops a hook that answered too late a few times, and never says so. A new one makes up for that.
+    void Renew()
+    {
+        var made = Listen();
+        if (made == IntPtr.Zero) return;
+        UnhookWindowsHookEx(hook);
+        hook = made;
+    }
 
     IntPtr Look(int code, IntPtr what, IntPtr data)
     {
